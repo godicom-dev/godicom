@@ -57,6 +57,42 @@ func TestReadLUTFromSequenceSixteenBit(t *testing.T) {
 	}
 }
 
+// A LUT Descriptor read back from a file is a MultiValue[uint64] -- that is what
+// a multi-valued US decodes to -- and the shape list lutDescriptorParts used to
+// switch on had no case for it. A palette LUT from a decoded dataset therefore
+// failed with "invalid LUT Descriptor" while the same descriptor built by hand
+// worked, which is why the hand-built tests above never saw it.
+func TestReadLUTFromSequenceAfterDecode(t *testing.T) {
+	raw, err := EncodeDataset(lutItem([]int{4, 0, 16}, []byte{1, 0, 2, 0, 3, 0, 4, 0}), ExplicitVRLittleEndian)
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	decoded, err := DecodeDataset(raw, ExplicitVRLittleEndian)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	desc, ok := decoded.Get(tag.LUTDescriptor)
+	if !ok {
+		t.Fatal("LUTDescriptor missing after decode")
+	}
+	if _, isUint64 := desc.Value.(*MultiValue[uint64]); !isUint64 {
+		t.Fatalf("LUTDescriptor type = %T, want MultiValue[uint64]", desc.Value)
+	}
+
+	fd := newLUTDataset()
+	fd.SetSequence(tag.ModalityLUTSequence, NewSequence([]*Dataset{decoded}))
+	lut, ok, err := fd.readLUTFromSequence(tag.ModalityLUTSequence, 0)
+	if err != nil {
+		t.Fatalf("readLUTFromSequence: %v", err)
+	}
+	if !ok {
+		t.Fatal("LUT not found")
+	}
+	if len(lut.Entries) != 4 || lut.Entries[3] != 4 {
+		t.Fatalf("entries = %v, want [1 2 3 4]", lut.Entries)
+	}
+}
+
 func TestReadLUTFromSequenceEightBitInOW(t *testing.T) {
 	// Some writers put 8-bit entries in an OW value without zero-extension, so
 	// the value is half the length the descriptor implies. Reading that as
