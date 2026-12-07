@@ -30,13 +30,13 @@ func parseKnownVRValue(tag godicom.Tag, vr godicom.VR, value []byte) (any, error
 		}
 		return seq, nil
 	}
-	if isBinaryVR(vr) {
+	if godicom.IsBinaryVR(vr) {
 		return value, nil
 	}
-	if isIntegerVR(vr) && !godicom.IsStringVR(vr) {
+	if godicom.IsIntVR(vr) && !godicom.IsStringVR(vr) {
 		return parseBinaryInts(value, vr)
 	}
-	if isFloatVR(vr) && !godicom.IsStringVR(vr) {
+	if godicom.IsFloatVR(vr) && !godicom.IsStringVR(vr) {
 		return parseBinaryFloats(value, vr)
 	}
 

@@ -53,7 +53,7 @@ var vrSampleValues = map[VR]any{
 // dictionary cannot re-type the value on the way in and hide a writer that
 // dropped the VR it was given.
 func TestEveryStandardVRWritesAndReadsBack(t *testing.T) {
-	for vr := range StandardVRs {
+	for _, vr := range StandardVRs() {
 		value, ok := vrSampleValues[vr]
 		if !ok {
 			t.Errorf("no sample value for %s: add one to vrSampleValues", vr)

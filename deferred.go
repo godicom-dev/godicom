@@ -10,7 +10,7 @@ func dataElementOffsetToValue(isImplicit bool, vr VR) int64 {
 	if isImplicit {
 		return 8
 	}
-	if ExplicitVRLength32[vr] {
+	if usesExplicitVR32Length(vr) {
 		return 12
 	}
 	return 8

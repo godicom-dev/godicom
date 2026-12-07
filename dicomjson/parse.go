@@ -209,14 +209,14 @@ func parseValue(tag godicom.Tag, vr godicom.VR, data json.RawMessage) (any, erro
 		return godicom.Tag(value), nil
 	}
 
-	if isIntegerVR(vr) {
+	if godicom.IsIntVR(vr) {
 		v, err := parseJSONInt(data)
 		if err != nil {
 			return nil, err
 		}
 		return coerceParsedValue(vr, v)
 	}
-	if isFloatVR(vr) {
+	if godicom.IsFloatVR(vr) {
 		v, err := parseJSONFloat(data)
 		if err != nil {
 			return nil, err

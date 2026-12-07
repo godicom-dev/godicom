@@ -68,7 +68,7 @@ func decodeElementHeader(
 		}, 8, true
 	}
 
-	if ExplicitVRLength16[encoded] {
+	if usesExplicitVR16Length(encoded) {
 		var length uint32
 		if enc.IsLittleEndian {
 			length = uint32(binary.LittleEndian.Uint16(data[pos+6 : pos+8]))

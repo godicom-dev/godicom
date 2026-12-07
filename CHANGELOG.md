@@ -34,6 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `MultiValue[T]` instantiation. It is the exported form of the container view
   the package uses internally, for a caller that renders element values it did
   not build itself. `ok` is false for a single value, a sequence and raw bytes
+- `IsStandardVR` and `StandardVRs`: whether a VR is one of the 34 the standard
+  defines, and that list in a fresh slice. `StandardVRs` was a `map[VR]bool`
+  until the table behind it was retired; as a function it hands out a copy, so
+  a caller sorting the result cannot reorder what the next caller sees
 
 ### Changed
 - `Dataset.Clone` now copies multi-valued elements. It deep-copied sequences
@@ -122,6 +126,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one entry, or `Slice` / `ItemsCopy` for a copy. `NewMultiValue` and
   `NewSequence` still take ownership of the slice they are given rather than
   copying it, which the documentation now says
+- The ten exported `map[VR]bool` classification tables -- `StandardVRs`,
+  `BytesVR`, `FloatVR`, `IntVR`, `DefaultCharsetVR`, `CustomCharsetVR`,
+  `StrVR`, `ExplicitVRLength16`, `ExplicitVRLength32` and `AmbiguousVRs` --
+  as variables. They were package-level mutable state: one write from any
+  caller (`BytesVR[VRLO] = true`) silently changed what the writer did for
+  everyone, and a read that raced a write panicked. `IsBinaryVR`, `IsStringVR`,
+  `IsIntVR`, `IsFloatVR` and `IsAmbiguousVR` answer the same questions and stay.
+  For the list of standard VRs, see `StandardVRs`, which is now a function
+  returning a copy
 
 ## [0.40.0] - 2026-11-13
 

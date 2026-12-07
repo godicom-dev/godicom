@@ -74,7 +74,7 @@ func elementToJSON(elem *godicom.Element, opts options) (Element, error) {
 	// still holds only its source bytes -- a value restored from RawValue, or one
 	// whose decoded form was dropped -- is not empty, and the JSON model has room
 	// for exactly those bytes.
-	if isBinaryVR(elem.VR) {
+	if godicom.IsBinaryVR(elem.VR) {
 		value := binaryValue(elem)
 		if len(value) == 0 {
 			return out, nil
@@ -188,10 +188,10 @@ func marshalValue(vr godicom.VR, value any) (json.RawMessage, error) {
 		return json.Marshal(t.JSONKey())
 	}
 
-	if isIntegerVR(vr) {
+	if godicom.IsIntVR(vr) {
 		return json.Marshal(integerJSONValue(value))
 	}
-	if isFloatVR(vr) {
+	if godicom.IsFloatVR(vr) {
 		return json.Marshal(floatJSONValue(value))
 	}
 	if b, ok := value.([]byte); ok && godicom.IsStringVR(vr) {

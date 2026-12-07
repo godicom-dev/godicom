@@ -46,75 +46,114 @@ const (
 	VRUsSsOw VR = "US or SS or OW"
 )
 
-// StandardVRs contains all standard VRs.
-var StandardVRs = map[VR]bool{
-	VRAE: true, VRAS: true, VRAT: true, VRCS: true,
-	VRDA: true, VRDS: true, VRDT: true, VRFD: true,
-	VRFL: true, VRIS: true, VRLO: true, VRLT: true,
-	VROB: true, VROD: true, VROF: true, VROL: true,
-	VROW: true, VROV: true, VRPN: true, VRSH: true,
-	VRSL: true, VRSQ: true, VRSS: true, VRST: true,
-	VRSV: true, VRTM: true, VRUC: true, VRUI: true,
-	VRUL: true, VRUN: true, VRUR: true, VRUS: true,
-	VRUT: true, VRUV: true,
-}
+// vrClass describes what a VR is, as a bit set. A VR can be more than one
+// thing -- DS is a float and a text VR -- so a single bit per question is not
+// enough, and the alternative of one map per question gave ten package-level
+// maps that any caller could write to.
+//
+// The set is also where the explicit-VR length rule lives: PS3.5 Table 7.1-1
+// gives some VRs a 2-byte length field, and it cuts across everything else
+// (AT is an int with a short length, SV an int with a long one).
+type vrClass uint8
 
-// VR classification sets
-var (
-	BytesVR          = map[VR]bool{VROB: true, VROD: true, VROF: true, VROL: true, VROV: true, VROW: true, VRUN: true}
-	FloatVR          = map[VR]bool{VRDS: true, VRFD: true, VRFL: true}
-	IntVR            = map[VR]bool{VRAT: true, VRIS: true, VRSL: true, VRSS: true, VRSV: true, VRUL: true, VRUS: true, VRUV: true}
-	DefaultCharsetVR = map[VR]bool{VRAE: true, VRAS: true, VRCS: true, VRDA: true, VRDS: true, VRDT: true, VRIS: true, VRTM: true, VRUI: true, VRUR: true}
-	CustomCharsetVR  = map[VR]bool{VRLO: true, VRLT: true, VRPN: true, VRSH: true, VRST: true, VRUC: true, VRUT: true}
-	StrVR            = func() map[VR]bool {
-		m := make(map[VR]bool)
-		for k, v := range DefaultCharsetVR {
-			m[k] = v
-		}
-		for k, v := range CustomCharsetVR {
-			m[k] = v
-		}
-		return m
-	}()
+const (
+	vrBinary vrClass = 1 << iota
+	vrInt
+	vrFloat
+	vrTextDefaultCharset
+	vrTextSpecificCharset
+	vrSequence
+	vrShortLength
+	vrAmbiguous
 )
 
-// ExplicitVRLength16 lists VRs that use 2-byte length fields for Explicit VR (Table 7.1-2, Part 5).
-var ExplicitVRLength16 = map[VR]bool{
-	VRAE: true, VRAS: true, VRAT: true, VRCS: true,
-	VRDA: true, VRDS: true, VRDT: true, VRFL: true,
-	VRFD: true, VRIS: true, VRLO: true, VRLT: true,
-	VRPN: true, VRSH: true, VRSL: true, VRSS: true,
-	VRST: true, VRTM: true, VRUI: true, VRUL: true,
-	VRUS: true,
+// vrString is the union that IsStringVR reports.
+const vrString = vrTextDefaultCharset | vrTextSpecificCharset
+
+// classifyVR returns the classes of vr, or 0 for a VR this package does not
+// know. It is a single switch rather than a table so there is one place to
+// change when a VR is added, and so a lookup costs no hashing: the previous
+// ten map[VR]bool were hit once per element per side of a read or write.
+func classifyVR(vr VR) vrClass {
+	switch vr {
+	case VRAE, VRAS, VRCS, VRDA, VRDT, VRTM, VRUI:
+		return vrTextDefaultCharset | vrShortLength
+	case VRIS:
+		return vrTextDefaultCharset | vrInt | vrShortLength
+	case VRDS:
+		return vrTextDefaultCharset | vrFloat | vrShortLength
+	case VRUR:
+		return vrTextDefaultCharset
+	case VRLO, VRLT, VRPN, VRSH, VRST:
+		return vrTextSpecificCharset | vrShortLength
+	case VRUC, VRUT:
+		return vrTextSpecificCharset
+	case VROB, VROD, VROF, VROL, VROV, VROW, VRUN:
+		return vrBinary
+	case VRAT, VRSL, VRSS, VRUL, VRUS:
+		return vrInt | vrShortLength
+	case VRSV, VRUV:
+		return vrInt
+	case VRFD, VRFL:
+		return vrFloat | vrShortLength
+	case VRSQ:
+		return vrSequence
+	case VRUsSS, VRObOw, VRUsOw, VRUsSsOw:
+		return vrAmbiguous
+	default:
+		return 0
+	}
 }
 
-// ExplicitVRLength32 lists VRs that use 4-byte length fields for Explicit VR.
-var ExplicitVRLength32 = func() map[VR]bool {
-	m := make(map[VR]bool)
-	for vr := range StandardVRs {
-		if !ExplicitVRLength16[vr] {
-			m[vr] = true
-		}
-	}
-	return m
-}()
+// standardVRs lists every standard VR, in the order of the constants above.
+// Iteration goes through StandardVRs, which copies it: a caller that sorted
+// the package's own slice in place would otherwise reorder every later caller.
+var standardVRs = [...]VR{
+	VRAE, VRAS, VRAT, VRCS, VRDA, VRDS, VRDT, VRFD,
+	VRFL, VRIS, VRLO, VRLT, VROB, VROD, VROF, VROL,
+	VROW, VROV, VRPN, VRSH, VRSL, VRSQ, VRSS, VRST,
+	VRSV, VRTM, VRUC, VRUI, VRUL, VRUN, VRUR, VRUS,
+	VRUT, VRUV,
+}
+
+// StandardVRs returns every standard VR, in a fresh slice.
+func StandardVRs() []VR {
+	out := make([]VR, len(standardVRs))
+	copy(out, standardVRs[:])
+	return out
+}
+
+// IsStandardVR reports whether vr is a standard VR -- one of the 34 in PS3.6
+// Table 6-1. The four ambiguous VRs of Tables 6-1, 7-1 and 8-1 are not
+// standard: they describe a choice the dataset has yet to make.
+func IsStandardVR(vr VR) bool {
+	c := classifyVR(vr)
+	return c != 0 && c&vrAmbiguous == 0
+}
 
 // IsBinaryVR returns true if the VR is a binary (bytes-like) VR.
-func IsBinaryVR(vr VR) bool { return BytesVR[vr] }
+func IsBinaryVR(vr VR) bool { return classifyVR(vr)&vrBinary != 0 }
 
 // IsStringVR returns true if the VR is a string-like VR.
-func IsStringVR(vr VR) bool { return StrVR[vr] }
+func IsStringVR(vr VR) bool { return classifyVR(vr)&vrString != 0 }
 
 // IsIntVR returns true if the VR is an integer VR.
-func IsIntVR(vr VR) bool { return IntVR[vr] }
+func IsIntVR(vr VR) bool { return classifyVR(vr)&vrInt != 0 }
 
 // IsFloatVR returns true if the VR is a floating-point VR.
-func IsFloatVR(vr VR) bool { return FloatVR[vr] }
-
-// AmbiguousVRs are VRs that require context to resolve before explicit writing.
-var AmbiguousVRs = map[VR]bool{
-	VRUsSS: true, VRObOw: true, VRUsOw: true, VRUsSsOw: true,
-}
+func IsFloatVR(vr VR) bool { return classifyVR(vr)&vrFloat != 0 }
 
 // IsAmbiguousVR reports whether vr is an ambiguous VR from the DICOM dictionary.
-func IsAmbiguousVR(vr VR) bool { return AmbiguousVRs[vr] }
+func IsAmbiguousVR(vr VR) bool { return classifyVR(vr)&vrAmbiguous != 0 }
+
+// usesExplicitVR16Length reports whether an Explicit VR element of this VR
+// carries a 2-byte length field (PS3.5 Table 7.1-1). Every other standard VR
+// carries a 4-byte one, with two reserved bytes in between.
+func usesExplicitVR16Length(vr VR) bool { return classifyVR(vr)&vrShortLength != 0 }
+
+// usesExplicitVR32Length reports whether an Explicit VR element of this VR
+// carries a 4-byte length field.
+func usesExplicitVR32Length(vr VR) bool {
+	c := classifyVR(vr)
+	return c != 0 && c&vrAmbiguous == 0 && c&vrShortLength == 0
+}

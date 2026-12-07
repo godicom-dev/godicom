@@ -688,7 +688,7 @@ func writeElementFromRaw(fp *dicomIO, elem *Element, cc codecContext) error {
 			return err
 		}
 		if isUndefinedLength {
-			if !ExplicitVRLength16[elem.VR] {
+			if !usesExplicitVR16Length(elem.VR) {
 				if _, err := fp.Write([]byte{0, 0}); err != nil {
 					return err
 				}
@@ -696,7 +696,7 @@ func writeElementFromRaw(fp *dicomIO, elem *Element, cc codecContext) error {
 			if _, err := fp.Write([]byte{0xFF, 0xFF, 0xFF, 0xFF}); err != nil {
 				return err
 			}
-		} else if ExplicitVRLength16[elem.VR] {
+		} else if usesExplicitVR16Length(elem.VR) {
 			if valueLength > 0xFFFF {
 				return fmt.Errorf("godicom: value too long for VR %s with 16-bit length: %d", elem.VR, valueLength)
 			}
@@ -748,7 +748,7 @@ func writeElementState(fp *dicomIO, elem *Element, cc codecContext, reencodeValu
 		return writeElementFromRaw(fp, elem, cc)
 	}
 
-	if !StandardVRs[elem.VR] && !IsAmbiguousVR(elem.VR) {
+	if !IsStandardVR(elem.VR) && !IsAmbiguousVR(elem.VR) {
 		return fmt.Errorf("godicom: unknown Value Representation %q", elem.VR)
 	}
 
@@ -860,7 +860,7 @@ func writeElementState(fp *dicomIO, elem *Element, cc codecContext, reencodeValu
 			length = 0xFFFFFFFF
 		}
 
-		if ExplicitVRLength16[elem.VR] {
+		if usesExplicitVR16Length(elem.VR) {
 			if length > 0xFFFF {
 				return fmt.Errorf("godicom: value too long for VR %s with 16-bit length: %d", elem.VR, length)
 			}
@@ -949,7 +949,7 @@ func padToEven(vr VR, encoded []byte) []byte {
 		return encoded
 	}
 	var padByte byte
-	if vr == VRUI || BytesVR[vr] {
+	if vr == VRUI || IsBinaryVR(vr) {
 		padByte = 0x00
 	} else {
 		padByte = 0x20
