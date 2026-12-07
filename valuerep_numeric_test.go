@@ -46,12 +46,12 @@ func TestConvertDSFromBytes(t *testing.T) {
 	}
 }
 
-func TestDecimalStringFromDataset(t *testing.T) {
+func TestGetDSFromDataset(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("PixelSpacing"), VRDS, "0.5\\0.5"))
+	ds.Set(NewDataElement(MustTag("PixelSpacing"), VRDS, "0.5\\0.5"))
 
 	if _, ok := ds.GetDS(MustTag("PixelSpacing")); ok {
-		t.Fatal("expected single-value DecimalString to fail on multi-value")
+		t.Fatal("expected single-value GetDS to fail on multi-value")
 	}
 	if _, ok := ds.GetFloat(MustTag("PixelSpacing")); ok {
 		t.Fatal("GetFloat should not match multi-value DS")
@@ -63,7 +63,7 @@ func TestDSWriteRoundtrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out := mustEncodeNumberString(t, NewElement(MustTag("SliceThickness"), VRDS, val))
+	out := mustEncodeNumberString(t, NewDataElement(MustTag("SliceThickness"), VRDS, val))
 	if out != "2.260000" {
 		t.Fatalf("encoded = %q", out)
 	}
@@ -105,7 +105,7 @@ func TestDSFloatWriteObeysDSLength(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			got := mustEncodeNumberString(t, NewElement(MustTag("SliceThickness"), VRDS, c.val))
+			got := mustEncodeNumberString(t, NewDataElement(MustTag("SliceThickness"), VRDS, c.val))
 			if got != c.want {
 				t.Errorf("encoded %v as %q, want %q", c.val, got, c.want)
 			}
@@ -193,7 +193,7 @@ func TestDSFromFileKeepsOverlongOriginal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := mustEncodeNumberString(t, NewElement(MustTag("SliceThickness"), VRDS, val))
+	got := mustEncodeNumberString(t, NewDataElement(MustTag("SliceThickness"), VRDS, val))
 	if got != overlong {
 		t.Errorf("rewrote a parsed DS as %q, want the original %q", got, overlong)
 	}
@@ -205,7 +205,7 @@ func TestDSFromFileKeepsOverlongOriginal(t *testing.T) {
 // WriteOptions.OnDiagnostic is what reports them (TestWriteReportsFractionalIS).
 func TestISFloatFormattingUnchanged(t *testing.T) {
 	t.Parallel()
-	got := mustEncodeNumberString(t, NewElement(MustTag("EchoNumbers"), VRIS, 1.5))
+	got := mustEncodeNumberString(t, NewDataElement(MustTag("EchoNumbers"), VRIS, 1.5))
 	if got != "1.5" {
 		t.Errorf("IS float encoded as %q, want %q", got, "1.5")
 	}
@@ -241,13 +241,13 @@ func TestDSRejectsNonFiniteFloat(t *testing.T) {
 			// The raw Set path bypasses the setters, so the writer refuses too
 			// rather than emitting an invalid DS.
 			ds := NewDataset()
-			ds.Set(NewElement(MustTag("SliceThickness"), VRDS, c.val))
+			ds.Set(NewDataElement(MustTag("SliceThickness"), VRDS, c.val))
 			if _, err := EncodeDataset(ds, ExplicitVRLittleEndian); err == nil {
 				t.Errorf("EncodeDataset wrote %v into a DS", c.val)
 			}
 			// Same for a multi-value carrying one bad entry.
 			ds2 := NewDataset()
-			ds2.Set(NewElement(MustTag("PixelSpacing"), VRDS, NewMultiValue([]float64{1.0, c.val})))
+			ds2.Set(NewDataElement(MustTag("PixelSpacing"), VRDS, NewMultiValue([]float64{1.0, c.val})))
 			if _, err := EncodeDataset(ds2, ExplicitVRLittleEndian); err == nil {
 				t.Errorf("EncodeDataset wrote a DS multi-value containing %v", c.val)
 			}
@@ -258,7 +258,7 @@ func TestDSRejectsNonFiniteFloat(t *testing.T) {
 			// instead (TestWriteReportsFractionalIS). A non-finite one has no
 			// spelling at all, so it is refused outright here.
 			ds3 := NewDataset()
-			ds3.Set(NewElement(MustTag("EchoNumbers"), VRIS, c.val))
+			ds3.Set(NewDataElement(MustTag("EchoNumbers"), VRIS, c.val))
 			if _, err := EncodeDataset(ds3, ExplicitVRLittleEndian); err == nil {
 				t.Errorf("EncodeDataset wrote %v into an IS", c.val)
 			}

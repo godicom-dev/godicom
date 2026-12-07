@@ -13,7 +13,7 @@ func TestWriteDoubleFileMeta(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ds.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, UID("1.1")))
+	ds.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, UID("1.1")))
 
 	outPath := filepath.Join(t.TempDir(), "double_meta.dcm")
 	err = ds.SaveAs(outPath, nil)
@@ -28,7 +28,7 @@ func TestWriteDoubleFileMeta(t *testing.T) {
 // pydicom.tests.test_filewriter.TestDCMWrite.test_implicit_big_raises
 func TestWriteImplicitBigEndianRaises(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("PatientName"), VRPN, "Test"))
+	ds.Set(NewDataElement(MustTag("PatientName"), VRPN, "Test"))
 
 	implicit := true
 	little := false
@@ -45,7 +45,7 @@ func TestWriteImplicitBigEndianRaises(t *testing.T) {
 // pydicom.tests.test_filewriter.TestDCMWrite.test_file_meta_raises
 func TestWriteFileMetaInDatasetRaises(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, ImplicitVRLittleEndian))
+	ds.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, ImplicitVRLittleEndian))
 
 	implicit := true
 	outPath := filepath.Join(t.TempDir(), "meta_in_dataset.dcm")
@@ -58,11 +58,11 @@ func TestWriteFileMetaInDatasetRaises(t *testing.T) {
 // pydicom.tests.test_filewriter.TestWriteFileMetaInfoNonStandard.test_bad_elements
 func TestWriteFileMetaInfoBadElements(t *testing.T) {
 	meta := NewFileMetaDataset()
-	meta.Set(NewElement(MustTag("PatientID"), VRLO, "12345678"))
-	meta.Set(NewElement(MustTag("MediaStorageSOPClassUID"), VRUI, "1.1"))
-	meta.Set(NewElement(MustTag("MediaStorageSOPInstanceUID"), VRUI, "1.2"))
-	meta.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, "1.3"))
-	meta.Set(NewElement(MustTag("ImplementationClassUID"), VRUI, "1.4"))
+	meta.Set(NewDataElement(MustTag("PatientID"), VRLO, "12345678"))
+	meta.Set(NewDataElement(MustTag("MediaStorageSOPClassUID"), VRUI, "1.1"))
+	meta.Set(NewDataElement(MustTag("MediaStorageSOPInstanceUID"), VRUI, "1.2"))
+	meta.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, "1.3"))
+	meta.Set(NewDataElement(MustTag("ImplementationClassUID"), VRUI, "1.4"))
 
 	var buf bytes.Buffer
 	fp := newDicomWriter(&buf)
@@ -74,11 +74,11 @@ func TestWriteFileMetaInfoBadElements(t *testing.T) {
 
 // pydicom.tests.test_filewriter.TestCorrectAmbiguousVRElement.test_correct_ambiguous_raw_data_element
 func TestCorrectAmbiguousVRRawDataElement(t *testing.T) {
-	elem := NewElement(Tag(0x00280120), VRUsSS, nil)
+	elem := NewDataElement(MustTag(0x00280120), VRUsSS, nil)
 	elem.RawValue = []byte{0xfe, 0xff}
 	ds := NewDataset()
 	ds.Set(elem)
-	ds.Set(NewElement(Tag(0x00280103), VRUS, 0))
+	ds.Set(NewDataElement(MustTag(0x00280103), VRUS, 0))
 
 	if err := correctAmbiguousVRElement(elem, ds, true, nil); err != nil {
 		t.Fatal(err)
@@ -86,7 +86,7 @@ func TestCorrectAmbiguousVRRawDataElement(t *testing.T) {
 	if elem.VR != VRUS {
 		t.Fatalf("VR = %s, want US", elem.VR)
 	}
-	v, ok := ds.GetInt(Tag(0x00280120))
+	v, ok := ds.GetInt(MustTag(0x00280120))
 	if !ok || v != 0xFFFE {
 		t.Fatalf("PixelPaddingValue = %d, want 65534", v)
 	}
@@ -97,7 +97,7 @@ func TestCorrectAmbiguousVRRawDataElement(t *testing.T) {
 
 // pydicom.tests.test_filewriter.TestCorrectAmbiguousVRElement.test_not_ambiguous_raw_data_element
 func TestCorrectAmbiguousVRNotAmbiguousRawElement(t *testing.T) {
-	elem := NewElement(Tag(0x60003000), VROB, nil)
+	elem := NewDataElement(MustTag(0x60003000), VROB, nil)
 	elem.RawValue = []byte{0x00}
 	ds := NewDataset()
 	ds.Set(elem)
@@ -129,8 +129,8 @@ func TestCorrectAmbiguousVRModalityLUTSequenceExplicitIndex(t *testing.T) {
 			ds := datasetWithModalityLUTSequence(tt.pixelRepr)
 			implicit := false
 			outPath := filepath.Join(t.TempDir(), "modality_lut_explicit_index.dcm")
-			ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-			ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.60")))
+			ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+			ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.60")))
 			if err := ds.SaveAs(outPath, &WriteOptions{ImplicitVR: &implicit, EnforceFileFormat: true}); err != nil {
 				t.Fatal(err)
 			}
@@ -139,11 +139,11 @@ func TestCorrectAmbiguousVRModalityLUTSequenceExplicitIndex(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			seq, ok := reread.GetSequence(Tag(0x00283000))
+			seq, ok := reread.GetSequence(MustTag(0x00283000))
 			if !ok || seq.Len() != 1 {
 				t.Fatal("ModalityLUTSequence missing")
 			}
-			desc, ok := seq.Get(0).Get(Tag(0x00283002))
+			desc, ok := seq.Get(0).Get(MustTag(0x00283002))
 			if !ok || desc.VR != tt.wantLUTVR {
 				t.Fatalf("LUTDescriptor VR = %s, want %s", desc.VR, tt.wantLUTVR)
 			}
@@ -167,8 +167,8 @@ func TestCorrectAmbiguousVRModalityLUTSequenceImplicitTagIndex(t *testing.T) {
 			ds := datasetWithModalityLUTSequence(tt.pixelRepr)
 			implicit := true
 			outPath := filepath.Join(t.TempDir(), "modality_lut_implicit_index.dcm")
-			ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-			ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.61")))
+			ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+			ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.61")))
 			if err := ds.SaveAs(outPath, &WriteOptions{ImplicitVR: &implicit, EnforceFileFormat: true}); err != nil {
 				t.Fatal(err)
 			}
@@ -177,11 +177,11 @@ func TestCorrectAmbiguousVRModalityLUTSequenceImplicitTagIndex(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			seq, ok := reread.GetSequence(Tag(0x00283000))
+			seq, ok := reread.GetSequence(MustTag(0x00283000))
 			if !ok || seq.Len() != 1 {
 				t.Fatal("ModalityLUTSequence missing")
 			}
-			desc, ok := seq.Get(0).Get(Tag(0x00283002))
+			desc, ok := seq.Get(0).Get(MustTag(0x00283002))
 			if !ok || desc.VR != tt.wantLUTVR {
 				t.Fatalf("LUTDescriptor VR = %s, want %s", desc.VR, tt.wantLUTVR)
 			}

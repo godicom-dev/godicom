@@ -304,7 +304,7 @@ func TestOnElementValueTellInsideSequence(t *testing.T) {
 
 	// A nested element whose value is known from a full read, so the bytes at the
 	// reported offset can be compared against it.
-	seq, ok := full.GetSequence(Tag(0x00101002)) // Other Patient IDs Sequence
+	seq, ok := full.GetSequence(MustTag(0x00101002)) // Other Patient IDs Sequence
 	if !ok || seq.Len() == 0 {
 		t.Skip("CT_small.dcm has no Other Patient IDs Sequence to descend into")
 	}
@@ -414,9 +414,9 @@ func TestOnElementSkipUndefinedLengthLandsOnTheNextElement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Written as a Tag constant, so the value is checked at compile time; a bare
-	// literal would overflow int on a 32-bit build.
-	pixels, trailing := MustTag("PixelData"), Tag(0xFFFCFFFC)
+	// uint32, not a bare literal: 0xFFFCFFFC overflows int on a 32-bit build, and
+	// ParseTag's int case is what a bare constant lands in.
+	pixels, trailing := MustTag("PixelData"), MustTag(uint32(0xFFFCFFFC))
 
 	full, err := ReadFile(path, nil)
 	if err != nil {

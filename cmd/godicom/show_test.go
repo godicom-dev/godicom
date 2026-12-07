@@ -28,7 +28,7 @@ func TestParseShowTags(t *testing.T) {
 	if !hasTag(tags, godicom.MustTag("PatientName")) {
 		t.Fatal("missing PatientName")
 	}
-	if !hasTag(tags, godicom.Tag(0x00100020)) {
+	if !hasTag(tags, godicom.MustTag(0x00100020)) {
 		t.Fatal("missing PatientID tag")
 	}
 }

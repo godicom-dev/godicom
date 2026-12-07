@@ -93,7 +93,7 @@ func TestOverlayArrayMissingData(t *testing.T) {
 func TestOverlayArrayBadLength(t *testing.T) {
 	ds := readOverlay(t, nil)
 	raw, _ := ds.GetBytes(overlayTag(0x6000, 0x3000))
-	ds.Set(godicom.NewElement(overlayTag(0x6000, 0x3000), godicom.VROW, raw[:len(raw)-1]))
+	ds.Set(godicom.NewDataElement(overlayTag(0x6000, 0x3000), godicom.VROW, raw[:len(raw)-1]))
 	_, err := ds.OverlayArray(0x6000)
 	if err == nil || !strings.Contains(err.Error(), "29281 bytes") || !strings.Contains(err.Error(), "29282 bytes") {
 		t.Fatalf("err = %v", err)
@@ -103,10 +103,10 @@ func TestOverlayArrayBadLength(t *testing.T) {
 func TestOverlayArrayMissingPadding(t *testing.T) {
 	var buf bytes.Buffer
 	ds := readOverlay(t, &buf)
-	ds.Set(godicom.NewElement(overlayTag(0x6000, 0x0010), godicom.VRUS, 15))
-	ds.Set(godicom.NewElement(overlayTag(0x6000, 0x0011), godicom.VRUS, 14))
+	ds.Set(godicom.NewDataElement(overlayTag(0x6000, 0x0010), godicom.VRUS, 15))
+	ds.Set(godicom.NewDataElement(overlayTag(0x6000, 0x0011), godicom.VRUS, 14))
 	raw, _ := ds.GetBytes(overlayTag(0x6000, 0x3000))
-	ds.Set(godicom.NewElement(overlayTag(0x6000, 0x3000), godicom.VROW, raw[:27]))
+	ds.Set(godicom.NewDataElement(overlayTag(0x6000, 0x3000), godicom.VROW, raw[:27]))
 	if _, err := ds.OverlayArray(0x6000); err != nil {
 		t.Fatal(err)
 	}
@@ -118,11 +118,11 @@ func TestOverlayArrayMissingPadding(t *testing.T) {
 func TestOverlayArrayExcessPadding(t *testing.T) {
 	var buf bytes.Buffer
 	ds := readOverlay(t, &buf)
-	ds.Set(godicom.NewElement(overlayTag(0x6000, 0x0010), godicom.VRUS, 15))
-	ds.Set(godicom.NewElement(overlayTag(0x6000, 0x0011), godicom.VRUS, 14))
+	ds.Set(godicom.NewDataElement(overlayTag(0x6000, 0x0010), godicom.VRUS, 15))
+	ds.Set(godicom.NewDataElement(overlayTag(0x6000, 0x0011), godicom.VRUS, 14))
 	raw, _ := ds.GetBytes(overlayTag(0x6000, 0x3000))
 	padded := append(append([]byte{}, raw[:27]...), 0, 0, 0)
-	ds.Set(godicom.NewElement(overlayTag(0x6000, 0x3000), godicom.VROW, padded))
+	ds.Set(godicom.NewDataElement(overlayTag(0x6000, 0x3000), godicom.VROW, padded))
 	if _, err := ds.OverlayArray(0x6000); err != nil {
 		t.Fatal(err)
 	}

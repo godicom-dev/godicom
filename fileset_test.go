@@ -95,7 +95,7 @@ func TestFileSetSameInstances(t *testing.T) {
 
 func TestFileSetBadSOPClass(t *testing.T) {
 	ds := mustDICOMDIR(t, "DICOMDIR")
-	ds.FileMeta.Set(godicom.NewElement(tag.MediaStorageSOPClassUID, godicom.VRUI, "1.2.3"))
+	ds.FileMeta.Set(godicom.NewDataElement(tag.MediaStorageSOPClassUID, godicom.VRUI, "1.2.3"))
 	_, err := godicom.LoadFileSet(ds, nil)
 	if err == nil || !strings.Contains(err.Error(), "not a 'Media Storage Directory' instance") {
 		t.Fatalf("err = %v", err)
@@ -121,7 +121,7 @@ func TestFileSetEmptyFileID(t *testing.T) {
 	seq, _ := ds.GetSequence(tag.DirectoryRecordSequence)
 	item := seq.Get(5)
 	uidValue, _ := item.GetString(tag.ReferencedSOPInstanceUIDInFile)
-	item.Set(godicom.NewElement(tag.ReferencedFileID, godicom.VRCS, ""))
+	item.Set(godicom.NewDataElement(tag.ReferencedFileID, godicom.VRCS, ""))
 	fs, err := godicom.LoadFileSet(ds, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -149,7 +149,7 @@ func TestFileSetMissingFile(t *testing.T) {
 	}
 	parts := strings.Split(raw, `\`)
 	parts[len(parts)-1] = "MISSING"
-	item.Set(godicom.NewElement(tag.ReferencedFileID, godicom.VRCS, strings.Join(parts, `\`)))
+	item.Set(godicom.NewDataElement(tag.ReferencedFileID, godicom.VRCS, strings.Join(parts, `\`)))
 	fs, err := godicom.LoadFileSet(ds, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -169,7 +169,7 @@ func TestFileSetOrphans(t *testing.T) {
 		t.Fatalf("root child = %s", patient.Type())
 	}
 	dropped := countInstances(patient)
-	patient.Record.Set(godicom.NewElement(tag.OffsetOfReferencedLowerLevelDirectoryEntity, godicom.VRUL, uint64(0)))
+	patient.Record.Set(godicom.NewDataElement(tag.OffsetOfReferencedLowerLevelDirectoryEntity, godicom.VRUL, uint64(0)))
 
 	_, err := godicom.LoadFileSet(fs.Dataset, &godicom.FileSetOptions{RaiseOrphans: true})
 	if err == nil || !strings.Contains(err.Error(), "orphaned directory records") {
@@ -228,7 +228,7 @@ func countInstances(n *godicom.RecordNode) int {
 func TestFileSetFileIDEscapesRoot(t *testing.T) {
 	ds := mustDICOMDIR(t, "DICOMDIR")
 	seq, _ := ds.GetSequence(tag.DirectoryRecordSequence)
-	seq.Get(5).Set(godicom.NewElement(tag.ReferencedFileID, godicom.VRCS, `..\secret`))
+	seq.Get(5).Set(godicom.NewDataElement(tag.ReferencedFileID, godicom.VRCS, `..\secret`))
 	_, err := godicom.LoadFileSet(ds, nil)
 	if err == nil || !strings.Contains(err.Error(), "must be inside the DICOMDIR root path") {
 		t.Fatalf("err = %v", err)

@@ -65,8 +65,8 @@ func sampleDataset(t *testing.T) *Dataset {
 	seq := NewSequence([]*Dataset{item})
 	_ = ds.SetSequence(MustTag("ProcedureCodeSequence"), seq)
 
-	ds.Set(NewElement(Tag(0x00090010), VRLO, "ACME PRIVATE CREATOR"))
-	ds.Set(NewElement(Tag(0x00091001), VRLO, "private value"))
+	ds.Set(NewDataElement(MustTag(0x00090010), VRLO, "ACME PRIVATE CREATOR"))
+	ds.Set(NewDataElement(MustTag(0x00091001), VRLO, "private value"))
 	return ds
 }
 
@@ -89,8 +89,8 @@ func TestDatasetSaveAsPreservesValues(t *testing.T) {
 		MustTag("PatientID"):   "PID-0001",
 		MustTag("Modality"):    "MR",
 		MustTag("StudyDate"):   "20240101",
-		Tag(0x00090010):        "ACME PRIVATE CREATOR",
-		Tag(0x00091001):        "private value",
+		MustTag(0x00090010):    "ACME PRIVATE CREATOR",
+		MustTag(0x00091001):    "private value",
 	} {
 		if got, ok := back.GetString(tag); !ok || got != want {
 			t.Errorf("%s = %q (present=%v), want %q", tag, got, ok, want)

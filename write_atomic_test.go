@@ -19,7 +19,7 @@ func failingDataset(t *testing.T) *FileDataset {
 	t.Helper()
 	ds := NewDataset()
 	_ = ds.SetString(MustTag("PatientName"), "Doe^John")
-	ds.Set(NewElement(MustTag("SliceThickness"), VRDS, math.NaN()))
+	ds.Set(NewDataElement(MustTag("SliceThickness"), VRDS, math.NaN()))
 	return samplePart10With(t, ds, ExplicitVRLittleEndian)
 }
 
@@ -29,7 +29,7 @@ func hookedDataset(t *testing.T) *FileDataset {
 	t.Helper()
 	ds := NewDataset()
 	_ = ds.SetString(MustTag("PatientName"), "Doe^John")
-	ds.Set(NewElement(MustTag("EchoNumbers"), VRIS, 1.5))
+	ds.Set(NewDataElement(MustTag("EchoNumbers"), VRIS, 1.5))
 	return samplePart10With(t, ds, ExplicitVRLittleEndian)
 }
 

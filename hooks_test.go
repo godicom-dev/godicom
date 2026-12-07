@@ -216,9 +216,9 @@ func TestResolveVRHookParity(t *testing.T) {
 func TestResolveVRHookSeesThePrivateDictionary(t *testing.T) {
 	t.Parallel()
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("(0009,0010)"), VRLO, "GODICOM"))
+	ds.Set(NewDataElement(MustTag("(0009,0010)"), VRLO, "GODICOM"))
 	unknown := MustTag("(0009,1001)")
-	ds.Set(NewElement(unknown, VRUS, []uint64{57}))
+	ds.Set(NewDataElement(unknown, VRUS, []uint64{57}))
 	data, err := EncodeDataset(ds, ImplicitVRLittleEndian)
 	if err != nil {
 		t.Fatal(err)
@@ -256,8 +256,8 @@ func TestResolveVRHookSeesThePrivateDictionary(t *testing.T) {
 func TestConvertValueNotOnDeferredReload(t *testing.T) {
 	t.Parallel()
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("PatientName"), VRPN, "Doe^John"))
-	ds.Set(NewElement(MustTag("StudyDescription"), VRLO, "A description long enough to be deferred when DeferSize is small"))
+	ds.Set(NewDataElement(MustTag("PatientName"), VRPN, "Doe^John"))
+	ds.Set(NewDataElement(MustTag("StudyDescription"), VRLO, "A description long enough to be deferred when DeferSize is small"))
 	data, err := EncodeDataset(ds, ExplicitVRLittleEndian)
 	if err != nil {
 		t.Fatal(err)

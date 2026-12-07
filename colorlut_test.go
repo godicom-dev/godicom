@@ -52,7 +52,7 @@ func TestApplyColorLUTInvalidBitDepth(t *testing.T) {
 	ds := mustPalette(t, "OBXXXX1A.dcm")
 	desc := mustDescriptor(t, ds)
 	desc[2] = 15
-	ds.Set(godicom.NewElement(tag.RedPaletteColorLookupTableDescriptor, godicom.VRUS, desc))
+	ds.Set(godicom.NewDataElement(tag.RedPaletteColorLookupTableDescriptor, godicom.VRUS, desc))
 	_, err := godicom.ApplyColorLUT(mustSamples(t, ds), ds, "")
 	if err == nil || !strings.Contains(err.Error(), "must be 8 or 16-bit, not 15-bit") {
 		t.Fatalf("err = %v", err)
@@ -68,7 +68,7 @@ func TestApplyColorLUTInvalidLUTBitDepth(t *testing.T) {
 		tag.BluePaletteColorLookupTableData,
 	} {
 		raw := mustBytes(t, ds, tg)
-		ds.Set(godicom.NewElement(tg, godicom.VROW, raw[:len(raw)-2]))
+		ds.Set(godicom.NewDataElement(tg, godicom.VROW, raw[:len(raw)-2]))
 	}
 	_, err := godicom.ApplyColorLUT(mustSamples(t, ds), ds, "")
 	if err == nil || !strings.Contains(err.Error(), "bit depth of the LUT data '15.9'") {
@@ -80,7 +80,7 @@ func TestApplyColorLUTUnequalLength(t *testing.T) {
 	t.Parallel()
 	ds := mustPalette(t, "OBXXXX1A.dcm")
 	raw := mustBytes(t, ds, tag.BluePaletteColorLookupTableData)
-	ds.Set(godicom.NewElement(tag.BluePaletteColorLookupTableData, godicom.VROW, raw[:len(raw)-2]))
+	ds.Set(godicom.NewDataElement(tag.BluePaletteColorLookupTableData, godicom.VROW, raw[:len(raw)-2]))
 	_, err := godicom.ApplyColorLUT(mustSamples(t, ds), ds, "")
 	if err == nil || !strings.Contains(err.Error(), "LUT data must be the same length") {
 		t.Fatalf("err = %v", err)
@@ -192,7 +192,7 @@ func TestApplyColorLUTEightBitEntriesInSixteenAllocated(t *testing.T) {
 	t.Parallel()
 	ds := mustPalette(t, "OT-PAL-8-face.dcm")
 	ensureImplicitLE(t, ds)
-	ds.Set(godicom.NewElement(tag.RedPaletteColorLookupTableDescriptor, godicom.VRUS, []int{200, 0, 8}))
+	ds.Set(godicom.NewDataElement(tag.RedPaletteColorLookupTableDescriptor, godicom.VRUS, []int{200, 0, 8}))
 	lut := make([]byte, 400)
 	for i := 0; i < 200; i++ {
 		lut[i*2] = byte(i)
@@ -204,7 +204,7 @@ func TestApplyColorLUTEightBitEntriesInSixteenAllocated(t *testing.T) {
 		tag.BluePaletteColorLookupTableData,
 	} {
 		cp := append([]byte(nil), lut...)
-		ds.Set(godicom.NewElement(tg, godicom.VROW, cp))
+		ds.Set(godicom.NewDataElement(tg, godicom.VROW, cp))
 	}
 	arr := mustSamples(t, ds)
 	min, max := arr[0], arr[0]
@@ -240,7 +240,7 @@ func TestApplyColorLUTAlpha(t *testing.T) {
 		alpha[i*2] = 0x00
 		alpha[i*2+1] = 0x80
 	}
-	ds.Set(godicom.NewElement(tag.AlphaPaletteColorLookupTableData, godicom.VROW, alpha))
+	ds.Set(godicom.NewDataElement(tag.AlphaPaletteColorLookupTableData, godicom.VROW, alpha))
 	rgba, err := godicom.ApplyColorLUT(mustSamples(t, ds), ds, "")
 	if err != nil {
 		t.Fatal(err)
@@ -313,7 +313,7 @@ func TestApplyColorLUTFirstMapPositive(t *testing.T) {
 	ensureImplicitLE(t, ds)
 	desc := mustDescriptor(t, ds)
 	desc[1] = 10
-	ds.Set(godicom.NewElement(tag.RedPaletteColorLookupTableDescriptor, godicom.VRUS, desc))
+	ds.Set(godicom.NewDataElement(tag.RedPaletteColorLookupTableDescriptor, godicom.VRUS, desc))
 	arr := mustSamples(t, ds)
 	rgb, err := godicom.ApplyColorLUT(arr, ds, "")
 	if err != nil {
@@ -329,7 +329,7 @@ func TestApplyColorLUTFirstMapNegative(t *testing.T) {
 	ensureImplicitLE(t, ds)
 	desc := mustDescriptor(t, ds)
 	desc[1] = -10
-	ds.Set(godicom.NewElement(tag.RedPaletteColorLookupTableDescriptor, godicom.VRSS, desc))
+	ds.Set(godicom.NewDataElement(tag.RedPaletteColorLookupTableDescriptor, godicom.VRSS, desc))
 	arr := mustSamples(t, ds)
 	rgb, err := godicom.ApplyColorLUT(arr, ds, "")
 	if err != nil {

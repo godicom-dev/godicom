@@ -11,9 +11,9 @@ import (
 // pydicom.tests.test_filewriter.TestDCMWrite.test_command_set_raises
 func TestWriteCommandSetRaises(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("MessageID"), VRUS, 1))
-	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.3")))
+	ds.Set(NewDataElement(MustTag("MessageID"), VRUS, 1))
+	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.3")))
 
 	implicit := true
 	outPath := filepath.Join(t.TempDir(), "command_set.dcm")
@@ -28,7 +28,7 @@ func TestWriteCommandSetRaises(t *testing.T) {
 
 // pydicom.tests.test_filewriter.TestWriteDataElement.test_write_unknown_vr_raises
 func TestWriteUnknownVRRaises(t *testing.T) {
-	elem := NewElement(Tag(0x00100010), VR("ZZ"), "Test")
+	elem := NewDataElement(MustTag(0x00100010), VR("ZZ"), "Test")
 	var buf bytes.Buffer
 	fp := newDicomWriter(&buf)
 	fp.SetByteOrder(true)
@@ -81,8 +81,8 @@ func TestWriteEnforceFileMetaNone(t *testing.T) {
 // pydicom.tests.test_filewriter.TestDCMWrite_EnforceFileFormat.test_file_meta_no_syntax
 func TestWriteEnforceFileMetaNoSyntax(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, UID("1.2")))
-	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.3")))
+	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, UID("1.2")))
+	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.3")))
 
 	implicit := true
 	outPath := filepath.Join(t.TempDir(), "no_syntax_impl.dcm")
@@ -141,8 +141,8 @@ func TestWriteEnforceFileMetaNoSyntax(t *testing.T) {
 // pydicom.tests.test_filewriter.TestDCMWrite_EnforceFileFormat.test_file_meta_sop_class_sop_instance
 func TestWriteEnforceFileMetaSOPSync(t *testing.T) {
 	ds := &FileDataset{Dataset: NewDataset(), FileMeta: NewFileMetaDataset()}
-	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, UID("1.2")))
-	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.3")))
+	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, UID("1.2")))
+	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.3")))
 
 	implicit := true
 	outPath := filepath.Join(t.TempDir(), "sop_sync.dcm")
@@ -160,8 +160,8 @@ func TestWriteEnforceFileMetaSOPSync(t *testing.T) {
 	}
 
 	ds.FileMeta = NewFileMetaDataset()
-	ds.FileMeta.Set(NewElement(MustTag("MediaStorageSOPClassUID"), VRUI, UID("1.2")))
-	ds.FileMeta.Set(NewElement(MustTag("MediaStorageSOPInstanceUID"), VRUI, UID("1.2.3")))
+	ds.FileMeta.Set(NewDataElement(MustTag("MediaStorageSOPClassUID"), VRUI, UID("1.2")))
+	ds.FileMeta.Set(NewDataElement(MustTag("MediaStorageSOPInstanceUID"), VRUI, UID("1.2.3")))
 	ds.Delete(MustTag("SOPClassUID"))
 	ds.Delete(MustTag("SOPInstanceUID"))
 	implicit = false
@@ -236,7 +236,7 @@ func TestWriteEnforceCustomPreamble(t *testing.T) {
 // pydicom.tests.test_filewriter.TestDetermineEncoding.test_invalid_transfer_syntax_raises
 func TestDetermineEncodingInvalidTransferSyntax(t *testing.T) {
 	meta := NewFileMetaDataset()
-	meta.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, CTImageStorage))
+	meta.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, CTImageStorage))
 	ds := NewDataset()
 	_, err := determineWriteEncoding(meta, ds, nil)
 	if err == nil {
@@ -250,7 +250,7 @@ func TestDetermineEncodingInvalidTransferSyntax(t *testing.T) {
 // pydicom.tests.test_filewriter.TestDetermineEncoding.test_private_transfer_syntax_raises
 func TestDetermineEncodingPrivateTransferSyntaxRequiresArgs(t *testing.T) {
 	meta := NewFileMetaDataset()
-	meta.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, UID("1.2.3")))
+	meta.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, UID("1.2.3")))
 	ds := NewDataset()
 	_, err := determineWriteEncoding(meta, ds, nil)
 	if err == nil {
@@ -271,7 +271,7 @@ func TestDetermineEncodingPrivateTransferSyntaxRequiresArgs(t *testing.T) {
 // pydicom.tests.test_filewriter.TestDetermineEncoding.test_mismatch_raises
 func TestDetermineEncodingMismatchRaises(t *testing.T) {
 	meta := NewFileMetaDataset()
-	meta.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, ImplicitVRLittleEndian))
+	meta.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, ImplicitVRLittleEndian))
 	ds := NewDataset()
 
 	implicit := true
@@ -298,7 +298,7 @@ func TestWriteConvertImplicitToExplicitVR(t *testing.T) {
 	if !ds.originalEnc.IsImplicitVR {
 		t.Fatal("source should be implicit VR")
 	}
-	ds.FileMeta.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, ExplicitVRLittleEndian))
+	ds.FileMeta.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, ExplicitVRLittleEndian))
 
 	outPath := filepath.Join(t.TempDir(), "mr_explicit.dcm")
 	if err := ds.SaveAs(outPath, &WriteOptions{EnforceFileFormat: true}); err != nil {
@@ -342,7 +342,7 @@ func TestWriteConvertExplicitToImplicitVR(t *testing.T) {
 	if ds.originalEnc.IsImplicitVR {
 		t.Fatal("source should be explicit VR")
 	}
-	ds.FileMeta.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, ImplicitVRLittleEndian))
+	ds.FileMeta.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, ImplicitVRLittleEndian))
 
 	outPath := filepath.Join(t.TempDir(), "mr_implicit.dcm")
 	if err := ds.SaveAs(outPath, &WriteOptions{EnforceFileFormat: true}); err != nil {

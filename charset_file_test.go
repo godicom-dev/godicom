@@ -64,7 +64,7 @@ func TestReadCharsetFilesPatientName(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			elem, ok := ds.Get(Tag(0x00100010))
+			elem, ok := ds.Get(MustTag(0x00100010))
 			if !ok {
 				t.Fatal("PatientName missing")
 			}
@@ -87,7 +87,7 @@ func TestCharsetFileWriteRoundtrip(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			orig, ok := ds.Get(Tag(0x00100010))
+			orig, ok := ds.Get(MustTag(0x00100010))
 			if !ok {
 				t.Fatal("PatientName missing")
 			}
@@ -101,7 +101,7 @@ func TestCharsetFileWriteRoundtrip(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, ok := round.Get(Tag(0x00100010))
+			got, ok := round.Get(MustTag(0x00100010))
 			if !ok {
 				t.Fatal("roundtrip PatientName missing")
 			}
@@ -144,7 +144,7 @@ func TestReadCharsetFrenMultiValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, ok := ds.Get(Tag(0x00101000))
+	other, ok := ds.Get(MustTag(0x00101000))
 	if !ok {
 		t.Fatal("(0010,1000) missing")
 	}
@@ -159,7 +159,7 @@ func TestReadCharsetFrenMultiValues(t *testing.T) {
 	if vals[0] != "eggs" || vals[1] != "spam" {
 		t.Fatalf("(0010,1000) = %q, want [eggs spam]", vals)
 	}
-	pnElem, ok := ds.Get(Tag(0x00101001))
+	pnElem, ok := ds.Get(MustTag(0x00101001))
 	if !ok {
 		t.Fatal("(0010,1001) missing")
 	}
@@ -185,7 +185,7 @@ func TestReadCharsetSequenceEncoding(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			seqElem, ok := ds.Get(Tag(0x00321064))
+			seqElem, ok := ds.Get(MustTag(0x00321064))
 			if !ok {
 				t.Fatal("scheduled procedure step sequence missing")
 			}
@@ -193,7 +193,7 @@ func TestReadCharsetSequenceEncoding(t *testing.T) {
 			if !ok || seq.Len() == 0 {
 				t.Fatalf("sequence type = %T len = %d", seqElem.Value, seq.Len())
 			}
-			itemPN, ok := seq.ItemsCopy()[0].Get(Tag(0x00100010))
+			itemPN, ok := seq.ItemsCopy()[0].Get(MustTag(0x00100010))
 			if !ok {
 				t.Fatal("sequence item PatientName missing")
 			}

@@ -359,7 +359,7 @@ func (fs *FileSet) readdOrphans(orphans []*RecordNode) error {
 		// staged dataset is only a copy of what the file already holds.
 		inst.ds = nil
 		inst.rel = rel
-		inst.Node.Record.Set(NewElement(tag.ReferencedFileID, VRCS, original))
+		inst.Node.Record.Set(NewDataElement(tag.ReferencedFileID, VRCS, original))
 	}
 	return nil
 }

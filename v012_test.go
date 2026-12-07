@@ -9,7 +9,7 @@ import (
 // pydicom.tests.test_filewriter.TestWriteDataElement.test_write_OD_implicit_little
 func TestWriteElementODImplicitLittle(t *testing.T) {
 	bytestring := []byte{0, 1, 2, 3, 4, 5, 6, 7, 1, 1, 2, 3, 4, 5, 6, 7}
-	elem := NewElement(Tag(0x0070150D), VROD, bytestring)
+	elem := NewDataElement(MustTag(0x0070150D), VROD, bytestring)
 	got := encodeElementImplicitLittle(elem)
 	expected := append([]byte{0x70, 0x00, 0x0d, 0x15, 0x10, 0x00, 0x00, 0x00}, bytestring...)
 	if !bytes.Equal(got, expected) {
@@ -27,7 +27,7 @@ func TestWriteElementODImplicitLittle(t *testing.T) {
 // pydicom.tests.test_filewriter.TestWriteDataElement.test_write_OL_implicit_little
 func TestWriteElementOLImplicitLittle(t *testing.T) {
 	bytestring := []byte{0, 1, 2, 3, 4, 5, 6, 7, 1, 1, 2, 3}
-	elem := NewElement(Tag(0x00660129), VROL, bytestring)
+	elem := NewDataElement(MustTag(0x00660129), VROL, bytestring)
 	got := encodeElementImplicitLittle(elem)
 	expected := append([]byte{0x66, 0x00, 0x29, 0x01, 0x0c, 0x00, 0x00, 0x00}, bytestring...)
 	if !bytes.Equal(got, expected) {
@@ -44,7 +44,7 @@ func TestWriteElementOLImplicitLittle(t *testing.T) {
 
 // pydicom.tests.test_filewriter.TestWriteDataElement.test_write_UC_implicit_little
 func TestWriteElementUCImplicitLittle(t *testing.T) {
-	elem := NewElement(Tag(0x00189908), VRUC, "Test")
+	elem := NewDataElement(MustTag(0x00189908), VRUC, "Test")
 	got := encodeElementImplicitLittle(elem)
 	expected := []byte{0x18, 0x00, 0x08, 0x99, 0x04, 0x00, 0x00, 0x00, 'T', 'e', 's', 't'}
 	if !bytes.Equal(got, expected) {
@@ -82,7 +82,7 @@ func TestWriteElementUCImplicitLittle(t *testing.T) {
 
 // pydicom.tests.test_filewriter.TestWriteDataElement.test_write_UC_explicit_little — multi-value cases
 func TestWriteElementUCExplicitLittleMultiValue(t *testing.T) {
-	elem := NewElement(Tag(0x00189908), VRUC, NewMultiValue([]string{"Aa", "B", "C"}))
+	elem := NewDataElement(MustTag(0x00189908), VRUC, NewMultiValue([]string{"Aa", "B", "C"}))
 	got := encodeElementExplicitLittle(elem)
 	expected := []byte{0x18, 0x00, 0x08, 0x99, 'U', 'C', 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 'A', 'a', '\\', 'B', '\\', 'C'}
 	if !bytes.Equal(got, expected) {
@@ -99,7 +99,7 @@ func TestWriteElementUCExplicitLittleMultiValue(t *testing.T) {
 
 // pydicom.tests.test_filewriter.TestWriteDataElement.test_write_UR_implicit_little
 func TestWriteElementURImplicitLittle(t *testing.T) {
-	elem := NewElement(Tag(0x00080120), VRUR, "http://github.com/darcymason/pydicom")
+	elem := NewDataElement(MustTag(0x00080120), VRUR, "http://github.com/darcymason/pydicom")
 	got := encodeElementImplicitLittle(elem)
 	expected := append(
 		[]byte{0x08, 0x00, 0x20, 0x01, 0x24, 0x00, 0x00, 0x00},
@@ -129,7 +129,7 @@ func TestWriteElementURImplicitLittle(t *testing.T) {
 
 // pydicom.tests.test_filewriter.TestWriteDataElement.test_write_UN_implicit_little
 func TestWriteElementUNImplicitLittle(t *testing.T) {
-	elem := NewElement(Tag(0x00100010), VRUN, []byte{0x01, 0x02})
+	elem := NewDataElement(MustTag(0x00100010), VRUN, []byte{0x01, 0x02})
 	got := encodeElementImplicitLittle(elem)
 	expected := []byte{0x10, 0x00, 0x10, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x02}
 	if !bytes.Equal(got, expected) {
@@ -140,8 +140,8 @@ func TestWriteElementUNImplicitLittle(t *testing.T) {
 // pydicom.tests.test_filewriter.TestDCMWrite.test_dataset_file_meta_unchanged
 func TestWriteDatasetFileMetaUnchanged(t *testing.T) {
 	ds := &FileDataset{Dataset: NewDataset(), FileMeta: NewFileMetaDataset()}
-	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, UID("1.2")))
-	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.3")))
+	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, UID("1.2")))
+	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.3")))
 
 	outPath := filepath.Join(t.TempDir(), "no_meta.dcm")
 	if err := ds.SaveAs(outPath, nil); err != nil {
@@ -151,7 +151,7 @@ func TestWriteDatasetFileMetaUnchanged(t *testing.T) {
 		t.Fatalf("file meta len = %d, want 0", ds.FileMeta.Len())
 	}
 
-	ds.FileMeta.Set(NewElement(MustTag("ImplementationClassUID"), VRUI, UID("1.2.3.4")))
+	ds.FileMeta.Set(NewDataElement(MustTag("ImplementationClassUID"), VRUI, UID("1.2.3.4")))
 	before := ds.FileMeta.Len()
 	outPath = filepath.Join(t.TempDir(), "partial_meta.dcm")
 	if err := ds.SaveAs(outPath, nil); err != nil {
@@ -174,7 +174,7 @@ func TestWritePrivateTagVRFromImplicitData(t *testing.T) {
 	if ds.originalEnc.IsImplicitVR {
 		t.Fatal("source should be explicit VR")
 	}
-	ds.FileMeta.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, ImplicitVRLittleEndian))
+	ds.FileMeta.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, ImplicitVRLittleEndian))
 
 	outPath := filepath.Join(t.TempDir(), "ct_implicit.dcm")
 	if err := ds.SaveAs(outPath, &WriteOptions{EnforceFileFormat: true}); err != nil {
@@ -188,7 +188,7 @@ func TestWritePrivateTagVRFromImplicitData(t *testing.T) {
 		t.Fatal("intermediate should be implicit VR")
 	}
 
-	impl.FileMeta.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, ExplicitVRLittleEndian))
+	impl.FileMeta.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, ExplicitVRLittleEndian))
 	outPath = filepath.Join(t.TempDir(), "ct_explicit.dcm")
 	if err := impl.SaveAs(outPath, &WriteOptions{EnforceFileFormat: true}); err != nil {
 		t.Fatal(err)
@@ -205,10 +205,10 @@ func TestWritePrivateTagVRFromImplicitData(t *testing.T) {
 		tag Tag
 		vr  VR
 	}{
-		{Tag(0x00090010), VRLO},
-		{Tag(0x00091001), VRLO},
-		{Tag(0x000910E7), VRUL},
-		{Tag(0x00431010), VRUS},
+		{MustTag(0x00090010), VRLO},
+		{MustTag(0x00091001), VRLO},
+		{MustTag(0x000910E7), VRUL},
+		{MustTag(0x00431010), VRUS},
 	}
 	for _, tt := range checks {
 		elem, ok := expl.Get(tt.tag)

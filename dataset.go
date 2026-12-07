@@ -325,9 +325,9 @@ func (d *Dataset) Iter() []*Element {
 // It accepts the text VRs' Go types, and renders a single numeric or boolean
 // value in its DICOM spelling ("512" for a US, not the address of a struct).
 // Everything else is refused: a multi-valued element, raw bytes, a sequence and
-// any other composite have no single string, and the earlier version of this
-// method formatted them with %v -- a US element holding three values came back
-// as "&{[1 2 3]}", which is a Go print format, not DICOM data.
+// any other composite have no single string, and the method this replaced
+// formatted them with %v -- a US element holding three values came back as
+// "&{[1 2 3]}", which is a Go print format, not DICOM data.
 //
 // A multi-valued element is not an error, it is just not one value: use
 // GetStrings to read all of them, or Get for the value's own type.
@@ -353,7 +353,7 @@ func (d *Dataset) GetString(tag Tag) (string, bool) {
 // branch on VM can use this everywhere GetString was used for reading text.
 //
 // Raw bytes and sequences are refused rather than rendered: they have no string
-// form, and Bytes/Sequence are the methods for them.
+// form, and GetBytes/GetSequence are the methods for them.
 func (d *Dataset) GetStrings(tag Tag) ([]string, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return nil, false
@@ -393,7 +393,7 @@ func (d *Dataset) GetStrings(tag Tag) ([]string, bool) {
 // stringFromValue renders one DICOM value in its string form. It is the single
 // place that knows which Go types have one, so GetString and GetStrings cannot
 // disagree about what is readable.
-func stringFromValue(value any) (string, bool) {
+func stringFromValue(value interface{}) (string, bool) {
 	switch v := value.(type) {
 	case string:
 		return v, true
@@ -418,7 +418,7 @@ func stringFromValue(value any) (string, bool) {
 // stringFromScalar renders one scalar value in its DICOM spelling: an integer
 // and a float have a defined string form in this format, so Rows (US) 512 is
 // "512". A composite does not, which is the whole point of refusing it.
-func stringFromScalar(value any) (string, bool) {
+func stringFromScalar(value interface{}) (string, bool) {
 	switch v := value.(type) {
 	case int:
 		return strconv.Itoa(v), true
@@ -665,9 +665,9 @@ func (d *Dataset) GetFloats(tag Tag) ([]float64, bool) {
 
 // floatFromValue reduces one numeric value to a float, reporting false for a
 // value that is not a number. Every integer width the decoder can produce is
-// here for the same reason Floats walks multiValue: a US element decodes to
+// here for the same reason GetFloats walks multiValue: a US element decodes to
 // uint64, and a table that stops at int64 refuses it.
-func floatFromValue(v any) (float64, bool) {
+func floatFromValue(v interface{}) (float64, bool) {
 	switch x := v.(type) {
 	case float64:
 		return x, true
@@ -732,28 +732,55 @@ func (d *Dataset) GetSequence(tag Tag) (*Sequence, bool) {
 	return s, ok
 }
 
+func (d *Dataset) StringValue(tag Tag) (string, bool) {
+	return d.GetString(tag)
+}
+
+func (d *Dataset) IntValue(tag Tag) (int, bool) {
+	return d.GetInt(tag)
+}
+
+func (d *Dataset) FloatValue(tag Tag) (float64, bool) {
+	return d.GetFloat(tag)
+}
+
+func (d *Dataset) BytesValue(tag Tag) ([]byte, bool) {
+	return d.GetBytes(tag)
+}
+
+func (d *Dataset) SequenceValue(tag Tag) (*Sequence, bool) {
+	return d.GetSequence(tag)
+}
+
+func (d *Dataset) GetDataElement(tag Tag) *Element {
+	if err := d.loadDeferred(tag); err != nil {
+		return nil
+	}
+	return d.elements[tag]
+}
+
 // --- Convenience setters ---
 //
 // Each setter mirrors the getter of the same name: the VR comes from the data
 // dictionary, so callers do not repeat it. Tags outside the dictionary (private
 // tags in particular) have no dictionary VR and return an error; pass the VR
-// explicitly with Set(NewElement(tag, vr, value)) for those.
+// explicitly with Set(NewDataElement(tag, vr, value)) for those.
 //
 // The typed setters also reject value kinds the tag's VR cannot hold, which
 // turns a silently mis-encoded element into an error at the call site.
 
 // SetValue stores value under tag using the VR from the data dictionary.
 // The value type is not checked against the VR; the typed setters below do that.
-func (d *Dataset) SetValue(tag Tag, value any) error {
+func (d *Dataset) SetValue(tag Tag, value interface{}) error {
 	return d.setDictionary(tag, value, "", nil)
 }
 
 // setDictionary resolves tag's dictionary VR, checks it admits kind, and stores
 // value. A nil allow skips the kind check.
-func (d *Dataset) setDictionary(tag Tag, value any, kind string, allow func(VR) bool) error {
+func (d *Dataset) setDictionary(tag Tag, value interface{}, kind string, allow func(VR) bool) error {
 	vr, err := dictionaryVR(tag)
 	if err != nil {
-		return fmt.Errorf("%w; pass the VR explicitly with Set(NewElement(tag, vr, value))", err)
+		return fmt.Errorf("%w; pass the VR explicitly with Set(NewDataElement(tag, vr, value))", err)
 	}
 	if allow != nil && !allow(vr) {
 		return fmt.Errorf("godicom: tag %s has VR %s, which does not hold %s values", tag, vr, kind)
@@ -761,7 +788,7 @@ func (d *Dataset) setDictionary(tag Tag, value any, kind string, allow func(VR) 
 	if err := checkRepresentable(tag, vr, value); err != nil {
 		return err
 	}
-	d.Set(NewElement(tag, vr, value))
+	d.Set(NewDataElement(tag, vr, value))
 	return nil
 }
 
@@ -773,7 +800,7 @@ func (d *Dataset) setDictionary(tag Tag, value any, kind string, allow func(VR) 
 // Only DS is affected today. DS is a float VR, so setsFloat admits NaN and ±Inf
 // for it, but a decimal string has no spelling for either. FD and FL are float
 // VRs too and do represent them exactly, per IEEE 754, so they are left alone.
-func checkRepresentable(tag Tag, vr VR, value any) error {
+func checkRepresentable(tag Tag, vr VR, value interface{}) error {
 	if vr != VRDS {
 		return nil
 	}
@@ -880,7 +907,7 @@ const (
 	datasetIndentChars = "   "
 )
 
-// FormatLinesOptions controls Dataset.Lines output.
+// FormatLinesOptions controls Dataset.FormattedLines output.
 type FormatLinesOptions struct {
 	ElementFormat         string
 	SequenceElementFormat string
@@ -890,20 +917,15 @@ func (d *Dataset) String() string {
 	return d.prettyString(0, false)
 }
 
-// Summary returns a string representation of the top-level elements only:
-// one line each, with a sequence shown as its item count rather than its
-// contents. String, by contrast, descends into sequence items.
-//
-// Not pydicom's Dataset.top, which returns the parent dataset of a sequence
-// item and is unrelated to formatting. The name said "top" and produced text,
-// so it was read as a formatter and called as one.
-func (d *Dataset) Summary() string {
+// Top returns a string representation of only top-level elements.
+// Mirrors pydicom Dataset.top.
+func (d *Dataset) Top() string {
 	return d.prettyString(0, true)
 }
 
-// Lines returns formatted lines for every element, recursing into sequences.
+// FormattedLines returns formatted lines for every element, recursing into sequences.
 // Mirrors pydicom Dataset.formatted_lines.
-func (d *Dataset) Lines(opts *FormatLinesOptions) []string {
+func (d *Dataset) FormattedLines(opts *FormatLinesOptions) []string {
 	elemFmt := DefaultElementFormat
 	seqFmt := DefaultSequenceElementFormat
 	if opts != nil {
@@ -915,7 +937,7 @@ func (d *Dataset) Lines(opts *FormatLinesOptions) []string {
 		}
 	}
 	var out []string
-	for _, elem := range d.AllElements() {
+	for _, elem := range d.IterAll() {
 		if elem.VR == VRSQ {
 			out = append(out, formatElementLine(elem, seqFmt))
 		} else {
@@ -963,7 +985,7 @@ func formatElementLine(elem *Element, format string) string {
 	tag := elem.Tag.String()
 	name := elem.Name()
 	vr := string(elem.VR)
-	repval := elem.DisplayValue()
+	repval := elem.ReprValue()
 
 	out := format
 	out = strings.ReplaceAll(out, "%(tag)s", tag)
@@ -1017,9 +1039,9 @@ func (d *Dataset) walk(fn WalkFunc, recursive bool) {
 	}
 }
 
-// AllElements returns all elements in tag order, recursing into sequences.
+// IterAll returns all elements in tag order, recursing into sequences.
 // Mirrors pydicom Dataset.iterall.
-func (d *Dataset) AllElements() []*Element {
+func (d *Dataset) IterAll() []*Element {
 	var out []*Element
 	d.Walk(func(_ *Dataset, elem *Element) {
 		out = append(out, elem)
@@ -1056,9 +1078,9 @@ func (d *Dataset) Update(other *Dataset) {
 	}
 }
 
-// GroupElements returns a new dataset containing only elements of the given group.
+// GroupDataset returns a new dataset containing only elements of the given group.
 // Mirrors pydicom Dataset.group_dataset.
-func (d *Dataset) GroupElements(group int) *Dataset {
+func (d *Dataset) GroupDataset(group int) *Dataset {
 	out := NewDataset()
 	for _, elem := range d.Iter() {
 		if int(elem.Tag.Group()) == group {
@@ -1078,9 +1100,9 @@ func (d *Dataset) RemovePrivateTags() {
 	}, true)
 }
 
-// ByKeyword returns the element for a DICOM keyword, if present.
+// ElementByKeyword returns the element for a DICOM keyword, if present.
 // Mirrors pydicom Dataset.data_element.
-func (d *Dataset) ByKeyword(keyword string) (*Element, bool) {
+func (d *Dataset) ElementByKeyword(keyword string) (*Element, bool) {
 	tag, err := TagFromKeyword(keyword)
 	if err != nil {
 		return nil, false

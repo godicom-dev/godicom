@@ -2,7 +2,7 @@ package godicom
 
 import "strings"
 
-// GetPN holds a DICOM Person Name (VR=PN) value.
+// PersonName holds a DICOM Person Name (VR=PN) value.
 type PersonName struct {
 	Alphabetic  string
 	Ideographic string

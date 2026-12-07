@@ -100,16 +100,16 @@ func TestFromNamedComponents(t *testing.T) {
 
 func TestPersonNameOriginalRoundtripWrite(t *testing.T) {
 	pn := ParsePersonName("Family^Given")
-	elem := NewElement(MustTag("PatientName"), VRPN, pn)
+	elem := NewDataElement(MustTag("PatientName"), VRPN, pn)
 	out := encodeElementExplicitLittle(elem)
 	if !bytesHasSuffix(out, []byte("Family^Given")) {
 		t.Fatalf("encoded = % X", out)
 	}
 }
 
-func TestPersonNameFromDataset(t *testing.T) {
+func TestGetPNFromDataset(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("PatientName"), VRPN, ParsePersonName("Smith^John")))
+	ds.Set(NewDataElement(MustTag("PatientName"), VRPN, ParsePersonName("Smith^John")))
 	pn, ok := ds.GetPN(MustTag("PatientName"))
 	if !ok {
 		t.Fatal("GetPN failed")

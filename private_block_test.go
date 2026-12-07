@@ -10,12 +10,12 @@ import (
 func creatorSet(t *testing.T) *Dataset {
 	t.Helper()
 	ds := NewDataset()
-	ds.Set(NewElement(Tag(0x00080005), VRCS, "ISO_IR 100"))
-	ds.Set(NewElement(Tag(0x00090010), VRLO, "Creator 1.0"))
-	ds.Set(NewElement(Tag(0x00091001), VRSH, "Version1"))
-	ds.Set(NewElement(Tag(0x00090020), VRLO, "Creator 2.0"))
-	ds.Set(NewElement(Tag(0x00092001), VRSH, "Version2"))
-	ds.Set(NewElement(Tag(0x00092002), VRUS, uint16(2)))
+	ds.Set(NewDataElement(MustTag(0x00080005), VRCS, "ISO_IR 100"))
+	ds.Set(NewDataElement(MustTag(0x00090010), VRLO, "Creator 1.0"))
+	ds.Set(NewDataElement(MustTag(0x00091001), VRSH, "Version1"))
+	ds.Set(NewDataElement(MustTag(0x00090020), VRLO, "Creator 2.0"))
+	ds.Set(NewDataElement(MustTag(0x00092001), VRSH, "Version2"))
+	ds.Set(NewDataElement(MustTag(0x00092002), VRUS, uint16(2)))
 	return ds
 }
 
@@ -48,7 +48,7 @@ func TestPrivateBlockLookup(t *testing.T) {
 	if !ok {
 		t.Fatal("Creator 1.0 block not found")
 	}
-	if got, want := first.GetTag(0x01), Tag(0x00091001); got != want {
+	if got, want := first.GetTag(0x01), MustTag(0x00091001); got != want {
 		t.Errorf("GetTag(0x01) = %s, want %s", got, want)
 	}
 	elem, ok := first.Get(0x01)
@@ -69,7 +69,7 @@ func TestPrivateBlockLookup(t *testing.T) {
 	if !ok {
 		t.Fatal("Creator 2.0 block not found")
 	}
-	if got, want := second.GetTag(0x01), Tag(0x00092001); got != want {
+	if got, want := second.GetTag(0x01), MustTag(0x00092001); got != want {
 		t.Errorf("GetTag(0x01) = %s, want %s", got, want)
 	}
 	elem, ok = second.Get(0x01)
@@ -117,15 +117,15 @@ func TestPrivateBlockCached(t *testing.T) {
 func TestPrivateBlockLowestBlockWins(t *testing.T) {
 	for i := 0; i < 50; i++ {
 		ds := NewDataset()
-		ds.Set(NewElement(Tag(0x00090020), VRLO, "DUPLICATED"))
-		ds.Set(NewElement(Tag(0x00090010), VRLO, "DUPLICATED"))
-		ds.Set(NewElement(Tag(0x000900F0), VRLO, "DUPLICATED"))
+		ds.Set(NewDataElement(MustTag(0x00090020), VRLO, "DUPLICATED"))
+		ds.Set(NewDataElement(MustTag(0x00090010), VRLO, "DUPLICATED"))
+		ds.Set(NewDataElement(MustTag(0x000900F0), VRLO, "DUPLICATED"))
 
 		pb, ok := ds.PrivateBlock(0x0009, "DUPLICATED")
 		if !ok {
 			t.Fatal("block not found")
 		}
-		if got, want := pb.GetTag(0x01), Tag(0x00091001); got != want {
+		if got, want := pb.GetTag(0x01), MustTag(0x00091001); got != want {
 			t.Fatalf("GetTag(0x01) = %s, want %s (lowest block)", got, want)
 		}
 	}
@@ -135,7 +135,7 @@ func TestPrivateBlockLowestBlockWins(t *testing.T) {
 // An element that looks like a creator but sits at 0x0002 reserves nothing.
 func TestPrivateBlockReservedElementsAreNotBlocks(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(Tag(0x00090002), VRLO, "NOT_A_BLOCK"))
+	ds.Set(NewDataElement(MustTag(0x00090002), VRLO, "NOT_A_BLOCK"))
 
 	if _, ok := ds.PrivateBlock(0x0009, "NOT_A_BLOCK"); ok {
 		t.Error("an element below 0x0010 was treated as a Private Creator")
@@ -148,9 +148,9 @@ func TestPrivateBlockReservedElementsAreNotBlocks(t *testing.T) {
 func TestNewPrivateBlockReserves(t *testing.T) {
 	// pydicom.tests.test_dataset.TestDataset.test_add_new_private_tag
 	ds := NewDataset()
-	ds.Set(NewElement(Tag(0x00080005), VRCS, "ISO_IR 100"))
-	ds.Set(NewElement(Tag(0x00090010), VRLO, "Creator 1.0"))
-	ds.Set(NewElement(Tag(0x00090011), VRLO, "Creator 2.0"))
+	ds.Set(NewDataElement(MustTag(0x00080005), VRCS, "ISO_IR 100"))
+	ds.Set(NewDataElement(MustTag(0x00090010), VRLO, "Creator 1.0"))
+	ds.Set(NewDataElement(MustTag(0x00090011), VRLO, "Creator 2.0"))
 
 	if _, err := ds.NewPrivateBlock(0x0008, "Creator 1.0"); err == nil {
 		t.Error("NewPrivateBlock on an even group returned no error")
@@ -162,7 +162,7 @@ func TestNewPrivateBlockReserves(t *testing.T) {
 		t.Fatal(err)
 	}
 	pb.Set(0x01, VRSH, "Version2")
-	elem, ok := ds.Get(Tag(0x00091101))
+	elem, ok := ds.Get(MustTag(0x00091101))
 	if !ok {
 		t.Fatal("(0009,1101) not written")
 	}
@@ -176,7 +176,7 @@ func TestNewPrivateBlockReserves(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	creator, ok := ds.Get(Tag(0x00090012))
+	creator, ok := ds.Get(MustTag(0x00090012))
 	if !ok {
 		t.Fatal("(0009,0012) creator element not written")
 	}
@@ -187,7 +187,7 @@ func TestNewPrivateBlockReserves(t *testing.T) {
 		t.Errorf("(0009,0012) VR = %s, want LO", creator.VR)
 	}
 	pb.Set(0x01, VRSH, "Version3")
-	elem, ok = ds.Get(Tag(0x00091201))
+	elem, ok = ds.Get(MustTag(0x00091201))
 	if !ok {
 		t.Fatal("(0009,1201) not written")
 	}
@@ -211,14 +211,14 @@ func TestNewPrivateBlockFromEmptyDataset(t *testing.T) {
 	if ds.Len() != 1 {
 		t.Fatalf("Len = %d after reserving, want 1 (the creator element)", ds.Len())
 	}
-	creator, ok := ds.Get(Tag(0x00410010))
+	creator, ok := ds.Get(MustTag(0x00410010))
 	if !ok {
 		t.Fatal("(0041,0010) creator element not written")
 	}
 	if creator.VR != VRLO || creator.Value != "ACME 3.2" {
 		t.Fatalf("(0041,0010) = %s %v, want LO ACME 3.2", creator.VR, creator.Value)
 	}
-	if got, want := pb.GetTag(0x01), Tag(0x00411001); got != want {
+	if got, want := pb.GetTag(0x01), MustTag(0x00411001); got != want {
 		t.Errorf("GetTag(0x01) = %s, want %s", got, want)
 	}
 
@@ -228,7 +228,7 @@ func TestNewPrivateBlockFromEmptyDataset(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := other.GetTag(0x01), Tag(0x00411101); got != want {
+	if got, want := other.GetTag(0x01), MustTag(0x00411101); got != want {
 		t.Errorf("second creator GetTag(0x01) = %s, want %s", got, want)
 	}
 }
@@ -293,9 +293,9 @@ func TestNewPrivateBlockErrors(t *testing.T) {
 func TestPrivateCreators(t *testing.T) {
 	// pydicom.tests.test_dataset.TestDataset.test_private_creators
 	ds := NewDataset()
-	ds.Set(NewElement(Tag(0x00080005), VRCS, "ISO_IR 100"))
-	ds.Set(NewElement(Tag(0x00090010), VRLO, "Creator 1.0"))
-	ds.Set(NewElement(Tag(0x00090011), VRLO, "Creator 2.0"))
+	ds.Set(NewDataElement(MustTag(0x00080005), VRCS, "ISO_IR 100"))
+	ds.Set(NewDataElement(MustTag(0x00090010), VRLO, "Creator 1.0"))
+	ds.Set(NewDataElement(MustTag(0x00090011), VRLO, "Creator 2.0"))
 
 	// pydicom raises on an even group; there is nothing to enumerate either way.
 	if got := ds.PrivateCreators(0x0008); got != nil {
@@ -310,10 +310,10 @@ func TestPrivateCreators(t *testing.T) {
 func TestPrivateCreatorsNonContiguous(t *testing.T) {
 	// pydicom.tests.test_dataset.TestDataset.test_non_contiguous_private_creators
 	ds := NewDataset()
-	ds.Set(NewElement(Tag(0x00080005), VRCS, "ISO_IR 100"))
-	ds.Set(NewElement(Tag(0x00090010), VRLO, "Creator 1.0"))
-	ds.Set(NewElement(Tag(0x00090020), VRLO, "Creator 2.0"))
-	ds.Set(NewElement(Tag(0x000900FF), VRLO, "Creator 3.0"))
+	ds.Set(NewDataElement(MustTag(0x00080005), VRCS, "ISO_IR 100"))
+	ds.Set(NewDataElement(MustTag(0x00090010), VRLO, "Creator 1.0"))
+	ds.Set(NewDataElement(MustTag(0x00090020), VRLO, "Creator 2.0"))
+	ds.Set(NewDataElement(MustTag(0x000900FF), VRLO, "Creator 3.0"))
 
 	assertCreators(t, ds.PrivateCreators(0x0009), "Creator 1.0", "Creator 2.0", "Creator 3.0")
 }
@@ -333,10 +333,10 @@ func assertCreators(t *testing.T, got []string, want ...string) {
 func TestPrivateBlockDelete(t *testing.T) {
 	// pydicom.tests.test_dataset.TestDataset.test_delete_private_tag
 	ds := NewDataset()
-	ds.Set(NewElement(Tag(0x00080005), VRCS, "ISO_IR 100"))
-	ds.Set(NewElement(Tag(0x00090010), VRLO, "Creator 1.0"))
-	ds.Set(NewElement(Tag(0x00090011), VRLO, "Creator 2.0"))
-	ds.Set(NewElement(Tag(0x00091101), VRSH, "Version2"))
+	ds.Set(NewDataElement(MustTag(0x00080005), VRCS, "ISO_IR 100"))
+	ds.Set(NewDataElement(MustTag(0x00090010), VRLO, "Creator 1.0"))
+	ds.Set(NewDataElement(MustTag(0x00090011), VRLO, "Creator 2.0"))
+	ds.Set(NewDataElement(MustTag(0x00091101), VRSH, "Version2"))
 
 	pb, ok := ds.PrivateBlock(0x0009, "Creator 2.0")
 	if !ok {
@@ -357,7 +357,7 @@ func TestPrivateBlockDelete(t *testing.T) {
 	if _, ok := ds.PrivateBlock(0x0009, "Creator 2.0"); !ok {
 		t.Error("the block stopped resolving after its only element was deleted")
 	}
-	if !ds.Has(Tag(0x00090011)) {
+	if !ds.Has(MustTag(0x00090011)) {
 		t.Error("Delete removed the Private Creator element")
 	}
 }
@@ -374,7 +374,7 @@ func TestPrivateBlockCacheAfterCreatorDeleted(t *testing.T) {
 	}
 	pb.Set(0x01, VRSH, "Border Collie")
 
-	ds.Delete(Tag(0x000B0010))
+	ds.Delete(MustTag(0x000B0010))
 	if _, ok := ds.PrivateBlock(0x000B, "dog^1"); ok {
 		t.Fatal("the block still resolved after its Private Creator was deleted")
 	}
@@ -389,11 +389,11 @@ func TestPrivateBlockCacheAfterCreatorDeleted(t *testing.T) {
 	if ds.Len() != 3 {
 		t.Fatalf("Len = %d, want 3", ds.Len())
 	}
-	creator, ok := ds.Get(Tag(0x000B0010))
+	creator, ok := ds.Get(MustTag(0x000B0010))
 	if !ok || creator.Value != "dog^1" {
 		t.Fatalf("(000B,0010) = %v, want dog^1", creator)
 	}
-	if got, want := pb.GetTag(0x02), Tag(0x000B1002); got != want {
+	if got, want := pb.GetTag(0x02), MustTag(0x000B1002); got != want {
 		t.Fatalf("GetTag(0x02) = %s, want %s", got, want)
 	}
 }
@@ -429,7 +429,7 @@ func TestPrivateBlockCacheAfterRemovePrivateTags(t *testing.T) {
 	if ds.Len() != 2 {
 		t.Fatalf("Len = %d, want 2", ds.Len())
 	}
-	creator, ok := ds.Get(Tag(0x000B0010))
+	creator, ok := ds.Get(MustTag(0x000B0010))
 	if !ok || creator.Value != "dog^2" {
 		t.Fatalf("(000B,0010) = %v, want dog^2", creator)
 	}
@@ -457,7 +457,7 @@ func TestPrivateBlockCacheAfterCreatorOverwritten(t *testing.T) {
 		t.Fatal("the block was not there to begin with")
 	}
 
-	ds.Set(NewElement(Tag(0x000B0010), VRLO, "NEW 1.0"))
+	ds.Set(NewDataElement(MustTag(0x000B0010), VRLO, "NEW 1.0"))
 
 	if _, ok := ds.PrivateBlock(0x000B, "OLD 1.0"); ok {
 		t.Error("OLD 1.0 still resolved after its creator element was overwritten")
@@ -466,7 +466,7 @@ func TestPrivateBlockCacheAfterCreatorOverwritten(t *testing.T) {
 	if !ok {
 		t.Fatal("NEW 1.0 did not resolve")
 	}
-	if got, want := pb.GetTag(0x01), Tag(0x000B1001); got != want {
+	if got, want := pb.GetTag(0x01), MustTag(0x000B1001); got != want {
 		t.Errorf("GetTag(0x01) = %s, want %s", got, want)
 	}
 }
@@ -491,24 +491,24 @@ func TestPrivateBlockCloneIsIndependent(t *testing.T) {
 	}
 	clonePB.Set(0x02, VRSH, "added to the clone")
 
-	if ds.Has(Tag(0x000B1002)) {
+	if ds.Has(MustTag(0x000B1002)) {
 		t.Error("writing through the clone's block reached the original dataset")
 	}
-	if !clone.Has(Tag(0x000B1002)) {
+	if !clone.Has(MustTag(0x000B1002)) {
 		t.Error("the clone did not get its own element")
 	}
 }
 
 func TestPrivateBlockRoundTrip(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(Tag(0x000B0010), VRLO, "OTHER 1.0"))
+	ds.Set(NewDataElement(MustTag(0x000B0010), VRLO, "OTHER 1.0"))
 	pb, err := ds.NewPrivateBlock(0x000B, "ACME 3.2")
 	if err != nil {
 		t.Fatal(err)
 	}
 	pb.Set(0x01, VRSH, "Version1")
 	written := pb.GetTag(0x01)
-	if want := Tag(0x000B1101); written != want {
+	if want := MustTag(0x000B1101); written != want {
 		t.Fatalf("wrote %s, want %s (0x10 was taken)", written, want)
 	}
 
@@ -552,7 +552,7 @@ func TestPrivateBlockFromFile(t *testing.T) {
 		t.Fatal("GEMS_PATI_01 block not found")
 	}
 	// Patient Status, which GE documents as offset 0x10 of that block.
-	if got, want := pb.GetTag(0x10), Tag(0x00111010); got != want {
+	if got, want := pb.GetTag(0x10), MustTag(0x00111010); got != want {
 		t.Fatalf("GetTag(0x10) = %s, want %s", got, want)
 	}
 	if _, ok := pb.Get(0x10); !ok {
@@ -567,7 +567,7 @@ func TestPrivateBlockFromFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := fresh.GetTag(0x01), Tag(0x00131001); got != want {
+	if got, want := fresh.GetTag(0x01), MustTag(0x00131001); got != want {
 		t.Fatalf("GetTag(0x01) = %s, want %s", got, want)
 	}
 	assertCreators(t, ds.PrivateCreators(0x0013), "GEMS_PATI_01")

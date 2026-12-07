@@ -46,15 +46,15 @@ func NewFileSet() (*FileSet, error) {
 	}
 
 	ds := NewDataset()
-	ds.Set(NewElement(tag.OffsetOfTheFirstDirectoryRecordOfTheRootDirectoryEntity, VRUL, uint32(0)))
-	ds.Set(NewElement(tag.OffsetOfTheLastDirectoryRecordOfTheRootDirectoryEntity, VRUL, uint32(0)))
-	ds.Set(NewElement(tag.FileSetConsistencyFlag, VRUS, uint16(0)))
-	ds.Set(NewElement(tag.DirectoryRecordSequence, VRSQ, NewSequence(nil)))
+	ds.Set(NewDataElement(tag.OffsetOfTheFirstDirectoryRecordOfTheRootDirectoryEntity, VRUL, uint32(0)))
+	ds.Set(NewDataElement(tag.OffsetOfTheLastDirectoryRecordOfTheRootDirectoryEntity, VRUL, uint32(0)))
+	ds.Set(NewDataElement(tag.FileSetConsistencyFlag, VRUS, uint16(0)))
+	ds.Set(NewDataElement(tag.DirectoryRecordSequence, VRSQ, NewSequence(nil)))
 
 	meta := NewFileMetaDataset()
-	meta.Set(NewElement(tag.MediaStorageSOPClassUID, VRUI, uid.MediaStorageDirectoryStorage))
-	meta.Set(NewElement(tag.MediaStorageSOPInstanceUID, VRUI, string(u)))
-	meta.Set(NewElement(tag.TransferSyntaxUID, VRUI, uid.ExplicitVRLittleEndian))
+	meta.Set(NewDataElement(tag.MediaStorageSOPClassUID, VRUI, uid.MediaStorageDirectoryStorage))
+	meta.Set(NewDataElement(tag.MediaStorageSOPInstanceUID, VRUI, string(u)))
+	meta.Set(NewDataElement(tag.TransferSyntaxUID, VRUI, uid.ExplicitVRLittleEndian))
 
 	return &FileSet{
 		Dataset: &FileDataset{Dataset: ds, FileMeta: meta},
@@ -171,13 +171,13 @@ func (fs *FileSet) AddCustom(ds *FileDataset, leaf *RecordNode) (*FileInstance, 
 		normaliseRecord(n.Record)
 	}
 
-	leaf.Record.Set(NewElement(tag.ReferencedFileID, VRCS, nil))
-	leaf.Record.Set(NewElement(tag.ReferencedSOPInstanceUIDInFile, VRUI, sop))
+	leaf.Record.Set(NewDataElement(tag.ReferencedFileID, VRCS, nil))
+	leaf.Record.Set(NewDataElement(tag.ReferencedSOPInstanceUIDInFile, VRUI, sop))
 	if class, ok := ds.GetString(tag.SOPClassUID); ok {
-		leaf.Record.Set(NewElement(tag.ReferencedSOPClassUIDInFile, VRUI, class))
+		leaf.Record.Set(NewDataElement(tag.ReferencedSOPClassUIDInFile, VRUI, class))
 	}
 	if ts, ok := ds.TransferSyntaxUID(); ok {
-		leaf.Record.Set(NewElement(tag.ReferencedTransferSyntaxUIDInFile, VRUI, ts))
+		leaf.Record.Set(NewDataElement(tag.ReferencedTransferSyntaxUIDInFile, VRUI, ts))
 	}
 
 	fs.Tree.insertRecordChain(top)
@@ -234,12 +234,12 @@ func recordKeyName(recordType string) string {
 // normaliseRecord sets the elements every directory record carries and that
 // the writer would otherwise have to invent.
 func normaliseRecord(rec *Dataset) {
-	rec.Set(NewElement(tag.RecordInUseFlag, VRUS, uint16(0xFFFF)))
+	rec.Set(NewDataElement(tag.RecordInUseFlag, VRUS, uint16(0xFFFF)))
 	if _, ok := rec.Get(tag.OffsetOfTheNextDirectoryRecord); !ok {
-		rec.Set(NewElement(tag.OffsetOfTheNextDirectoryRecord, VRUL, uint32(0)))
+		rec.Set(NewDataElement(tag.OffsetOfTheNextDirectoryRecord, VRUL, uint32(0)))
 	}
 	if _, ok := rec.Get(tag.OffsetOfReferencedLowerLevelDirectoryEntity); !ok {
-		rec.Set(NewElement(tag.OffsetOfReferencedLowerLevelDirectoryEntity, VRUL, uint32(0)))
+		rec.Set(NewDataElement(tag.OffsetOfReferencedLowerLevelDirectoryEntity, VRUL, uint32(0)))
 	}
 }
 
@@ -407,7 +407,7 @@ func (fs *FileSet) Save(root string, opts *FileSetWriteOptions) error {
 		if !IsConformantFileID(parts) {
 			return fmt.Errorf("godicom: the File ID %q is not conformant to PS3.10 Section 8.2", inst.rel)
 		}
-		inst.Node.Record.Set(NewElement(tag.ReferencedFileID, VRCS, parts))
+		inst.Node.Record.Set(NewDataElement(tag.ReferencedFileID, VRCS, parts))
 	}
 
 	dicomdirPath := filepath.Join(fs.RootPath, "DICOMDIR")
@@ -530,7 +530,7 @@ func (fs *FileSet) CopyTo(root string, opts *WriteDICOMDIROptions) (*FileSet, er
 			restore()
 			return nil, fmt.Errorf("godicom: the File ID %q is not conformant to PS3.10 Section 8.2", dests[i])
 		}
-		inst.Node.Record.Set(NewElement(tag.ReferencedFileID, VRCS, parts))
+		inst.Node.Record.Set(NewDataElement(tag.ReferencedFileID, VRCS, parts))
 	}
 
 	err = fs.WriteDICOMDIR(dicomdirPath, opts)

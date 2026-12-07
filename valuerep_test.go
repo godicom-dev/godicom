@@ -97,9 +97,9 @@ func TestConvertDAFromBytes(t *testing.T) {
 	}
 }
 
-func TestDateFromDataset(t *testing.T) {
+func TestGetDAFromDataset(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("PatientBirthDate"), VRDA, "20000101"))
+	ds.Set(NewDataElement(MustTag("PatientBirthDate"), VRDA, "20000101"))
 
 	da, ok := ds.GetDA(MustTag("PatientBirthDate"))
 	if !ok {
@@ -117,9 +117,9 @@ func TestDateFromDataset(t *testing.T) {
 func TestDARoundtripWrite(t *testing.T) {
 	ds := NewDataset()
 	da, _ := ParseDA("20000101")
-	ds.Set(NewElement(MustTag("PatientBirthDate"), VRDA, da))
+	ds.Set(NewDataElement(MustTag("PatientBirthDate"), VRDA, da))
 
-	out := encodeElementExplicitLittle(NewElement(MustTag("PatientBirthDate"), VRDA, da))
+	out := encodeElementExplicitLittle(NewDataElement(MustTag("PatientBirthDate"), VRDA, da))
 	if !bytesHasSuffix(out, []byte("20000101")) {
 		t.Fatalf("encoded = % X", out)
 	}

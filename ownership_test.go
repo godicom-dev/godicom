@@ -9,10 +9,10 @@ import "testing"
 func TestDatasetCloneCopiesMultiValue(t *testing.T) {
 	original := NewMultiValue([]string{"ORIGINAL", "PRIMARY"})
 	ds := NewDataset()
-	ds.Set(NewElement(Tag(0x00080008), VRCS, original))
+	ds.Set(NewElement(MustTag(0x00080008), VRCS, original))
 
 	clone := ds.Clone()
-	elem, ok := clone.Get(Tag(0x00080008))
+	elem, ok := clone.Get(MustTag(0x00080008))
 	if !ok {
 		t.Fatal("clone is missing the element")
 	}
@@ -35,9 +35,9 @@ func TestDatasetCloneCopiesMultiValue(t *testing.T) {
 // type-asserting reader still sees what it expects.
 func TestCloneKeepsMultiValueDynamicType(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(Tag(0x00283002), VRUS, NewMultiValue([]uint64{256, 0, 16})))
+	ds.Set(NewElement(MustTag(0x00283002), VRUS, NewMultiValue([]uint64{256, 0, 16})))
 
-	elem, _ := ds.Clone().Get(Tag(0x00283002))
+	elem, _ := ds.Clone().Get(MustTag(0x00283002))
 	mv, ok := elem.Value.(*MultiValue[uint64])
 	if !ok {
 		t.Fatalf("cloned value is %T, want *MultiValue[uint64]", elem.Value)
@@ -52,13 +52,13 @@ func TestCloneKeepsMultiValueDynamicType(t *testing.T) {
 func TestSetCopyIsolatesElement(t *testing.T) {
 	t.Run("multi-value", func(t *testing.T) {
 		original := NewMultiValue([]string{"A", "B"})
-		elem := NewElement(Tag(0x00080008), VRCS, original)
+		elem := NewElement(MustTag(0x00080008), VRCS, original)
 
 		ds := NewDataset()
 		ds.SetCopy(elem)
 		original.Set(0, "CHANGED")
 
-		stored, _ := ds.Get(Tag(0x00080008))
+		stored, _ := ds.Get(MustTag(0x00080008))
 		if got := stored.Value.(*MultiValue[string]).Get(0); got != "A" {
 			t.Fatalf("stored value followed the original: %q", got)
 		}
@@ -66,13 +66,13 @@ func TestSetCopyIsolatesElement(t *testing.T) {
 
 	t.Run("raw bytes", func(t *testing.T) {
 		raw := []byte{1, 2, 3}
-		elem := NewElement(Tag(0x7FE00010), VROW, raw)
+		elem := NewElement(MustTag(0x7FE00010), VROW, raw)
 
 		ds := NewDataset()
 		ds.SetCopy(elem)
 		raw[0] = 99
 
-		stored, _ := ds.Get(Tag(0x7FE00010))
+		stored, _ := ds.Get(MustTag(0x7FE00010))
 		if got := stored.Value.([]byte)[0]; got != 1 {
 			t.Fatalf("stored bytes followed the original: %d", got)
 		}
@@ -80,15 +80,15 @@ func TestSetCopyIsolatesElement(t *testing.T) {
 
 	t.Run("sequence items", func(t *testing.T) {
 		item := NewDataset()
-		item.Set(NewElement(Tag(0x00100020), VRLO, "ID"))
-		elem := NewElement(Tag(0x00081110), VRSQ, NewSequence([]*Dataset{item}))
+		item.Set(NewElement(MustTag(0x00100020), VRLO, "ID"))
+		elem := NewElement(MustTag(0x00081110), VRSQ, NewSequence([]*Dataset{item}))
 
 		ds := NewDataset()
 		ds.SetCopy(elem)
-		item.Set(NewElement(Tag(0x00100020), VRLO, "CHANGED"))
+		item.Set(NewElement(MustTag(0x00100020), VRLO, "CHANGED"))
 
-		stored, _ := ds.Get(Tag(0x00081110))
-		got, _ := stored.Value.(*Sequence).Get(0).GetString(Tag(0x00100020))
+		stored, _ := ds.Get(MustTag(0x00081110))
+		got, _ := stored.Value.(*Sequence).Get(0).GetString(MustTag(0x00100020))
 		if got != "ID" {
 			t.Fatalf("stored item followed the original: %q", got)
 		}

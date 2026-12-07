@@ -1,6 +1,6 @@
 package godicom
 
-// GetSequence holds a list of Dataset items (for VR SQ).
+// Sequence holds a list of Dataset items (for VR SQ).
 //
 // It is not safe for concurrent use; see the package documentation. Read items
 // with Get (or ItemsCopy for a copy of the list), and add them with Append.

@@ -8,7 +8,7 @@ import (
 
 func TestWriteElementEmptyAT(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestWriteDataElement.test_empty_AT
-	elem := NewElement(Tag(0x00280009), VRAT, NewMultiValue([]Tag{}))
+	elem := NewDataElement(MustTag(0x00280009), VRAT, NewMultiValue([]Tag{}))
 	got := encodeElementImplicitLittle(elem)
 	want := []byte{0x28, 0x00, 0x09, 0x00, 0x00, 0x00, 0x00, 0x00}
 	if !bytes.Equal(got, want) {
@@ -18,7 +18,7 @@ func TestWriteElementEmptyAT(t *testing.T) {
 
 func TestWriteElementEmptyLO(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestWriteDataElement.test_write_empty_LO
-	elem := NewElement(Tag(0x00080070), VRLO, nil)
+	elem := NewDataElement(MustTag(0x00080070), VRLO, nil)
 	got := encodeElementImplicitLittle(elem)
 	want := []byte{0x08, 0x00, 0x70, 0x00, 0x00, 0x00, 0x00, 0x00}
 	if !bytes.Equal(got, want) {
@@ -28,7 +28,7 @@ func TestWriteElementEmptyLO(t *testing.T) {
 
 func TestWriteElementDA(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestWriteDataElement.test_write_DA
-	elem := NewElement(Tag(0x00080022), VRDA, "20000101")
+	elem := NewDataElement(MustTag(0x00080022), VRDA, "20000101")
 	want := []byte{0x08, 0x00, 0x22, 0x00, 0x08, 0x00, 0x00, 0x00, '2', '0', '0', '0', '0', '1', '0', '1'}
 	if got := encodeElementImplicitLittle(elem); !bytes.Equal(got, want) {
 		t.Fatalf("string: got = % X, want % X", got, want)
@@ -38,7 +38,7 @@ func TestWriteElementDA(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem = NewElement(Tag(0x00080022), VRDA, da)
+	elem = NewDataElement(MustTag(0x00080022), VRDA, da)
 	if got := encodeElementImplicitLittle(elem); !bytes.Equal(got, want) {
 		t.Fatalf("DA type: got = % X, want % X", got, want)
 	}
@@ -46,7 +46,7 @@ func TestWriteElementDA(t *testing.T) {
 
 func TestWriteElementMultiDA(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestWriteDataElement.test_write_multi_DA
-	elem := NewElement(Tag(0x0014407E), VRDA, []string{"20100101", "20101231"})
+	elem := NewDataElement(MustTag(0x0014407E), VRDA, []string{"20100101", "20101231"})
 	want := []byte{
 		0x14, 0x00, 0x7e, 0x40,
 		0x12, 0x00, 0x00, 0x00,
@@ -59,7 +59,7 @@ func TestWriteElementMultiDA(t *testing.T) {
 
 	da1, _ := ParseDA("20100101")
 	da2, _ := ParseDA("20101231")
-	elem = NewElement(Tag(0x0014407E), VRDA, []DA{da1, da2})
+	elem = NewDataElement(MustTag(0x0014407E), VRDA, []DA{da1, da2})
 	if got := encodeElementImplicitLittle(elem); !bytes.Equal(got, want) {
 		t.Fatalf("[]DA: got = % X, want % X", got, want)
 	}
@@ -67,13 +67,13 @@ func TestWriteElementMultiDA(t *testing.T) {
 
 func TestWriteElementTM(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestWriteDataElement.test_write_TM
-	elem := NewElement(Tag(0x00080030), VRTM, "010203")
+	elem := NewDataElement(MustTag(0x00080030), VRTM, "010203")
 	want := []byte{0x08, 0x00, 0x30, 0x00, 0x06, 0x00, 0x00, 0x00, '0', '1', '0', '2', '0', '3'}
 	if got := encodeElementImplicitLittle(elem); !bytes.Equal(got, want) {
 		t.Fatalf("string: got = % X, want % X", got, want)
 	}
 
-	elem = NewElement(Tag(0x00080030), VRTM, []byte("010203"))
+	elem = NewDataElement(MustTag(0x00080030), VRTM, []byte("010203"))
 	if got := encodeElementImplicitLittle(elem); !bytes.Equal(got, want) {
 		t.Fatalf("[]byte: got = % X, want % X", got, want)
 	}
@@ -82,7 +82,7 @@ func TestWriteElementTM(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem = NewElement(Tag(0x00080030), VRTM, tm)
+	elem = NewDataElement(MustTag(0x00080030), VRTM, tm)
 	if got := encodeElementImplicitLittle(elem); !bytes.Equal(got, want) {
 		t.Fatalf("TM type: got = % X, want % X", got, want)
 	}
@@ -90,7 +90,7 @@ func TestWriteElementTM(t *testing.T) {
 
 func TestWriteElementMultiTM(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestWriteDataElement.test_write_multi_TM
-	elem := NewElement(Tag(0x0014407C), VRTM, []string{"082500", "092655"})
+	elem := NewDataElement(MustTag(0x0014407C), VRTM, []string{"082500", "092655"})
 	want := []byte{
 		0x14, 0x00, 0x7c, 0x40,
 		0x0e, 0x00, 0x00, 0x00,
@@ -102,7 +102,7 @@ func TestWriteElementMultiTM(t *testing.T) {
 
 	tm1, _ := ParseTM("082500")
 	tm2, _ := ParseTM("092655")
-	elem = NewElement(Tag(0x0014407C), VRTM, []TM{tm1, tm2})
+	elem = NewDataElement(MustTag(0x0014407C), VRTM, []TM{tm1, tm2})
 	if got := encodeElementImplicitLittle(elem); !bytes.Equal(got, want) {
 		t.Fatalf("[]TM: got = % X, want % X", got, want)
 	}
@@ -110,7 +110,7 @@ func TestWriteElementMultiTM(t *testing.T) {
 
 func TestWriteElementDT(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestWriteDataElement.test_write_DT
-	elem := NewElement(Tag(0x0008002A), VRDT, "20170101120000")
+	elem := NewDataElement(MustTag(0x0008002A), VRDT, "20170101120000")
 	want := []byte{
 		0x08, 0x00, 0x2a, 0x00,
 		0x0e, 0x00, 0x00, 0x00,
@@ -120,7 +120,7 @@ func TestWriteElementDT(t *testing.T) {
 		t.Fatalf("string: got = % X, want % X", got, want)
 	}
 
-	elem = NewElement(Tag(0x0008002A), VRDT, []byte("20170101120000"))
+	elem = NewDataElement(MustTag(0x0008002A), VRDT, []byte("20170101120000"))
 	if got := encodeElementImplicitLittle(elem); !bytes.Equal(got, want) {
 		t.Fatalf("[]byte: got = % X, want % X", got, want)
 	}
@@ -129,7 +129,7 @@ func TestWriteElementDT(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem = NewElement(Tag(0x0008002A), VRDT, dt)
+	elem = NewDataElement(MustTag(0x0008002A), VRDT, dt)
 	if got := encodeElementImplicitLittle(elem); !bytes.Equal(got, want) {
 		t.Fatalf("DT type: got = % X, want % X", got, want)
 	}
@@ -137,7 +137,7 @@ func TestWriteElementDT(t *testing.T) {
 
 func TestWriteElementMultiDT(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestWriteDataElement.test_write_multi_DT
-	elem := NewElement(Tag(0x0040A13A), VRDT, []string{"20120820120804", "20130901111111"})
+	elem := NewDataElement(MustTag(0x0040A13A), VRDT, []string{"20120820120804", "20130901111111"})
 	want := []byte{
 		0x40, 0x00, 0x3a, 0xa1,
 		0x1e, 0x00, 0x00, 0x00,
@@ -148,14 +148,14 @@ func TestWriteElementMultiDT(t *testing.T) {
 		t.Fatalf("[]string: got = % X, want % X", got, want)
 	}
 
-	elem = NewElement(Tag(0x0040A13A), VRDT, "20120820120804\\20130901111111")
+	elem = NewDataElement(MustTag(0x0040A13A), VRDT, "20120820120804\\20130901111111")
 	if got := encodeElementImplicitLittle(elem); !bytes.Equal(got, want) {
 		t.Fatalf("backslash string: got = % X, want % X", got, want)
 	}
 
 	dt1, _ := ParseDT("20120820120804")
 	dt2, _ := ParseDT("20130901111111")
-	elem = NewElement(Tag(0x0040A13A), VRDT, []DT{dt1, dt2})
+	elem = NewDataElement(MustTag(0x0040A13A), VRDT, []DT{dt1, dt2})
 	if got := encodeElementImplicitLittle(elem); !bytes.Equal(got, want) {
 		t.Fatalf("[]DT: got = % X, want % X", got, want)
 	}
@@ -164,9 +164,9 @@ func TestWriteElementMultiDT(t *testing.T) {
 func TestWriteEmptySequence(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestWriteFile.test_write_empty_sequence
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.2")))
-	ds.Set(NewElement(MustTag("PerformedProcedureCodeSequence"), VRSQ, NewSequence(nil)))
+	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.2")))
+	ds.Set(NewDataElement(MustTag("PerformedProcedureCodeSequence"), VRSQ, NewSequence(nil)))
 
 	outPath := t.TempDir() + "/empty_seq.dcm"
 	if err := ds.SaveAs(outPath, &WriteOptions{EnforceFileFormat: true}); err != nil {
@@ -189,13 +189,13 @@ func TestWriteEmptySequence(t *testing.T) {
 func TestCorrectAmbiguousVREmptyValue(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestCorrectAmbiguousVR.test_empty_value
 	ds := NewDataset()
-	elem := NewElement(Tag(0x00280106), VRUsSS, nil)
+	elem := NewDataElement(MustTag(0x00280106), VRUsSS, nil)
 	ds.Set(elem)
 
 	if err := CorrectAmbiguousVR(ds, true, nil); err != nil {
 		t.Fatal(err)
 	}
-	got, ok := ds.Get(Tag(0x00280106))
+	got, ok := ds.Get(MustTag(0x00280106))
 	if !ok || got.VR != VRUS {
 		t.Fatalf("VR = %s, want US", got.VR)
 	}
@@ -203,13 +203,13 @@ func TestCorrectAmbiguousVREmptyValue(t *testing.T) {
 		t.Fatalf("value = %#v, want nil", got.Value)
 	}
 
-	ds.Set(NewElement(Tag(0x00283002), VRUS, []int{1, 1, 1}))
-	lut := NewElement(Tag(0x00283006), VRUsSS, nil)
+	ds.Set(NewDataElement(MustTag(0x00283002), VRUS, []int{1, 1, 1}))
+	lut := NewDataElement(MustTag(0x00283006), VRUsSS, nil)
 	ds.Set(lut)
 	if err := CorrectAmbiguousVR(ds, true, nil); err != nil {
 		t.Fatal(err)
 	}
-	got, ok = ds.Get(Tag(0x00283006))
+	got, ok = ds.Get(MustTag(0x00283006))
 	if !ok || got.VR != VRUS {
 		t.Fatalf("LUTData VR = %s, want US", got.VR)
 	}
@@ -218,23 +218,23 @@ func TestCorrectAmbiguousVREmptyValue(t *testing.T) {
 func TestCorrectAmbiguousVREmptyLUTData(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestCorrectAmbiguousVR.test_empty_lut_data
 	item := NewDataset()
-	item.Set(NewElement(Tag(0x00283002), VRUsSS, nil))
-	item.Set(NewElement(Tag(0x00283006), VRUsOw, nil))
+	item.Set(NewDataElement(MustTag(0x00283002), VRUsSS, nil))
+	item.Set(NewDataElement(MustTag(0x00283006), VRUsOw, nil))
 	seq := NewSequence([]*Dataset{item})
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("ModalityLUTSequence"), VRSQ, seq))
+	ds.Set(NewDataElement(MustTag("ModalityLUTSequence"), VRSQ, seq))
 
 	if err := CorrectAmbiguousVR(ds, true, nil); err != nil {
 		t.Fatal(err)
 	}
 	lutItem := seq.Get(0)
-	lutData, ok := lutItem.Get(Tag(0x00283006))
+	lutData, ok := lutItem.Get(MustTag(0x00283006))
 	if !ok || lutData.VR != VROW {
 		t.Fatalf("LUTData VR = %s, want OW", lutData.VR)
 	}
 
-	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.1")))
+	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.1")))
 
 	outPath := t.TempDir() + "/lut.dcm"
 	if err := ds.SaveAs(outPath, &WriteOptions{EnforceFileFormat: true}); err != nil {
@@ -249,11 +249,11 @@ func TestCorrectAmbiguousVREmptyLUTData(t *testing.T) {
 		t.Fatal("ModalityLUTSequence missing")
 	}
 	ritem := rseq.Get(0)
-	desc, ok := ritem.Get(Tag(0x00283002))
+	desc, ok := ritem.Get(MustTag(0x00283002))
 	if !ok || desc.VR != VRUS {
 		t.Fatalf("LUTDescriptor VR = %s, want US", desc.VR)
 	}
-	data, ok := ritem.Get(Tag(0x00283006))
+	data, ok := ritem.Get(MustTag(0x00283006))
 	if !ok || data.VR != VROW {
 		t.Fatalf("LUTData VR = %s, want OW", data.VR)
 	}
@@ -268,18 +268,18 @@ func TestWriteDateTimeRoundtrip(t *testing.T) {
 
 	da1, _ := ParseDA("19610804")
 	da2, _ := ParseDA("19631122")
-	ds.Set(NewElement(MustTag("CalibrationDate"), VRDA, NewMultiValue([]DA{da1, da2})))
-	ds.Set(NewElement(MustTag("DateOfLastCalibration"), VRDA, da1))
+	ds.Set(NewDataElement(MustTag("CalibrationDate"), VRDA, NewMultiValue([]DA{da1, da2})))
+	ds.Set(NewDataElement(MustTag("DateOfLastCalibration"), VRDA, da1))
 
 	dt1, _ := ParseDT("19610804")
 	dt2, _ := ParseDT("19631122123000-0600")
-	ds.Set(NewElement(MustTag("ReferencedDateTime"), VRDT, NewMultiValue([]DT{dt1, dt2})))
+	ds.Set(NewDataElement(MustTag("ReferencedDateTime"), VRDT, NewMultiValue([]DT{dt1, dt2})))
 
 	tm1, _ := ParseTM("012345")
 	tm2, _ := ParseTM("111111")
-	ds.Set(NewElement(MustTag("CalibrationTime"), VRTM, NewMultiValue([]TM{tm1, tm2})))
+	ds.Set(NewDataElement(MustTag("CalibrationTime"), VRTM, NewMultiValue([]TM{tm1, tm2})))
 	tm3, _ := ParseTM("111111.1")
-	ds.Set(NewElement(MustTag("TimeOfLastCalibration"), VRTM, tm3))
+	ds.Set(NewDataElement(MustTag("TimeOfLastCalibration"), VRTM, tm3))
 
 	outPath := t.TempDir() + "/datetime.dcm"
 	if err := ds.SaveAs(outPath, nil); err != nil {

@@ -12,7 +12,7 @@ func TestChangedCharacterSet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem, ok := ds.Get(Tag(0x00100010))
+	elem, ok := ds.Get(MustTag(0x00100010))
 	if !ok {
 		t.Fatal("PatientName missing")
 	}
@@ -20,7 +20,7 @@ func TestChangedCharacterSet(t *testing.T) {
 		t.Fatalf("original RawValue = %q", elem.RawValue)
 	}
 
-	ds.Set(NewElement(MustTag("SpecificCharacterSet"), VRCS, "ISO_IR 192"))
+	ds.Set(NewDataElement(MustTag("SpecificCharacterSet"), VRCS, "ISO_IR 192"))
 
 	outPath := filepath.Join(t.TempDir(), "changed_cs.dcm")
 	if err := ds.SaveAs(outPath, &WriteOptions{EnforceFileFormat: true}); err != nil {
@@ -31,7 +31,7 @@ func TestChangedCharacterSet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	outElem, ok := out.Get(Tag(0x00100010))
+	outElem, ok := out.Get(MustTag(0x00100010))
 	if !ok {
 		t.Fatal("output PatientName missing")
 	}
@@ -68,7 +68,7 @@ func mustEncodeText(t *testing.T, elem *Element, charsets []string) []byte {
 
 // pydicom.tests.test_filewriter.TestWritePN.test_no_encoding
 func TestWritePNNoEncoding(t *testing.T) {
-	elem := NewElement(Tag(0x00100010), VRPN, "Test")
+	elem := NewDataElement(MustTag(0x00100010), VRPN, "Test")
 	got := padToEven(VRPN, mustEncodePN(t, elem, []string{DefaultCharacterSet}))
 	if !bytes.Equal(got, []byte("Test")) {
 		t.Fatalf("got = %q", got)
@@ -80,13 +80,13 @@ func TestWritePNMultiCharsetGroups(t *testing.T) {
 	encodings := []string{"ISO 2022 IR 100", "ISO 2022 IR 126"}
 	want := []byte("Dionysios=\x1b\x2d\x46\xc4\xe9\xef\xed\xf5\xf3\xe9\xef\xf2")
 
-	elem := NewElement(Tag(0x00100010), VRPN, want)
+	elem := NewDataElement(MustTag(0x00100010), VRPN, want)
 	got := mustEncodePN(t, elem, encodings)
 	if !bytes.Equal(got, want) {
 		t.Fatalf("raw pass-through = %q, want %q", got, want)
 	}
 
-	elem = NewElement(Tag(0x00100010), VRPN, PersonName{
+	elem = NewDataElement(MustTag(0x00100010), VRPN, PersonName{
 		Alphabetic:  "Dionysios",
 		Ideographic: "Διονυσιος",
 	})
@@ -111,7 +111,7 @@ func TestWritePNMultiCharsetValues(t *testing.T) {
 		{Alphabetic: "Διονυσιος"},
 		{Alphabetic: "Люкceмбypг"},
 	})
-	elem := NewElement(Tag(0x00100060), VRPN, mv)
+	elem := NewDataElement(MustTag(0x00100060), VRPN, mv)
 	got := mustEncodePN(t, elem, encodings)
 	if !bytes.Equal(got, want) {
 		t.Fatalf("got = %q, want %q", got, want)
@@ -121,7 +121,7 @@ func TestWritePNMultiCharsetValues(t *testing.T) {
 // pydicom.tests.test_filewriter.TestWriteText.test_single_byte_multi_charset_text
 func TestWriteTextMultiCharset(t *testing.T) {
 	encodings := []string{"ISO 2022 IR 100", "ISO 2022 IR 126"}
-	elem := NewElement(Tag(0x00081039), VRLO, "Dionysios is Διονυσιος")
+	elem := NewDataElement(MustTag(0x00081039), VRLO, "Dionysios is Διονυσιος")
 	encoded := mustEncodeText(t, elem, encodings)
 	got := DecodeBytesWithDelimiters(encoded, encodings, textVRDelims)
 	if got != "Dionysios is Διονυσιος" {
@@ -133,7 +133,7 @@ func TestWriteTextMultiCharset(t *testing.T) {
 func TestWriteTextMixedCharsets(t *testing.T) {
 	encodings := []string{"ISO 2022 IR 100", "ISO 2022 IR 149", "ISO 2022 IR 87", "ISO 2022 IR 127"}
 	decoded := "山田-قباني-吉洞-لنزار"
-	elem := NewElement(Tag(0x00081039), VRLO, decoded)
+	elem := NewDataElement(MustTag(0x00081039), VRLO, decoded)
 	encoded := mustEncodeText(t, elem, encodings)
 	got := DecodeBytesWithDelimiters(encoded, encodings, textVRDelims)
 	if got != decoded {
@@ -145,7 +145,7 @@ func TestWriteTextMixedCharsets(t *testing.T) {
 func TestWriteTextMultiCharsetMultiValue(t *testing.T) {
 	encodings := []string{"ISO 2022 IR 100", "ISO 2022 IR 144", "ISO 2022 IR 126"}
 	decoded := []string{"Buc^Jérôme", "Διονυσιος", "Люкceмбypг"}
-	elem := NewElement(Tag(0x00081039), VRLO, NewMultiValue(decoded))
+	elem := NewDataElement(MustTag(0x00081039), VRLO, NewMultiValue(decoded))
 	encoded := mustEncodeText(t, elem, encodings)
 	parts := bytes.Split(encoded, []byte{'\\'})
 	if len(parts) != 3 {
@@ -198,7 +198,7 @@ func TestUnchangedCharsetKeepsRawBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem, _ := ds.Get(Tag(0x00100010))
+	elem, _ := ds.Get(MustTag(0x00100010))
 	wantRaw := append([]byte(nil), elem.RawValue...)
 
 	outPath := filepath.Join(t.TempDir(), "unchanged.dcm")
@@ -209,7 +209,7 @@ func TestUnchangedCharsetKeepsRawBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	outElem, _ := out.Get(Tag(0x00100010))
+	outElem, _ := out.Get(MustTag(0x00100010))
 	if !bytes.Equal(outElem.RawValue, wantRaw) {
 		t.Fatalf("RawValue changed without charset change: %q → %q", wantRaw, outElem.RawValue)
 	}

@@ -17,13 +17,13 @@ func TestDicomIOReadTag(t *testing.T) {
 			name:           "little endian",
 			data:           []byte{0x10, 0x00, 0x20, 0x00},
 			isLittleEndian: true,
-			expected:       Tag(0x00100020),
+			expected:       MustTag(0x00100020),
 		},
 		{
 			name:           "big endian",
 			data:           []byte{0x00, 0x10, 0x00, 0x20},
 			isLittleEndian: false,
-			expected:       Tag(0x00100020),
+			expected:       MustTag(0x00100020),
 		},
 	}
 
@@ -125,7 +125,7 @@ func TestDicomIOWritePrimitiveValues(t *testing.T) {
 	if err := fp.WriteUint32(0xFFFFFFFE); err != nil {
 		t.Fatal(err)
 	}
-	if err := fp.WriteTag(Tag(0x00100020)); err != nil {
+	if err := fp.WriteTag(MustTag(0x00100020)); err != nil {
 		t.Fatal(err)
 	}
 

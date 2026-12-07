@@ -153,8 +153,8 @@ func TestAddInstancesOfOneSeriesShareTheirRecords(t *testing.T) {
 	// The same instance under a new SOP Instance UID: the patient, study and
 	// series are the same, so only the leaf is new.
 	second := mustRead(t, instancePath("CT_small.dcm"))
-	second.Set(godicom.NewElement(tag.SOPInstanceUID, godicom.VRUI, "1.2.3.4.5.6.7.8.9"))
-	second.Set(godicom.NewElement(tag.InstanceNumber, godicom.VRIS, "2"))
+	second.Set(godicom.NewDataElement(tag.SOPInstanceUID, godicom.VRUI, "1.2.3.4.5.6.7.8.9"))
+	second.Set(godicom.NewDataElement(tag.InstanceNumber, godicom.VRIS, "2"))
 	if _, err := fs.Add(second); err != nil {
 		t.Fatal(err)
 	}
@@ -289,13 +289,13 @@ func privateChain(t *testing.T, ds *godicom.FileDataset) *godicom.RecordNode {
 	}
 
 	topRecord := godicom.NewDataset()
-	topRecord.Set(godicom.NewElement(tag.DirectoryRecordType, godicom.VRCS, "PATIENT"))
-	topRecord.Set(godicom.NewElement(tag.PatientID, godicom.VRLO, patientID))
+	topRecord.Set(godicom.NewDataElement(tag.DirectoryRecordType, godicom.VRCS, "PATIENT"))
+	topRecord.Set(godicom.NewDataElement(tag.PatientID, godicom.VRLO, patientID))
 	top := &godicom.RecordNode{Record: topRecord}
 
 	leafRecord := godicom.NewDataset()
-	leafRecord.Set(godicom.NewElement(tag.DirectoryRecordType, godicom.VRCS, "PRIVATE"))
-	leafRecord.Set(godicom.NewElement(tag.PrivateRecordUID, godicom.VRUI, "1.2.826.0.1.3680043.8.498.1"))
+	leafRecord.Set(godicom.NewDataElement(tag.DirectoryRecordType, godicom.VRCS, "PRIVATE"))
+	leafRecord.Set(godicom.NewDataElement(tag.PrivateRecordUID, godicom.VRUI, "1.2.826.0.1.3680043.8.498.1"))
 	leaf := &godicom.RecordNode{Record: leafRecord}
 
 	leaf.Parent = top
@@ -372,8 +372,8 @@ func TestAddCustomRefusesADeepChain(t *testing.T) {
 	parent := leaf
 	for i := 0; i < 7; i++ {
 		record := godicom.NewDataset()
-		record.Set(godicom.NewElement(tag.DirectoryRecordType, godicom.VRCS, "PRIVATE"))
-		record.Set(godicom.NewElement(tag.PrivateRecordUID, godicom.VRUI, fmt.Sprintf("1.2.826.0.1.3680043.8.498.%d", 100+i)))
+		record.Set(godicom.NewDataElement(tag.DirectoryRecordType, godicom.VRCS, "PRIVATE"))
+		record.Set(godicom.NewDataElement(tag.PrivateRecordUID, godicom.VRUI, fmt.Sprintf("1.2.826.0.1.3680043.8.498.%d", 100+i)))
 		node := &godicom.RecordNode{Record: record, Parent: parent}
 		parent.Children = []*godicom.RecordNode{node}
 		parent = node
@@ -517,7 +517,7 @@ func TestSaveAFileSetWithOrphans(t *testing.T) {
 		t.Fatal("the fixture has no directory records")
 	}
 	top := seq.Get(0)
-	top.Set(godicom.NewElement(tag.OffsetOfReferencedLowerLevelDirectoryEntity, godicom.VRUL, uint64(0)))
+	top.Set(godicom.NewDataElement(tag.OffsetOfReferencedLowerLevelDirectoryEntity, godicom.VRUL, uint64(0)))
 
 	fs, err := godicom.LoadFileSet(ds, nil)
 	if err != nil {

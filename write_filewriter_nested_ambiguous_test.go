@@ -8,32 +8,32 @@ import (
 
 func datasetWithModalityLUTSequence(pixelRepr int) *Dataset {
 	item := NewDataset()
-	item.Set(NewElement(MustTag("LUTDescriptor"), VRUsSS, []int{0, 0, 16}))
-	item.Set(NewElement(MustTag("LUTExplanation"), VRLO, nil))
-	item.Set(NewElement(MustTag("ModalityLUTType"), VRCS, "US"))
-	item.Set(NewElement(MustTag("LUTData"), VRObOw, []byte{
+	item.Set(NewDataElement(MustTag("LUTDescriptor"), VRUsSS, []int{0, 0, 16}))
+	item.Set(NewDataElement(MustTag("LUTExplanation"), VRLO, nil))
+	item.Set(NewDataElement(MustTag("ModalityLUTType"), VRCS, "US"))
+	item.Set(NewDataElement(MustTag("LUTData"), VRObOw, []byte{
 		0x00, 0x00, 0x14, 0x9a, 0x1f, 0x1c, 0xc2, 0x63, 0x37,
 	}))
 
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("PixelRepresentation"), VRUS, pixelRepr))
-	ds.Set(NewElement(MustTag("ModalityLUTSequence"), VRSQ, NewSequence([]*Dataset{item})))
+	ds.Set(NewDataElement(MustTag("PixelRepresentation"), VRUS, pixelRepr))
+	ds.Set(NewDataElement(MustTag("ModalityLUTSequence"), VRSQ, NewSequence([]*Dataset{item})))
 	return ds
 }
 
 func TestCorrectAmbiguousVRNestedBeamSequence(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestCorrectAmbiguousVR.test_sequence
 	inner := NewDataset()
-	inner.Set(NewElement(MustTag("PixelRepresentation"), VRUS, 0))
-	inner.Set(NewElement(MustTag("SmallestValidPixelValue"), VRUsSS, []byte{0x00, 0x01}))
+	inner.Set(NewDataElement(MustTag("PixelRepresentation"), VRUS, 0))
+	inner.Set(NewDataElement(MustTag("SmallestValidPixelValue"), VRUsSS, []byte{0x00, 0x01}))
 
 	beam := NewDataset()
-	beam.Set(NewElement(MustTag("PixelRepresentation"), VRUS, 0))
-	beam.Set(NewElement(MustTag("SmallestValidPixelValue"), VRUsSS, []byte{0x00, 0x01}))
-	beam.Set(NewElement(MustTag("BeamSequence"), VRSQ, NewSequence([]*Dataset{inner})))
+	beam.Set(NewDataElement(MustTag("PixelRepresentation"), VRUS, 0))
+	beam.Set(NewDataElement(MustTag("SmallestValidPixelValue"), VRUsSS, []byte{0x00, 0x01}))
+	beam.Set(NewDataElement(MustTag("BeamSequence"), VRSQ, NewSequence([]*Dataset{inner})))
 
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("BeamSequence"), VRSQ, NewSequence([]*Dataset{beam})))
+	ds.Set(NewDataElement(MustTag("BeamSequence"), VRSQ, NewSequence([]*Dataset{beam})))
 
 	if err := CorrectAmbiguousVR(ds, true, nil); err != nil {
 		t.Fatal(err)
@@ -82,8 +82,8 @@ func TestCorrectAmbiguousVRModalityLUTSequenceExplicit(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ds := datasetWithModalityLUTSequence(tt.pixelRepr)
-			ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-			ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.20")))
+			ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+			ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.20")))
 
 			implicit := false
 			outPath := filepath.Join(t.TempDir(), "modality_lut.dcm")
@@ -111,12 +111,12 @@ func TestCorrectAmbiguousVRModalityLUTSequenceNearest(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestCorrectAmbiguousVR.test_ambiguous_element_sequence_explicit_nearest
 	ds := datasetWithModalityLUTSequence(0)
 	seq, _ := ds.GetSequence(MustTag("ModalityLUTSequence"))
-	seq.Get(0).Set(NewElement(MustTag("PixelRepresentation"), VRUS, 1))
+	seq.Get(0).Set(NewDataElement(MustTag("PixelRepresentation"), VRUS, 1))
 
 	implicit := false
 	outPath := filepath.Join(t.TempDir(), "modality_lut_nearest.dcm")
-	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.21")))
+	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.21")))
 	if err := ds.SaveAs(outPath, &WriteOptions{ImplicitVR: &implicit, EnforceFileFormat: true}); err != nil {
 		t.Fatal(err)
 	}
@@ -136,9 +136,9 @@ func TestCorrectAmbiguousVRModalityLUTSequenceNearest(t *testing.T) {
 
 	ds = datasetWithModalityLUTSequence(1)
 	seq, _ = ds.GetSequence(MustTag("ModalityLUTSequence"))
-	seq.Get(0).Set(NewElement(MustTag("PixelRepresentation"), VRUS, 0))
-	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.22")))
+	seq.Get(0).Set(NewDataElement(MustTag("PixelRepresentation"), VRUS, 0))
+	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.22")))
 	outPath = filepath.Join(t.TempDir(), "modality_lut_nearest2.dcm")
 	if err := ds.SaveAs(outPath, &WriteOptions{ImplicitVR: &implicit, EnforceFileFormat: true}); err != nil {
 		t.Fatal(err)
@@ -161,8 +161,8 @@ func TestCorrectAmbiguousVRModalityLUTSequenceNearest(t *testing.T) {
 func TestCorrectAmbiguousVRInvalidValueLength(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestCorrectAmbiguousVR.test_invalid_value_length
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("PixelRepresentation"), VRUS, 0))
-	ds.Set(NewElement(MustTag("SmallestImagePixelValue"), VRUsSS, []byte{0x00, 0x01, 0x02}))
+	ds.Set(NewDataElement(MustTag("PixelRepresentation"), VRUS, 0))
+	ds.Set(NewDataElement(MustTag("SmallestImagePixelValue"), VRUsSS, []byte{0x00, 0x01, 0x02}))
 
 	elem, ok := ds.Get(MustTag("SmallestImagePixelValue"))
 	if !ok {

@@ -10,13 +10,13 @@ import (
 // value stored as its source string, and everything else refused. These tests
 // walk all three so a change to one getter does not silently change the rest.
 
-func TestTextFromEveryStoredType(t *testing.T) {
+func TestGetStringFromEveryStoredType(t *testing.T) {
 	ds := NewDataset()
 	cases := []struct {
 		name  string
 		tg    Tag
 		vr    VR
-		value any
+		value interface{}
 		want  string
 	}{
 		{"plain string", tag.PatientID, VRLO, "ID1", "ID1"},
@@ -31,118 +31,118 @@ func TestTextFromEveryStoredType(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ds.Set(NewElement(tc.tg, tc.vr, tc.value))
+			ds.Set(NewDataElement(tc.tg, tc.vr, tc.value))
 			got, ok := ds.GetString(tc.tg)
 			if !ok || got != tc.want {
 				t.Fatalf("got %q %v, want %q", got, ok, tc.want)
 			}
 		})
 	}
-	ds.Set(NewElement(tag.PatientID, VRLO, nil))
+	ds.Set(NewDataElement(tag.PatientID, VRLO, nil))
 	if _, ok := ds.GetString(tag.PatientID); ok {
 		t.Fatal("an element with no value should not report a string")
 	}
 }
 
-func TestTimeAndDTFromValuesAndStrings(t *testing.T) {
+func TestGetTMAndDTFromValuesAndStrings(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(tag.StudyTime, VRTM, TM{Original: "120000"}))
+	ds.Set(NewDataElement(tag.StudyTime, VRTM, TM{Original: "120000"}))
 	if v, ok := ds.GetTM(tag.StudyTime); !ok || v.Original != "120000" {
 		t.Fatalf("TM from TM = %+v %v", v, ok)
 	}
-	ds.Set(NewElement(tag.StudyTime, VRTM, "130000"))
+	ds.Set(NewDataElement(tag.StudyTime, VRTM, "130000"))
 	if v, ok := ds.GetTM(tag.StudyTime); !ok || v.Original != "130000" {
 		t.Fatalf("TM from string = %+v %v", v, ok)
 	}
-	ds.Set(NewElement(tag.StudyTime, VRTM, "bad"))
+	ds.Set(NewDataElement(tag.StudyTime, VRTM, "bad"))
 	if _, ok := ds.GetTM(tag.StudyTime); ok {
 		t.Fatal("an unparsable TM string should be refused")
 	}
-	ds.Set(NewElement(tag.StudyTime, VRTM, 5))
+	ds.Set(NewDataElement(tag.StudyTime, VRTM, 5))
 	if _, ok := ds.GetTM(tag.StudyTime); ok {
 		t.Fatal("an integer is not a TM")
 	}
 
-	ds.Set(NewElement(tag.AcquisitionDateTime, VRDT, DT{Original: "20240102120000"}))
+	ds.Set(NewDataElement(tag.AcquisitionDateTime, VRDT, DT{Original: "20240102120000"}))
 	if v, ok := ds.GetDT(tag.AcquisitionDateTime); !ok || v.Original != "20240102120000" {
 		t.Fatalf("DT from DT = %+v %v", v, ok)
 	}
-	ds.Set(NewElement(tag.AcquisitionDateTime, VRDT, "20240102130000"))
+	ds.Set(NewDataElement(tag.AcquisitionDateTime, VRDT, "20240102130000"))
 	if v, ok := ds.GetDT(tag.AcquisitionDateTime); !ok || v.Original != "20240102130000" {
 		t.Fatalf("DT from string = %+v %v", v, ok)
 	}
-	ds.Set(NewElement(tag.AcquisitionDateTime, VRDT, "bad"))
+	ds.Set(NewDataElement(tag.AcquisitionDateTime, VRDT, "bad"))
 	if _, ok := ds.GetDT(tag.AcquisitionDateTime); ok {
 		t.Fatal("an unparsable DT string should be refused")
 	}
-	ds.Set(NewElement(tag.AcquisitionDateTime, VRDT, 5))
+	ds.Set(NewDataElement(tag.AcquisitionDateTime, VRDT, 5))
 	if _, ok := ds.GetDT(tag.AcquisitionDateTime); ok {
 		t.Fatal("an integer is not a DT")
 	}
 }
 
-func TestPersonNameFromValueAndString(t *testing.T) {
+func TestGetPNFromValueAndString(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(tag.PatientName, VRPN, PersonName{Alphabetic: "A^B"}))
+	ds.Set(NewDataElement(tag.PatientName, VRPN, PersonName{Alphabetic: "A^B"}))
 	if v, ok := ds.GetPN(tag.PatientName); !ok || v.Alphabetic != "A^B" {
 		t.Fatalf("PN from PN = %+v %v", v, ok)
 	}
-	ds.Set(NewElement(tag.PatientName, VRPN, "C^D=E^F"))
+	ds.Set(NewDataElement(tag.PatientName, VRPN, "C^D=E^F"))
 	pn, ok := ds.GetPN(tag.PatientName)
 	if !ok || pn.Alphabetic != "C^D" || pn.Ideographic != "E^F" {
 		t.Fatalf("PN from string = %+v %v", pn, ok)
 	}
-	ds.Set(NewElement(tag.PatientName, VRPN, 5))
+	ds.Set(NewDataElement(tag.PatientName, VRPN, 5))
 	if _, ok := ds.GetPN(tag.PatientName); ok {
 		t.Fatal("an integer is not a PN")
 	}
 }
 
-func TestIntegerStringFromEverySpelling(t *testing.T) {
+func TestGetISFromEverySpelling(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(tag.NumberOfFrames, VRIS, IS{Value: 3, Original: "03"}))
+	ds.Set(NewDataElement(tag.NumberOfFrames, VRIS, IS{Value: 3, Original: "03"}))
 	if v, ok := ds.GetIS(tag.NumberOfFrames); !ok || v.Original != "03" {
 		t.Fatalf("IS from IS = %+v %v", v, ok)
 	}
-	ds.Set(NewElement(tag.NumberOfFrames, VRIS, 4))
+	ds.Set(NewDataElement(tag.NumberOfFrames, VRIS, 4))
 	if v, ok := ds.GetIS(tag.NumberOfFrames); !ok || v.Value != 4 || v.String() != "4" {
 		t.Fatalf("IS from int = %+v %v", v, ok)
 	}
-	ds.Set(NewElement(tag.NumberOfFrames, VRIS, int64(5)))
+	ds.Set(NewDataElement(tag.NumberOfFrames, VRIS, int64(5)))
 	if v, ok := ds.GetIS(tag.NumberOfFrames); !ok || v.Value != 5 {
 		t.Fatalf("IS from int64 = %+v %v", v, ok)
 	}
-	ds.Set(NewElement(tag.NumberOfFrames, VRIS, "6"))
+	ds.Set(NewDataElement(tag.NumberOfFrames, VRIS, "6"))
 	if v, ok := ds.GetIS(tag.NumberOfFrames); !ok || v.Value != 6 {
 		t.Fatalf("IS from string = %+v %v", v, ok)
 	}
-	ds.Set(NewElement(tag.NumberOfFrames, VRIS, "6.5"))
+	ds.Set(NewDataElement(tag.NumberOfFrames, VRIS, "6.5"))
 	if _, ok := ds.GetIS(tag.NumberOfFrames); ok {
 		t.Fatal("a fractional string is not an IS")
 	}
-	ds.Set(NewElement(tag.NumberOfFrames, VRIS, 5.0))
+	ds.Set(NewDataElement(tag.NumberOfFrames, VRIS, 5.0))
 	if _, ok := ds.GetIS(tag.NumberOfFrames); ok {
 		t.Fatal("a float is not an IS")
 	}
 }
 
-func TestFloatsFromFloat32(t *testing.T) {
+func TestGetFloatsFromFloat32(t *testing.T) {
 	// dicomjson stores FL values as float32 and FL multiples as
 	// MultiValue[float32]; both have to reach the float64 accessor or a parsed
 	// JSON dataset reads as if it had no values.
 	ds := NewDataset()
-	ds.Set(NewElement(tag.PatientWeight, VRFL, float32(1.5)))
+	ds.Set(NewDataElement(tag.PatientWeight, VRFL, float32(1.5)))
 	if v, ok := ds.GetFloat(tag.PatientWeight); !ok || v != 1.5 {
 		t.Fatalf("float32 = %v %v", v, ok)
 	}
-	ds.Set(NewElement(tag.PatientWeight, VRFL, NewMultiValue([]float32{1.5, 2.5})))
+	ds.Set(NewDataElement(tag.PatientWeight, VRFL, NewMultiValue([]float32{1.5, 2.5})))
 	vals, ok := ds.GetFloats(tag.PatientWeight)
 	if !ok || len(vals) != 2 || vals[1] != 2.5 {
 		t.Fatalf("MultiValue[float32] = %v %v", vals, ok)
 	}
 }
 
-func TestTextOnMissingAndEmptyElements(t *testing.T) {
+func TestGetStringOnMissingAndEmptyElements(t *testing.T) {
 	ds := NewDataset()
 	if _, ok := ds.GetString(tag.PatientID); ok {
 		t.Fatal("missing element reported a value")
@@ -172,11 +172,11 @@ func TestTextOnMissingAndEmptyElements(t *testing.T) {
 // with "&{[ORIGINAL PRIMARY]}" -- Go's print format for the container -- and
 // reported ok=true, as if that were the value. A caller reading ImageType got
 // text no other DICOM implementation would produce.
-func TestTextRefusesCompositeValues(t *testing.T) {
+func TestGetStringRefusesCompositeValues(t *testing.T) {
 	cases := []struct {
 		name  string
 		tg    Tag
-		value any
+		value interface{}
 	}{
 		{"multi-valued string", tag.ImageType, NewMultiValue([]string{"ORIGINAL", "PRIMARY"})},
 		{"multi-valued number", tag.LUTDescriptor, NewMultiValue([]uint64{256, 0, 16})},
@@ -187,7 +187,7 @@ func TestTextRefusesCompositeValues(t *testing.T) {
 	ds := NewDataset()
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ds.Set(NewElement(tc.tg, VRLO, tc.value))
+			ds.Set(NewDataElement(tc.tg, VRLO, tc.value))
 			got, ok := ds.GetString(tc.tg)
 			if ok {
 				t.Fatalf("GetString(%s) = %q, true; want false for %T", tc.tg, got, tc.value)
@@ -199,9 +199,9 @@ func TestTextRefusesCompositeValues(t *testing.T) {
 // A single numeric value does have a DICOM spelling -- DICOM JSON writes a US as
 // "512" too -- so refusing it would break a use the format supports. This is the
 // line the blanket fallback was standing in for.
-func TestTextRendersScalarNumbers(t *testing.T) {
+func TestGetStringRendersScalarNumbers(t *testing.T) {
 	cases := []struct {
-		value any
+		value interface{}
 		want  string
 	}{
 		{512, "512"},
@@ -214,7 +214,7 @@ func TestTextRendersScalarNumbers(t *testing.T) {
 	}
 	for _, tc := range cases {
 		ds := NewDataset()
-		ds.Set(NewElement(tag.Rows, VRUS, tc.value))
+		ds.Set(NewDataElement(tag.Rows, VRUS, tc.value))
 		got, ok := ds.GetString(tag.Rows)
 		if !ok || got != tc.want {
 			t.Errorf("GetString(%T %v) = %q, %v; want %q", tc.value, tc.value, got, ok, tc.want)
@@ -227,11 +227,11 @@ func TestTextRendersScalarNumbers(t *testing.T) {
 // image -- readable only by asserting on the container type. Every value the
 // decoder can produce has to come back in order, and anything with no string
 // form has to be refused rather than printed.
-func TestTexts(t *testing.T) {
+func TestGetStrings(t *testing.T) {
 	cases := []struct {
 		name  string
 		tg    Tag
-		value any
+		value interface{}
 		want  []string
 		ok    bool
 	}{
@@ -248,7 +248,7 @@ func TestTexts(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			ds := NewDataset()
-			ds.Set(NewElement(tc.tg, VRLO, tc.value))
+			ds.Set(NewDataElement(tc.tg, VRLO, tc.value))
 			got, ok := ds.GetStrings(tc.tg)
 			if ok != tc.ok {
 				t.Fatalf("GetStrings(%s) ok = %v, want %v (got %q)", tc.tg, ok, tc.ok, got)
@@ -268,12 +268,12 @@ func TestTexts(t *testing.T) {
 	}
 }
 
-func TestTextsMissingAndEmpty(t *testing.T) {
+func TestGetStringsMissingAndEmpty(t *testing.T) {
 	ds := NewDataset()
 	if got, ok := ds.GetStrings(tag.ImageType); ok || got != nil {
 		t.Errorf("missing element: got %q, %v; want nil, false", got, ok)
 	}
-	ds.Set(NewElement(tag.ImageType, VRCS, nil))
+	ds.Set(NewDataElement(tag.ImageType, VRCS, nil))
 	if got, ok := ds.GetStrings(tag.ImageType); ok || got != nil {
 		t.Errorf("empty element: got %q, %v; want nil, false", got, ok)
 	}
@@ -282,9 +282,9 @@ func TestTextsMissingAndEmpty(t *testing.T) {
 // The returned slice is the caller's. Mutating it must not reach the element,
 // or a caller sorting or trimming a value would corrupt the dataset it read
 // from.
-func TestTextsReturnsCopy(t *testing.T) {
+func TestGetStringsReturnsCopy(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(tag.ImageType, VRCS, NewMultiValue([]string{"ORIGINAL", "PRIMARY"})))
+	ds.Set(NewDataElement(tag.ImageType, VRCS, NewMultiValue([]string{"ORIGINAL", "PRIMARY"})))
 	got, ok := ds.GetStrings(tag.ImageType)
 	if !ok {
 		t.Fatal("GetStrings failed")
@@ -298,11 +298,11 @@ func TestTextsReturnsCopy(t *testing.T) {
 
 // GetString and GetStrings share one renderer, so a value readable by one is
 // readable by the other as its single element.
-func TestTextsAgreesWithText(t *testing.T) {
-	values := []any{"ACME", uint64(512), 1.5, true, UID("1.2.3"), PersonName{Alphabetic: "Doe^John"}}
+func TestGetStringsAgreesWithGetString(t *testing.T) {
+	values := []interface{}{"ACME", uint64(512), 1.5, true, UID("1.2.3"), PersonName{Alphabetic: "Doe^John"}}
 	for _, v := range values {
 		ds := NewDataset()
-		ds.Set(NewElement(tag.Manufacturer, VRLO, v))
+		ds.Set(NewDataElement(tag.Manufacturer, VRLO, v))
 		single, ok1 := ds.GetString(tag.Manufacturer)
 		plural, ok2 := ds.GetStrings(tag.Manufacturer)
 		if ok1 != ok2 {

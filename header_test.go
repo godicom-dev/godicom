@@ -11,7 +11,7 @@ import (
 func TestDecodeElementHeader(t *testing.T) {
 	t.Parallel()
 	patientName := MustTag("PatientName")
-	pixelData := Tag(0x7FE00010)
+	pixelData := MustTag(0x7FE00010)
 
 	cases := []struct {
 		name       string
@@ -123,7 +123,7 @@ func TestDecodeElementHeader(t *testing.T) {
 // only resolve it through the private creator.
 func TestDecodeElementHeader_PrivateVRNeedsTheCreator(t *testing.T) {
 	t.Parallel()
-	tag := Tag(0x00191015)
+	tag := MustTag(0x00191015)
 	data := []byte{0x19, 0x00, 0x15, 0x10, 4, 0, 0, 0}
 
 	implicitLE := EncodingInfo{IsImplicitVR: true, IsLittleEndian: true}
@@ -150,11 +150,11 @@ func TestDecodeElementHeader_PrivateVRNeedsTheCreator(t *testing.T) {
 // whose VR is only knowable through its creator.
 func privateCreatorDataset(t *testing.T) ([]byte, Tag) {
 	t.Helper()
-	tag := Tag(0x00191015)
+	tag := MustTag(0x00191015)
 
 	ds := NewDataset()
-	ds.Set(NewElement(Tag(0x00190010), VRLO, "Canon Inc."))
-	ds.Set(NewElement(tag, VRDS, strings.TrimSuffix(strings.Repeat("1.5\\", 40), "\\")))
+	ds.Set(NewDataElement(MustTag(0x00190010), VRLO, "Canon Inc."))
+	ds.Set(NewDataElement(tag, VRDS, strings.TrimSuffix(strings.Repeat("1.5\\", 40), "\\")))
 	data, err := EncodeDataset(ds, ImplicitVRLittleEndian)
 	if err != nil {
 		t.Fatal(err)
@@ -295,7 +295,7 @@ func TestReadersAgreeOnTruncatedHeaders(t *testing.T) {
 				if got, ok := fd.GetString(MustTag("PatientName")); !ok || got != "Doe^Jane" {
 					t.Errorf("%s: PatientName = %q, %v", r.name, got, ok)
 				}
-				if fd.Has(Tag(0x7FE00010)) {
+				if fd.Has(MustTag(0x7FE00010)) {
 					t.Errorf("%s: the truncated element must not be stored", r.name)
 				}
 				results = append(results, result{diag: rec.first(t), name: r.name})

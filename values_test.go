@@ -7,11 +7,11 @@ import (
 
 func TestConvertTag(t *testing.T) {
 	tag := convertTag([]byte{0x10, 0x00, 0x20, 0x00}, true)
-	if tag != Tag(0x00100020) {
+	if tag != MustTag(0x00100020) {
 		t.Errorf("got %s", tag)
 	}
 	tag = convertTag([]byte{0x00, 0x10, 0x00, 0x20}, false)
-	if tag != Tag(0x00100020) {
+	if tag != MustTag(0x00100020) {
 		t.Errorf("got %s", tag)
 	}
 }
@@ -32,7 +32,7 @@ func TestConvertATValue(t *testing.T) {
 		t.Fatal(err)
 	}
 	tag, ok := v.(Tag)
-	if !ok || tag != Tag(0x00100020) {
+	if !ok || tag != MustTag(0x00100020) {
 		t.Errorf("got %v", v)
 	}
 }

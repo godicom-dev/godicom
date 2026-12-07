@@ -111,11 +111,11 @@ func TestNewDictionaryCopiesTheSliceAndKeepsMembersLive(t *testing.T) {
 
 	vendor := NewPrivateDictionary()
 	live := NewDictionary(vendor, Standard())
-	private := Tag(0x00411001)
+	private := MustTag(0x00411001)
 	if _, ok := live.Lookup(private, vendorCreator); ok {
 		t.Fatalf("%s resolved before anything was added", private)
 	}
-	if err := vendor.Add(vendorCreator, Tag(0x00410001), VRUS, "Vendor Number"); err != nil {
+	if err := vendor.Add(vendorCreator, MustTag(0x00410001), VRUS, "Vendor Number"); err != nil {
 		t.Fatal(err)
 	}
 	if entry, ok := live.Lookup(private, vendorCreator); !ok || entry.VR != "US" {
@@ -126,11 +126,11 @@ func TestNewDictionaryCopiesTheSliceAndKeepsMembersLive(t *testing.T) {
 func TestPrivateDictionaryAddAndLookup(t *testing.T) {
 	t.Parallel()
 	d := NewPrivateDictionary()
-	if err := d.Add(vendorCreator, Tag(0x00410001), VRUS, "Vendor Number"); err != nil {
+	if err := d.Add(vendorCreator, MustTag(0x00410001), VRUS, "Vendor Number"); err != nil {
 		t.Fatal(err)
 	}
 
-	entry, ok := d.Lookup(Tag(0x00411001), vendorCreator)
+	entry, ok := d.Lookup(MustTag(0x00411001), vendorCreator)
 	if !ok {
 		t.Fatal("the entry just added was not found")
 	}
@@ -146,16 +146,16 @@ func TestPrivateDictionaryAddAndLookup(t *testing.T) {
 		t.Errorf("Keyword = %q, want empty", entry.Keyword)
 	}
 
-	if err := d.Add(vendorCreator, Tag(0x00410002), VRDS, "Vendor Numbers", "3"); err != nil {
+	if err := d.Add(vendorCreator, MustTag(0x00410002), VRDS, "Vendor Numbers", "3"); err != nil {
 		t.Fatal(err)
 	}
-	if entry, _ := d.Lookup(Tag(0x00411002), vendorCreator); entry.VM != "3" {
+	if entry, _ := d.Lookup(MustTag(0x00411002), vendorCreator); entry.VM != "3" {
 		t.Errorf("VM = %q, want the 3 that was passed", entry.VM)
 	}
 
 	// Another vendor's creator is another vendor's dictionary. The same tag means
 	// something else, or nothing, and nothing is what this one has to say.
-	if _, ok := d.Lookup(Tag(0x00411001), "SOMEONE ELSE"); ok {
+	if _, ok := d.Lookup(MustTag(0x00411001), "SOMEONE ELSE"); ok {
 		t.Error("an entry resolved under a creator it was not registered under")
 	}
 	// A standard tag has no business here even by accident.
@@ -171,14 +171,14 @@ func TestPrivateDictionaryAddAndLookup(t *testing.T) {
 func TestPrivateDictionaryResolvesARelocatedBlock(t *testing.T) {
 	t.Parallel()
 	d := NewPrivateDictionary()
-	if err := d.Add(vendorCreator, Tag(0x00410001), VRUS, "Vendor Number"); err != nil {
+	if err := d.Add(vendorCreator, MustTag(0x00410001), VRUS, "Vendor Number"); err != nil {
 		t.Fatal(err)
 	}
 	for _, tag := range []Tag{
-		Tag(0x00410001),
-		Tag(0x00411001),
-		Tag(0x00412001),
-		Tag(0x0041FF01), // the last block PS3.5 allows
+		MustTag(0x00410001),
+		MustTag(0x00411001),
+		MustTag(0x00412001),
+		MustTag(0x0041FF01), // the last block PS3.5 allows
 	} {
 		if _, ok := d.Lookup(tag, vendorCreator); !ok {
 			t.Errorf("Lookup(%s) found nothing; a relocated block must still resolve", tag)
@@ -186,7 +186,7 @@ func TestPrivateDictionaryResolvesARelocatedBlock(t *testing.T) {
 	}
 	// The block byte is the low byte of the element, and a different one is a
 	// different element.
-	if _, ok := d.Lookup(Tag(0x00411002), vendorCreator); ok {
+	if _, ok := d.Lookup(MustTag(0x00411002), vendorCreator); ok {
 		t.Error("(0041,1002) resolved against an entry registered for element byte 01")
 	}
 }
@@ -216,7 +216,7 @@ func TestPrivateDictionaryIsSeparateFromTheProcessGlobalOne(t *testing.T) {
 	t.Cleanup(ResetExtraPrivateDictionaries)
 
 	mine := NewPrivateDictionary()
-	local := Tag(0x00410001)
+	local := MustTag(0x00410001)
 	if err := mine.Add(vendorCreator, local, VRUS, "Mine"); err != nil {
 		t.Fatal(err)
 	}
@@ -227,7 +227,7 @@ func TestPrivateDictionaryIsSeparateFromTheProcessGlobalOne(t *testing.T) {
 		t.Error("Standard resolved an entry that was never registered with it")
 	}
 
-	global := Tag(0x00430001)
+	global := MustTag(0x00430001)
 	if err := AddPrivateDictEntry(vendorCreator, global, VRUS, "Theirs"); err != nil {
 		t.Fatal(err)
 	}
@@ -262,11 +262,11 @@ const (
 
 func vendorDictionary(t *testing.T) Dictionary {
 	t.Helper()
-	if _, ok := Standard().Lookup(Tag(vendorElemTag), vendorCreator); ok {
+	if _, ok := Standard().Lookup(MustTag(vendorElemTag), vendorCreator); ok {
 		t.Fatalf("%q is now a known creator; pick another for these tests", vendorCreator)
 	}
 	vendor := NewPrivateDictionary()
-	if err := vendor.Add(vendorCreator, Tag(0x00410001), VRUS, "Vendor Number"); err != nil {
+	if err := vendor.Add(vendorCreator, MustTag(0x00410001), VRUS, "Vendor Number"); err != nil {
 		t.Fatal(err)
 	}
 	return NewDictionary(vendor, Standard())
@@ -282,8 +282,8 @@ func vendorDataset(t *testing.T, value any) []byte {
 	if err := ds.SetString(MustTag("PatientID"), "ABCD1234"); err != nil {
 		t.Fatal(err)
 	}
-	ds.Set(NewElement(Tag(vendorBlockTag), VRLO, vendorCreator))
-	ds.Set(NewElement(Tag(vendorElemTag), VRUS, value))
+	ds.Set(NewDataElement(MustTag(vendorBlockTag), VRLO, vendorCreator))
+	ds.Set(NewDataElement(MustTag(vendorElemTag), VRUS, value))
 	data, err := EncodeDataset(ds, ImplicitVRLittleEndian)
 	if err != nil {
 		t.Fatal(err)
@@ -298,7 +298,7 @@ func vendorDataset(t *testing.T, value any) []byte {
 func TestReadOptionsDictionaryResolvesAPrivateVR(t *testing.T) {
 	t.Parallel()
 	data := vendorDataset(t, 4095)
-	tag := Tag(vendorElemTag)
+	tag := MustTag(vendorElemTag)
 
 	plain, err := ReadBytes(data, &ReadOptions{Force: true})
 	if err != nil {
@@ -347,7 +347,7 @@ func TestReadOptionsDictionarySurvivesADeferredLoad(t *testing.T) {
 		values[i] = i + 1
 	}
 	data := vendorDataset(t, NewMultiValue(values))
-	tag := Tag(vendorElemTag)
+	tag := MustTag(vendorElemTag)
 
 	path := filepath.Join(t.TempDir(), "vendor.dcm")
 	if err := os.WriteFile(path, data, 0o600); err != nil {
@@ -396,7 +396,7 @@ func TestReadOptionsDictionarySurvivesADeferredLoad(t *testing.T) {
 			}
 			// The creator has to have been read eagerly, or the reload would fail
 			// for want of a creator rather than for want of a dictionary.
-			if fd.Dataset.elements[Tag(vendorBlockTag)].Deferred {
+			if fd.Dataset.elements[MustTag(vendorBlockTag)].Deferred {
 				t.Fatal("the private creator was deferred too; the test proves nothing")
 			}
 

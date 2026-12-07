@@ -22,8 +22,8 @@ func TestCorrectAmbiguousVRModalityLUTSequenceImplicitIndex(t *testing.T) {
 			ds := datasetWithModalityLUTSequence(tt.pixelRepr)
 			implicit := true
 			outPath := filepath.Join(t.TempDir(), "modality_lut_implicit.dcm")
-			ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-			ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.40")))
+			ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+			ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.40")))
 			if err := ds.SaveAs(outPath, &WriteOptions{ImplicitVR: &implicit, EnforceFileFormat: true}); err != nil {
 				t.Fatal(err)
 			}
@@ -48,12 +48,12 @@ func TestCorrectAmbiguousVRModalityLUTSequenceImplicitIndex(t *testing.T) {
 func TestCorrectAmbiguousVRModalityLUTSequenceImplicitNearest(t *testing.T) {
 	ds := datasetWithModalityLUTSequence(0)
 	seq, _ := ds.GetSequence(MustTag("ModalityLUTSequence"))
-	seq.Get(0).Set(NewElement(MustTag("PixelRepresentation"), VRUS, 1))
+	seq.Get(0).Set(NewDataElement(MustTag("PixelRepresentation"), VRUS, 1))
 
 	implicit := true
 	outPath := filepath.Join(t.TempDir(), "modality_lut_implicit_nearest.dcm")
-	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.41")))
+	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.41")))
 	if err := ds.SaveAs(outPath, &WriteOptions{ImplicitVR: &implicit, EnforceFileFormat: true}); err != nil {
 		t.Fatal(err)
 	}
@@ -73,9 +73,9 @@ func TestCorrectAmbiguousVRModalityLUTSequenceImplicitNearest(t *testing.T) {
 
 	ds = datasetWithModalityLUTSequence(1)
 	seq, _ = ds.GetSequence(MustTag("ModalityLUTSequence"))
-	seq.Get(0).Set(NewElement(MustTag("PixelRepresentation"), VRUS, 0))
-	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.42")))
+	seq.Get(0).Set(NewDataElement(MustTag("PixelRepresentation"), VRUS, 0))
+	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.42")))
 	outPath = filepath.Join(t.TempDir(), "modality_lut_implicit_nearest2.dcm")
 	if err := ds.SaveAs(outPath, &WriteOptions{ImplicitVR: &implicit, EnforceFileFormat: true}); err != nil {
 		t.Fatal(err)
@@ -97,19 +97,19 @@ func TestCorrectAmbiguousVRModalityLUTSequenceImplicitNearest(t *testing.T) {
 
 func datasetWithBeamModalityLUTSequence(pixelRepr int) *Dataset {
 	lutItem := NewDataset()
-	lutItem.Set(NewElement(MustTag("LUTDescriptor"), VRUsSS, []int{0, 0, 16}))
-	lutItem.Set(NewElement(MustTag("LUTExplanation"), VRLO, nil))
-	lutItem.Set(NewElement(MustTag("ModalityLUTType"), VRCS, "US"))
-	lutItem.Set(NewElement(MustTag("LUTData"), VRObOw, []byte{
+	lutItem.Set(NewDataElement(MustTag("LUTDescriptor"), VRUsSS, []int{0, 0, 16}))
+	lutItem.Set(NewDataElement(MustTag("LUTExplanation"), VRLO, nil))
+	lutItem.Set(NewDataElement(MustTag("ModalityLUTType"), VRCS, "US"))
+	lutItem.Set(NewDataElement(MustTag("LUTData"), VRObOw, []byte{
 		0x00, 0x00, 0x14, 0x9a, 0x1f, 0x1c, 0xc2, 0x63, 0x37,
 	}))
 
 	beamItem := NewDataset()
-	beamItem.Set(NewElement(MustTag("ModalityLUTSequence"), VRSQ, NewSequence([]*Dataset{lutItem})))
+	beamItem.Set(NewDataElement(MustTag("ModalityLUTSequence"), VRSQ, NewSequence([]*Dataset{lutItem})))
 
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("PixelRepresentation"), VRUS, pixelRepr))
-	ds.Set(NewElement(MustTag("BeamSequence"), VRSQ, NewSequence([]*Dataset{beamItem})))
+	ds.Set(NewDataElement(MustTag("PixelRepresentation"), VRUS, pixelRepr))
+	ds.Set(NewDataElement(MustTag("BeamSequence"), VRSQ, NewSequence([]*Dataset{beamItem})))
 	return ds
 }
 
@@ -118,8 +118,8 @@ func TestCorrectAmbiguousVRParentChangeImplicit(t *testing.T) {
 	ds := datasetWithBeamModalityLUTSequence(0)
 	implicit := true
 	outPath := filepath.Join(t.TempDir(), "beam_lut_implicit.dcm")
-	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.43")))
+	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.43")))
 	if err := ds.SaveAs(outPath, &WriteOptions{ImplicitVR: &implicit, EnforceFileFormat: true}); err != nil {
 		t.Fatal(err)
 	}
@@ -133,12 +133,12 @@ func TestCorrectAmbiguousVRParentChangeImplicit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ds1.Set(NewElement(MustTag("PixelRepresentation"), VRUS, 1))
+	ds1.Set(NewDataElement(MustTag("PixelRepresentation"), VRUS, 1))
 	beamSeq, ok := reread.GetSequence(MustTag("BeamSequence"))
 	if !ok {
 		t.Fatal("BeamSequence missing from source")
 	}
-	ds1.Set(NewElement(MustTag("BeamSequence"), VRSQ, beamSeq))
+	ds1.Set(NewDataElement(MustTag("BeamSequence"), VRSQ, beamSeq))
 
 	modSeq, ok := ds1.GetSequence(MustTag("BeamSequence"))
 	if !ok || modSeq.Len() != 1 {
@@ -161,7 +161,7 @@ func TestWriteFFFFTag(t *testing.T) {
 		Dataset:  NewDataset(),
 		FileMeta: NewFileMetaDataset(),
 	}
-	fd.Set(NewElement(Tag(0xFFFFFFFF), VRLO, "123456"))
+	fd.Set(NewDataElement(MustTag(uint32(0xFFFFFFFF)), VRLO, "123456"))
 
 	implicit := true
 	outPath := filepath.Join(t.TempDir(), "ffff.dcm")
@@ -173,7 +173,7 @@ func TestWriteFFFFTag(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem, ok := reread.Get(Tag(0xFFFFFFFF))
+	elem, ok := reread.Get(MustTag(uint32(0xFFFFFFFF)))
 	if !ok {
 		t.Fatal("(FFFF,FFFF) element missing")
 	}

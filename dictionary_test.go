@@ -3,8 +3,6 @@ package godicom
 import (
 	"strings"
 	"testing"
-
-	"github.com/godicom-dev/godicom/tag"
 )
 
 // A repeater mask with a zero mask field matches every tag -- (t^value)&0 is 0
@@ -55,9 +53,9 @@ func TestRepeaterMaskBits(t *testing.T) {
 // is still not a repeater itself.
 func TestMaskMatchDoesNotClaimOrdinaryTags(t *testing.T) {
 	for _, s := range []string{"00080000", "00280000", "00100010", "7FE00099"} {
-		tg, err := tag.Parse(s)
+		tg, err := ParseTag(s)
 		if err != nil {
-			t.Fatalf("tag.Parse(%q): %v", s, err)
+			t.Fatalf("ParseTag(%q): %v", s, err)
 		}
 		if got := maskMatch(tg); got != "" {
 			t.Errorf("maskMatch(%s) = %q, want no match", s, got)
@@ -90,9 +88,9 @@ func TestEveryRepeaterKeyIsReachable(t *testing.T) {
 	zeroForX := strings.NewReplacer("x", "0", "X", "0")
 	for maskStr := range repeatersDictionary {
 		canonical := zeroForX.Replace(maskStr)
-		tg, err := tag.Parse(canonical)
+		tg, err := ParseTag(canonical)
 		if err != nil {
-			t.Fatalf("tag.Parse(%q) from mask %q: %v", canonical, maskStr, err)
+			t.Fatalf("ParseTag(%q) from mask %q: %v", canonical, maskStr, err)
 		}
 		if got := maskMatch(tg); got != maskStr {
 			t.Errorf("maskMatch(%s) = %q, want %q", canonical, got, maskStr)
@@ -101,7 +99,7 @@ func TestEveryRepeaterKeyIsReachable(t *testing.T) {
 }
 
 func TestDictionaryLookup(t *testing.T) {
-	vr, err := dictionaryVR(Tag(0x00100010))
+	vr, err := dictionaryVR(MustTag(0x00100010))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,17 +109,17 @@ func TestDictionaryLookup(t *testing.T) {
 }
 
 func TestDictionaryDescription(t *testing.T) {
-	name, ok := dictionaryDescription(Tag(0x00100010))
+	name, ok := dictionaryDescription(MustTag(0x00100010))
 	if !ok || name != "Patient's Name" {
 		t.Errorf("got %q", name)
 	}
 }
 
 func TestDictionaryHasTag(t *testing.T) {
-	if !dictionaryHasTag(Tag(0x00100010)) {
+	if !dictionaryHasTag(MustTag(0x00100010)) {
 		t.Error("PatientName should be in dictionary")
 	}
-	if dictionaryHasTag(Tag(0x00090010)) {
+	if dictionaryHasTag(MustTag(0x00090010)) {
 		t.Error("private tag should not be in dictionary")
 	}
 }
@@ -136,12 +134,12 @@ func TestLookupReportsRetired(t *testing.T) {
 		tag  Tag
 		want bool
 	}{
-		{"PatientName", Tag(0x00100010), false},
+		{"PatientName", MustTag(0x00100010), false},
 		// (0008,0010) Recognition Code, retired in PS3.6 and an exact entry.
-		{"RecognitionCode", Tag(0x00080010), true},
+		{"RecognitionCode", MustTag(0x00080010), true},
 		// A repeating-group entry: 002031xx Source Image IDs is retired, and only
 		// resolving through the masks can see that.
-		{"SourceImageIDs", Tag(0x00203105), true},
+		{"SourceImageIDs", MustTag(0x00203105), true},
 	} {
 		entry, ok := Standard().Lookup(tt.tag, "")
 		if !ok {
@@ -168,20 +166,20 @@ func TestLookup(t *testing.T) {
 		wantVR  string
 		wantKw  string
 	}{
-		{"exact entry", Tag(0x00100010), "", true, "PN", "PatientName"},
+		{"exact entry", MustTag(0x00100010), "", true, "PN", "PatientName"},
 		// Overlay Data has no exact entry at all -- PS3.6 gives it only as
 		// 60xx,3000 -- so this case is the mask path or nothing.
-		{"repeating group", Tag(0x60123000), "", true, "OB or OW", "OverlayData"},
+		{"repeating group", MustTag(0x60123000), "", true, "OB or OW", "OverlayData"},
 		// (7FE0,0010) matches both tables: Pixel Data exactly, and retired Variable
 		// Pixel Data through 7Fxx,0010. The exact entry has to win.
-		{"exact beats mask", Tag(0x7FE00010), "", true, "OB or OW", "PixelData"},
+		{"exact beats mask", MustTag(0x7FE00010), "", true, "OB or OW", "PixelData"},
 		// A creator is irrelevant to a standard tag rather than an error.
-		{"exact entry, creator ignored", Tag(0x00100010), "ACUSON", true, "PN", "PatientName"},
+		{"exact entry, creator ignored", MustTag(0x00100010), "ACUSON", true, "PN", "PatientName"},
 		// Private entries carry no keyword; PS3.6 assigns none.
-		{"private with creator", Tag(0x00090000), "ACUSON", true, "IS", ""},
-		{"private without creator", Tag(0x00090000), "", false, "", ""},
-		{"private with wrong creator", Tag(0x00090000), "NOT A VENDOR", false, "", ""},
-		{"unknown standard tag", Tag(0x00091001), "", false, "", ""},
+		{"private with creator", MustTag(0x00090000), "ACUSON", true, "IS", ""},
+		{"private without creator", MustTag(0x00090000), "", false, "", ""},
+		{"private with wrong creator", MustTag(0x00090000), "NOT A VENDOR", false, "", ""},
+		{"unknown standard tag", MustTag(0x00091001), "", false, "", ""},
 	} {
 		entry, ok := Standard().Lookup(tt.tag, tt.creator)
 		if ok != tt.wantOK {
@@ -198,7 +196,7 @@ func TestLookup(t *testing.T) {
 
 	// A runtime addition has to be visible through the same method, or callers get
 	// one dictionary from Lookup and a different one from PrivateDictionaryVR.
-	tag := NewTag(0x0041, 0x0001)
+	tag := MustTag(0x0041, 0x0001)
 	if err := AddPrivateDictEntry("ACME 3.2", tag, VRUS, "Some Number"); err != nil {
 		t.Fatal(err)
 	}
@@ -215,7 +213,7 @@ func TestLookup(t *testing.T) {
 func TestLookupDoesNotMaskPrivateTags(t *testing.T) {
 	// A private tag that a standard mask would otherwise match: 1000xxx0 covers
 	// (1000,0000)-(1000,FFF0), and group 1001 is private and odd.
-	tag := Tag(0x10010000)
+	tag := MustTag(0x10010000)
 	if !tag.IsPrivate() {
 		t.Fatalf("%s should be private", tag)
 	}
@@ -229,7 +227,7 @@ func TestLookupDoesNotMaskPrivateTags(t *testing.T) {
 // thousands of extra "known" tags. Overlay Data pins the difference -- Lookup
 // finds it through 60xx,3000, and there is no exact entry to find.
 func TestDictionaryHasTagIgnoresRepeaters(t *testing.T) {
-	tag := Tag(0x60123000)
+	tag := MustTag(0x60123000)
 	if _, ok := Standard().Lookup(tag, ""); !ok {
 		t.Fatalf("Lookup(%s) should resolve through the repeater masks", tag)
 	}
@@ -243,7 +241,7 @@ func TestDictionaryHasTagIgnoresRepeaters(t *testing.T) {
 // and a caller that gets ("", true) prints nothing instead of falling back to
 // the tag.
 func TestKeywordForTagRejectsBlankEntries(t *testing.T) {
-	blank := Tag(0x00080202)
+	blank := MustTag(0x00080202)
 	entry, ok := Standard().Lookup(blank, "")
 	if !ok || entry.Keyword != "" {
 		t.Fatalf("%s: entry = %+v, ok = %v; want an entry with no keyword", blank, entry, ok)
@@ -252,7 +250,7 @@ func TestKeywordForTagRejectsBlankEntries(t *testing.T) {
 		t.Errorf("keywordForTag(%s) = %q, true; want no keyword", blank, kw)
 	}
 	// A repeater still resolves, or the check above passes for the wrong reason.
-	if kw, ok := keywordForTag(Tag(0x60123000)); !ok || kw != "OverlayData" {
+	if kw, ok := keywordForTag(MustTag(0x60123000)); !ok || kw != "OverlayData" {
 		t.Errorf("keywordForTag((6012,3000)) = %q, %v; want OverlayData, true", kw, ok)
 	}
 }
@@ -311,7 +309,7 @@ func TestDictEntryVRs(t *testing.T) {
 // (0028,1200) is the only three-way entry, "US or SS or OW", so each of the three
 // is correct and only something outside the set is a disagreement.
 func TestVRDisagreesWithDictionaryAcceptsEveryAlternative(t *testing.T) {
-	grayLUT := Tag(0x00281200)
+	grayLUT := MustTag(0x00281200)
 	entry, ok := Standard().Lookup(grayLUT, "")
 	if !ok {
 		t.Fatalf("no entry for %s", grayLUT)
@@ -331,7 +329,7 @@ func TestVRDisagreesWithDictionaryAcceptsEveryAlternative(t *testing.T) {
 	}
 	// PixelData is the two-way case, and the one that actually turns up: an image
 	// encoded OW and an image encoded OB are both right.
-	pixelData := Tag(0x7FE00010)
+	pixelData := MustTag(0x7FE00010)
 	for _, vr := range []VR{"OB", "OW"} {
 		if got := vrDisagreesWithDictionary(Standard(), pixelData, vr); got != "" {
 			t.Errorf("vrDisagreesWithDictionary(PixelData, %s) = %q, want no disagreement", vr, got)
@@ -341,7 +339,7 @@ func TestVRDisagreesWithDictionaryAcceptsEveryAlternative(t *testing.T) {
 
 func TestTagForKeyword(t *testing.T) {
 	tag, ok := tagForKeyword("PatientName")
-	if !ok || tag != Tag(0x00100010) {
+	if !ok || tag != MustTag(0x00100010) {
 		t.Errorf("got %v", tag)
 	}
 	_, ok = tagForKeyword("NonExistent")
@@ -351,24 +349,24 @@ func TestTagForKeyword(t *testing.T) {
 }
 
 func TestKeywordForTag(t *testing.T) {
-	kw, ok := keywordForTag(Tag(0x00100010))
+	kw, ok := keywordForTag(MustTag(0x00100010))
 	if !ok || kw != "PatientName" {
 		t.Errorf("got %q", kw)
 	}
 }
 
 func TestLookupVR(t *testing.T) {
-	vr := LookupVR(Tag(0x00100010))
+	vr := LookupVR(MustTag(0x00100010))
 	if vr != VRPN {
 		t.Errorf("got %s", vr)
 	}
 	// Private creator tags are LO (DICOM PS3.5).
-	vr = LookupVR(Tag(0x00090010))
+	vr = LookupVR(MustTag(0x00090010))
 	if vr != VRLO {
 		t.Errorf("private creator VR = %s, want LO", vr)
 	}
 	// Other private tags without creator context remain UN.
-	vr = LookupVR(Tag(0x00091001))
+	vr = LookupVR(MustTag(0x00091001))
 	if vr != VRUN {
 		t.Errorf("private data VR = %s, want UN", vr)
 	}
@@ -376,14 +374,14 @@ func TestLookupVR(t *testing.T) {
 
 func TestRepeaterTag(t *testing.T) {
 	// (60xx,3000) is a repeater tag
-	tag := Tag(0x60103000)
+	tag := MustTag(0x60103000)
 	if !IsRepeaterTag(tag) {
 		t.Error("should be a repeater tag")
 	}
 }
 
 func TestPrivateDictionary(t *testing.T) {
-	vr, err := PrivateDictionaryVR(Tag(0x00090000), "ACUSON")
+	vr, err := PrivateDictionaryVR(MustTag(0x00090000), "ACUSON")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -391,7 +389,7 @@ func TestPrivateDictionary(t *testing.T) {
 		t.Fatalf("VR = %s, want IS", vr)
 	}
 
-	vm, err := PrivateDictionaryVM(Tag(0x00090000), "ACUSON")
+	vm, err := PrivateDictionaryVM(MustTag(0x00090000), "ACUSON")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -399,7 +397,7 @@ func TestPrivateDictionary(t *testing.T) {
 		t.Fatalf("VM = %q, want 1", vm)
 	}
 
-	name, err := PrivateDictionaryDescription(Tag(0x00090000), "ACUSON")
+	name, err := PrivateDictionaryDescription(MustTag(0x00090000), "ACUSON")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -411,7 +409,7 @@ func TestPrivateDictionary(t *testing.T) {
 func TestAddPrivateDictEntry(t *testing.T) {
 	t.Cleanup(ResetExtraPrivateDictionaries)
 
-	tag := NewTag(0x0041, 0x0001)
+	tag := MustTag(0x0041, 0x0001)
 	if err := AddPrivateDictEntry("ACME 3.2", tag, VRUS, "Some Number"); err != nil {
 		t.Fatal(err)
 	}
@@ -424,14 +422,14 @@ func TestAddPrivateDictEntry(t *testing.T) {
 		t.Fatalf("VR = %s, want US", vr)
 	}
 
-	if err := AddPrivateDictEntry("ACME 3.2", NewTag(0x0010, 0x0010), VRDS, "Patient"); err == nil {
+	if err := AddPrivateDictEntry("ACME 3.2", MustTag(0x0010, 0x0010), VRDS, "Patient"); err == nil {
 		t.Fatal("expected error for non-private tag")
 	}
 }
 
 func TestPrivateDictLookupElementName(t *testing.T) {
 	elem := &Element{
-		Tag:            Tag(0x00090000),
+		Tag:            MustTag(0x00090000),
 		PrivateCreator: "ACUSON",
 	}
 	if got := elem.Name(); got != "[Unknown]" {

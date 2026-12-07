@@ -147,16 +147,16 @@ func TestWriteFileMetaInfoMissingElementsNoError(t *testing.T) {
 	steps := []func(*FileMetaDataset){
 		func(m *FileMetaDataset) {},
 		func(m *FileMetaDataset) {
-			m.Set(NewElement(MustTag("MediaStorageSOPClassUID"), VRUI, "1.1"))
+			m.Set(NewDataElement(MustTag("MediaStorageSOPClassUID"), VRUI, "1.1"))
 		},
 		func(m *FileMetaDataset) {
-			m.Set(NewElement(MustTag("MediaStorageSOPInstanceUID"), VRUI, "1.2"))
+			m.Set(NewDataElement(MustTag("MediaStorageSOPInstanceUID"), VRUI, "1.2"))
 		},
 		func(m *FileMetaDataset) {
-			m.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, "1.3"))
+			m.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, "1.3"))
 		},
 		func(m *FileMetaDataset) {
-			m.Set(NewElement(MustTag("ImplementationClassUID"), VRUI, "1.4"))
+			m.Set(NewDataElement(MustTag("ImplementationClassUID"), VRUI, "1.4"))
 		},
 	}
 
@@ -227,6 +227,6 @@ type datasetDiffError struct {
 
 func (e datasetDiffError) Error() string { return e.msg }
 
-func errDatasetDiff(msg string, a, b any) error {
+func errDatasetDiff(msg string, a, b interface{}) error {
 	return datasetDiffError{msg: msg}
 }

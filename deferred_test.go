@@ -113,7 +113,7 @@ func TestDeferredReadValuesIdentical(t *testing.T) {
 
 	elem, ok := deferred.Get(MustTag("PixelData"))
 	if ok && elem.Deferred {
-		t.Fatal("PixelData should be loaded after Bytes")
+		t.Fatal("PixelData should be loaded after GetBytes")
 	}
 }
 

@@ -403,10 +403,10 @@ func newDirectoryRecord(recordType string, ds *Dataset) (*Dataset, error) {
 		return nil, fmt.Errorf("godicom: unable to use the default %q record creator: %w. See DICOM PS3.3 Section F.5 and either update the instance or file it with a record of your own", recordType, err)
 	}
 
-	record.Set(NewElement(tag.OffsetOfTheNextDirectoryRecord, VRUL, uint32(0)))
-	record.Set(NewElement(tag.RecordInUseFlag, VRUL, uint32(0xFFFF)))
-	record.Set(NewElement(tag.OffsetOfReferencedLowerLevelDirectoryEntity, VRUL, uint32(0)))
-	record.Set(NewElement(tag.DirectoryRecordType, VRCS, recordType))
+	record.Set(NewDataElement(tag.OffsetOfTheNextDirectoryRecord, VRUL, uint32(0)))
+	record.Set(NewDataElement(tag.RecordInUseFlag, VRUL, uint32(0xFFFF)))
+	record.Set(NewDataElement(tag.OffsetOfReferencedLowerLevelDirectoryEntity, VRUL, uint32(0)))
+	record.Set(NewDataElement(tag.DirectoryRecordType, VRCS, recordType))
 
 	return record, nil
 }
@@ -414,16 +414,16 @@ func newDirectoryRecord(recordType string, ds *Dataset) (*Dataset, error) {
 // setReferencedInstance adds the elements that name the instance the record
 // points at, and an empty Referenced File ID for the writer to fill in.
 func setReferencedInstance(record *Dataset, ds *FileDataset) {
-	record.Set(NewElement(tag.ReferencedFileID, VRCS, nil))
+	record.Set(NewDataElement(tag.ReferencedFileID, VRCS, nil))
 	if sopClass, ok := ds.GetString(tag.SOPClassUID); ok {
-		record.Set(NewElement(tag.ReferencedSOPClassUIDInFile, VRUI, sopClass))
+		record.Set(NewDataElement(tag.ReferencedSOPClassUIDInFile, VRUI, sopClass))
 	}
 	if sopInstance, ok := ds.GetString(tag.SOPInstanceUID); ok {
-		record.Set(NewElement(tag.ReferencedSOPInstanceUIDInFile, VRUI, sopInstance))
+		record.Set(NewDataElement(tag.ReferencedSOPInstanceUIDInFile, VRUI, sopInstance))
 	}
 	if ds.FileMeta != nil {
 		if syntax, ok := ds.FileMeta.GetString(tag.TransferSyntaxUID); ok {
-			record.Set(NewElement(tag.ReferencedTransferSyntaxUIDInFile, VRUI, syntax))
+			record.Set(NewDataElement(tag.ReferencedTransferSyntaxUIDInFile, VRUI, syntax))
 		}
 	}
 }
@@ -450,7 +450,7 @@ func checkRecordDataset(ds *Dataset, keywords ...string) error {
 
 // copyElement returns a new element holding the same value as elem.
 func copyElement(tg Tag, elem *Element) *Element {
-	return NewElement(tg, elem.VR, elem.Value)
+	return NewDataElement(tg, elem.VR, elem.Value)
 }
 
 // copyRequired copies each keyword's element from the instance onto the record.
@@ -495,7 +495,7 @@ func copyOptional(record, ds *Dataset, keywords ...string) error {
 		if err != nil {
 			return fmt.Errorf("godicom: no VR for %s: %w", tg, err)
 		}
-		record.Set(NewElement(tg, vr, nil))
+		record.Set(NewDataElement(tg, vr, nil))
 	}
 	return nil
 }
@@ -548,7 +548,7 @@ func copySequenceOrEmpty(record, ds *Dataset, keyword string) error {
 		record.Set(copyElement(tg, elem))
 		return nil
 	}
-	record.Set(NewElement(tg, VRSQ, NewSequence(nil)))
+	record.Set(NewDataElement(tg, VRSQ, NewSequence(nil)))
 	return nil
 }
 

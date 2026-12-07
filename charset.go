@@ -210,7 +210,7 @@ func DecodeBytes(b []byte, encodings []string) string {
 // names. Values godicom cannot resolve keep their historical ISO_IR 6 fallback;
 // the reader reports them through OnDiagnostic (see reportUnknownCharacterSets),
 // so this exported helper stays backwards compatible for existing callers.
-func ParseCharacterSets(value any) []string {
+func ParseCharacterSets(value interface{}) []string {
 	sets, _ := parseCharacterSetsChecked(value)
 	return sets
 }
@@ -245,13 +245,13 @@ func (e *unknownCharacterSetsError) Error() string {
 // unknown rather than being mapped onto a likely-looking national encoding.
 // A missing element, an empty value and trailing CS padding are all legal per
 // PS3.5 and are not reported.
-func parseCharacterSetsChecked(value any) ([]string, *unknownCharacterSetsError) {
+func parseCharacterSetsChecked(value interface{}) ([]string, *unknownCharacterSetsError) {
 	var raw []string
 	switch v := value.(type) {
 	case nil:
 		return []string{DefaultCharacterSet}, nil
 	case string:
-		raw = splitCharacterSetText(v)
+		raw = splitCharacterSetString(v)
 	case *MultiValue[string]:
 		raw = trimCharacterSetValues(v.Slice())
 	default:
@@ -279,7 +279,7 @@ func parseCharacterSetsChecked(value any) ([]string, *unknownCharacterSetsError)
 	return normalized, &unknownCharacterSetsError{Values: unknown}
 }
 
-func splitCharacterSetText(s string) []string {
+func splitCharacterSetString(s string) []string {
 	if s == "" {
 		return []string{""}
 	}

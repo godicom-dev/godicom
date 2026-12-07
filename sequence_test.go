@@ -17,7 +17,7 @@ func TestSequenceEmpty(t *testing.T) {
 func TestSequenceAppend(t *testing.T) {
 	s := NewSequence(nil)
 	ds := NewDataset()
-	ds.Set(NewElement(Tag(0x00100010), VRPN, "Test"))
+	ds.Set(NewDataElement(MustTag(0x00100010), VRPN, "Test"))
 	s.Append(ds)
 	if s.Len() != 1 {
 		t.Errorf("Len = %d", s.Len())
@@ -26,7 +26,7 @@ func TestSequenceAppend(t *testing.T) {
 	if got == nil {
 		t.Fatal("Get returned nil")
 	}
-	v, ok := got.GetString(Tag(0x00100010))
+	v, ok := got.GetString(MustTag(0x00100010))
 	if !ok || v != "Test" {
 		t.Errorf("value = %q", v)
 	}
@@ -34,9 +34,9 @@ func TestSequenceAppend(t *testing.T) {
 
 func TestSequenceMultiple(t *testing.T) {
 	ds1 := NewDataset()
-	ds1.Set(NewElement(Tag(0x00100010), VRPN, "Patient1"))
+	ds1.Set(NewDataElement(MustTag(0x00100010), VRPN, "Patient1"))
 	ds2 := NewDataset()
-	ds2.Set(NewElement(Tag(0x00100010), VRPN, "Patient2"))
+	ds2.Set(NewDataElement(MustTag(0x00100010), VRPN, "Patient2"))
 
 	s := NewSequence([]*Dataset{ds1, ds2})
 	if s.Len() != 2 {

@@ -19,10 +19,10 @@ func parseUnknownInlineBinary(tag godicom.Tag, value []byte) (*godicom.Element, 
 	if err != nil {
 		return nil, false, err
 	}
-	return godicom.NewElement(tag, vr, parsed), true, nil
+	return godicom.NewDataElement(tag, vr, parsed), true, nil
 }
 
-func parseKnownVRValue(tag godicom.Tag, vr godicom.VR, value []byte) (any, error) {
+func parseKnownVRValue(tag godicom.Tag, vr godicom.VR, value []byte) (interface{}, error) {
 	if vr == godicom.VRSQ {
 		seq, _, err := parseImplicitLittleEndianSequence(value)
 		if err != nil {
@@ -143,7 +143,7 @@ func parseImplicitLittleEndianDataset(data []byte) (*godicom.Dataset, int, error
 			if err != nil {
 				return nil, 0, err
 			}
-			ds.Set(godicom.NewElement(tag, vr, seq))
+			ds.Set(godicom.NewDataElement(tag, vr, seq))
 			pos = newPos
 			continue
 		}
@@ -155,7 +155,7 @@ func parseImplicitLittleEndianDataset(data []byte) (*godicom.Dataset, int, error
 		if err != nil {
 			return nil, 0, err
 		}
-		ds.Set(godicom.NewElement(tag, vr, value))
+		ds.Set(godicom.NewDataElement(tag, vr, value))
 		pos = end
 	}
 	return ds, pos, nil
@@ -175,7 +175,7 @@ func parseUndefinedLengthSequence(data []byte, pos int) (*godicom.Sequence, int,
 	return seq, delim + 8, nil
 }
 
-func parseBinaryInts(value []byte, vr godicom.VR) (any, error) {
+func parseBinaryInts(value []byte, vr godicom.VR) (interface{}, error) {
 	size := 2
 	if vr == godicom.VRUL || vr == godicom.VRSL {
 		size = 4
@@ -184,7 +184,7 @@ func parseBinaryInts(value []byte, vr godicom.VR) (any, error) {
 		return nil, fmt.Errorf("dicomjson: invalid integer value length %d for VR %s", len(value), vr)
 	}
 	count := len(value) / size
-	items := make([]any, 0, count)
+	items := make([]interface{}, 0, count)
 	for i := 0; i < count; i++ {
 		chunk := value[i*size:]
 		switch vr {
@@ -206,7 +206,7 @@ func parseBinaryInts(value []byte, vr godicom.VR) (any, error) {
 	return godicom.NewMultiValue(items), nil
 }
 
-func parseBinaryFloats(value []byte, vr godicom.VR) (any, error) {
+func parseBinaryFloats(value []byte, vr godicom.VR) (interface{}, error) {
 	size := 4
 	if vr == godicom.VRFD {
 		size = 8
@@ -215,7 +215,7 @@ func parseBinaryFloats(value []byte, vr godicom.VR) (any, error) {
 		return nil, fmt.Errorf("dicomjson: invalid float value length %d for VR %s", len(value), vr)
 	}
 	count := len(value) / size
-	items := make([]any, 0, count)
+	items := make([]interface{}, 0, count)
 	for i := 0; i < count; i++ {
 		chunk := value[i*size:]
 		switch vr {

@@ -8,7 +8,6 @@ import (
 	"os"
 
 	"github.com/godicom-dev/godicom"
-	"github.com/godicom-dev/godicom/tag"
 )
 
 type showOptions struct {
@@ -77,11 +76,11 @@ func parseShowTags(keywords []string) (map[godicom.Tag]struct{}, error) {
 	}
 	tags := make(map[godicom.Tag]struct{}, len(keywords))
 	for _, keyword := range keywords {
-		tg, err := tag.Parse(keyword)
+		tag, err := godicom.ParseTag(keyword)
 		if err != nil {
 			return nil, err
 		}
-		tags[tg] = struct{}{}
+		tags[tag] = struct{}{}
 	}
 	return tags, nil
 }

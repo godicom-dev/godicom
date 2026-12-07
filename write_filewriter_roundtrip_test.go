@@ -27,16 +27,16 @@ func TestWriteFileBytesIdenticalExtended(t *testing.T) {
 // pydicom.tests.test_filewriter.TestWriteFile.test_None_parent — nested undefined-length SQ.
 func TestWriteUndefinedLengthSequenceRoundtrip(t *testing.T) {
 	inner := NewDataset()
-	inner.Set(NewElement(Tag(0x00409211), VRUS, 0x21FB))
+	inner.Set(NewDataElement(MustTag(0x00409211), VRUS, 0x21FB))
 	inner.IsUndefinedLengthSequenceItem = true
 
 	seq := NewSequence([]*Dataset{inner})
 	seq.IsUndefinedLength = true
 
 	ds := NewDataset()
-	ds.Set(NewElement(Tag(0x00409096), VRSQ, seq))
-	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.30")))
+	ds.Set(NewDataElement(MustTag(0x00409096), VRSQ, seq))
+	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.30")))
 
 	outPath := filepath.Join(t.TempDir(), "undef_sq.dcm")
 	if err := ds.SaveAs(outPath, &WriteOptions{EnforceFileFormat: true}); err != nil {
@@ -47,7 +47,7 @@ func TestWriteUndefinedLengthSequenceRoundtrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rseq, ok := reread.GetSequence(Tag(0x00409096))
+	rseq, ok := reread.GetSequence(MustTag(0x00409096))
 	if !ok || !rseq.IsUndefinedLength || rseq.Len() != 1 {
 		t.Fatalf("sequence = %#v, ok=%t", rseq, ok)
 	}
@@ -55,7 +55,7 @@ func TestWriteUndefinedLengthSequenceRoundtrip(t *testing.T) {
 	if !item.IsUndefinedLengthSequenceItem {
 		t.Fatal("expected undefined-length sequence item")
 	}
-	v, ok := item.GetInt(Tag(0x00409211))
+	v, ok := item.GetInt(MustTag(0x00409211))
 	if !ok || v != 0x21FB {
 		t.Fatalf("RealWorldValueLastValueMapped = %d, want %x", v, 0x21FB)
 	}
@@ -67,23 +67,23 @@ func TestReadNestedPrivateSQ(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !ds.Has(Tag(0x7FE00010)) {
+	if !ds.Has(MustTag(0x7FE00010)) {
 		t.Fatal("PixelData missing; dataset not fully read")
 	}
 
-	seq0, ok := ds.GetSequence(Tag(0x00010001))
+	seq0, ok := ds.GetSequence(MustTag(0x00010001))
 	if !ok || seq0.Len() == 0 {
 		t.Fatal("private (0001,0001) sequence missing")
 	}
-	seq1, ok := seq0.Get(0).GetSequence(Tag(0x00010001))
+	seq1, ok := seq0.Get(0).GetSequence(MustTag(0x00010001))
 	if !ok || seq1.Len() == 0 {
 		t.Fatal("nested private sequence missing")
 	}
-	val, ok := seq1.Get(0).GetBytes(Tag(0x00010001))
+	val, ok := seq1.Get(0).GetBytes(MustTag(0x00010001))
 	if !ok || string(val) != "Double Nested SQ" {
 		t.Fatalf("(0001,0001) in nested item = %q, want %q", val, "Double Nested SQ")
 	}
-	nested, ok := seq0.Get(0).GetBytes(Tag(0x00010002))
+	nested, ok := seq0.Get(0).GetBytes(MustTag(0x00010002))
 	if !ok || string(nested) != "Nested SQ" {
 		t.Fatalf("(0001,0002) = %q, want %q", nested, "Nested SQ")
 	}

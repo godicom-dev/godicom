@@ -10,52 +10,52 @@ import (
 
 func buildPydicomRoundtripDataset() *godicom.Dataset {
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0008, 0x0005), godicom.VRCS, "ISO_IR 100"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x0010), godicom.VRLO, "Creator 1.0"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1001), godicom.VRSH, "Version1"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1002), godicom.VROB, []byte("BinaryContent")))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1003), godicom.VROW, []byte{0x01, 0x02, 0x30, 0x40, 0x50, 0x60}))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1004), godicom.VROF, []byte{0, 1, 2, 3, 4, 5, 6, 7}))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1005), godicom.VROD, []byte{
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0008, 0x0005), godicom.VRCS, "ISO_IR 100"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x0010), godicom.VRLO, "Creator 1.0"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1001), godicom.VRSH, "Version1"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1002), godicom.VROB, []byte("BinaryContent")))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1003), godicom.VROW, []byte{0x01, 0x02, 0x30, 0x40, 0x50, 0x60}))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1004), godicom.VROF, []byte{0, 1, 2, 3, 4, 5, 6, 7}))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1005), godicom.VROD, []byte{
 		0, 1, 2, 3, 4, 5, 6, 7, 1, 1, 2, 3, 4, 5, 6, 7,
 	}))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1006), godicom.VROL, []byte{
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1006), godicom.VROL, []byte{
 		0, 1, 2, 3, 4, 5, 6, 7, 1, 1, 2, 3,
 	}))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1007), godicom.VRUI, "1.2.3.4.5.6"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1008), godicom.VRDA, "20200101"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1009), godicom.VRTM, "115500"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x100A), godicom.VRDT, "20200101115500.000000"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x100B), godicom.VRUL, uint32(3000000000)))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x100C), godicom.VRSL, int32(-2000000000)))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x100D), godicom.VRUS, uint16(40000)))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x100E), godicom.VRSS, int16(-22222)))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x100F), godicom.VRFL, float32(3.14)))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1010), godicom.VRFD, 3.14159265))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1011), godicom.VRCS, "TEST MODE"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1012), godicom.VRPN, godicom.ParsePersonName("CITIZEN^1")))
-	ds.Set(godicom.NewElement(
-		godicom.NewTag(0x0009, 0x1013),
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1007), godicom.VRUI, "1.2.3.4.5.6"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1008), godicom.VRDA, "20200101"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1009), godicom.VRTM, "115500"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x100A), godicom.VRDT, "20200101115500.000000"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x100B), godicom.VRUL, uint32(3000000000)))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x100C), godicom.VRSL, int32(-2000000000)))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x100D), godicom.VRUS, uint16(40000)))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x100E), godicom.VRSS, int16(-22222)))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x100F), godicom.VRFL, float32(3.14)))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1010), godicom.VRFD, 3.14159265))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1011), godicom.VRCS, "TEST MODE"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1012), godicom.VRPN, godicom.ParsePersonName("CITIZEN^1")))
+	ds.Set(godicom.NewDataElement(
+		godicom.MustTag(0x0009, 0x1013),
 		godicom.VRPN,
 		godicom.ParsePersonName("Yamada^Tarou=山田^太郎=やまだ^たろう"),
 	))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1014), godicom.VRIS, "42"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1015), godicom.VRDS, "3.14159265"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1016), godicom.VRAE, []byte("CONQUESTSRV1")))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1017), godicom.VRAS, "055Y"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1018), godicom.VRLT, strings.Repeat("Калинка,", 50)))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1019), godicom.VRUC, "LONG CODE VALUE"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x101A), godicom.VRUN, []byte{0x01, 0x02, 0x30, 0x40, 0x50, 0x60}))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x101B), godicom.VRUR, "https://example.com"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x101C), godicom.VRAT, godicom.NewMultiValue([]godicom.Tag{
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1014), godicom.VRIS, "42"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1015), godicom.VRDS, "3.14159265"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1016), godicom.VRAE, []byte("CONQUESTSRV1")))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1017), godicom.VRAS, "055Y"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1018), godicom.VRLT, strings.Repeat("Калинка,", 50)))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1019), godicom.VRUC, "LONG CODE VALUE"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x101A), godicom.VRUN, []byte{0x01, 0x02, 0x30, 0x40, 0x50, 0x60}))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x101B), godicom.VRUR, "https://example.com"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x101C), godicom.VRAT, godicom.NewMultiValue([]godicom.Tag{
 		godicom.MustTag("PatientName"),
 		godicom.MustTag("PatientID"),
 	})))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x101D), godicom.VRST, strings.Repeat("علي بابا", 100)))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x101E), godicom.VRSH, "Διονυσιος"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x0011), godicom.VRLO, "Creator 2.0"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1101), godicom.VRSH, "Version2"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1102), godicom.VRUS, uint16(2)))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x101D), godicom.VRST, strings.Repeat("علي بابا", 100)))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x101E), godicom.VRSH, "Διονυσιος"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x0011), godicom.VRLO, "Creator 2.0"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1101), godicom.VRSH, "Version2"))
+	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1102), godicom.VRUS, uint16(2)))
 	return ds
 }
 
@@ -67,15 +67,15 @@ func TestPydicomRoundtripDataset(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assertJSONValue(t, model, "00080005", []any{"ISO_IR 100"})
-	assertJSONValue(t, model, "00091007", []any{"1.2.3.4.5.6"})
-	assertJSONValue(t, model, "0009100A", []any{"20200101115500.000000"})
-	assertJSONValue(t, model, "0009100B", []any{float64(3000000000)})
-	assertJSONValue(t, model, "0009100C", []any{float64(-2000000000)})
-	assertJSONValue(t, model, "0009100D", []any{float64(40000)})
-	assertJSONValue(t, model, "0009100F", []any{3.14})
-	assertJSONValue(t, model, "00091010", []any{3.14159265})
-	assertJSONValue(t, model, "00091018", []any{strings.Repeat("Калинка,", 50)})
+	assertJSONValue(t, model, "00080005", []interface{}{"ISO_IR 100"})
+	assertJSONValue(t, model, "00091007", []interface{}{"1.2.3.4.5.6"})
+	assertJSONValue(t, model, "0009100A", []interface{}{"20200101115500.000000"})
+	assertJSONValue(t, model, "0009100B", []interface{}{float64(3000000000)})
+	assertJSONValue(t, model, "0009100C", []interface{}{float64(-2000000000)})
+	assertJSONValue(t, model, "0009100D", []interface{}{float64(40000)})
+	assertJSONValue(t, model, "0009100F", []interface{}{3.14})
+	assertJSONValue(t, model, "00091010", []interface{}{3.14159265})
+	assertJSONValue(t, model, "00091018", []interface{}{strings.Repeat("Калинка,", 50)})
 
 	data, err := MarshalDataset(original)
 	if err != nil {
@@ -120,13 +120,13 @@ func TestCTSmallJSONFullRoundtrip(t *testing.T) {
 	}
 }
 
-func assertJSONValue(t *testing.T, model map[string]Element, key string, want []any) {
+func assertJSONValue(t *testing.T, model map[string]Element, key string, want []interface{}) {
 	t.Helper()
 	elem, ok := model[key]
 	if !ok {
 		t.Fatalf("missing key %s", key)
 	}
-	var got []any
+	var got []interface{}
 	if err := json.Unmarshal(wrapArray(elem.Value), &got); err != nil {
 		t.Fatalf("key %s: %v", key, err)
 	}
@@ -140,7 +140,7 @@ func assertJSONValue(t *testing.T, model map[string]Element, key string, want []
 	}
 }
 
-func jsonValuesEqual(a, b any) bool {
+func jsonValuesEqual(a, b interface{}) bool {
 	af, aok := a.(float64)
 	bf, bok := b.(float64)
 	if aok && bok {
@@ -218,7 +218,7 @@ func elementsJSONEqual(a, b *godicom.Element) bool {
 	return valuesJSONEqual(a.VR, a.Value, b.Value)
 }
 
-func valuesJSONEqual(vr godicom.VR, a, b any) bool {
+func valuesJSONEqual(vr godicom.VR, a, b interface{}) bool {
 	if vr == godicom.VRSQ {
 		sa, oka := a.(*godicom.Sequence)
 		sb, okb := b.(*godicom.Sequence)
@@ -257,7 +257,7 @@ func assertDatasetsEqualSilent(want, got *godicom.Dataset) error {
 	return nil
 }
 
-func normalizeJSONValue(vr godicom.VR, value any) any {
+func normalizeJSONValue(vr godicom.VR, value interface{}) interface{} {
 	if value == nil {
 		return nil
 	}
@@ -297,7 +297,7 @@ func normalizeJSONValue(vr godicom.VR, value any) any {
 	return value
 }
 
-func tagsToStrings(value any) []string {
+func tagsToStrings(value interface{}) []string {
 	switch v := value.(type) {
 	case godicom.Tag:
 		return []string{v.JSONKey()}
@@ -307,7 +307,7 @@ func tagsToStrings(value any) []string {
 			out = append(out, tag.JSONKey())
 		}
 		return out
-	case *godicom.MultiValue[any]:
+	case *godicom.MultiValue[interface{}]:
 		out := make([]string, 0, v.Len())
 		for _, item := range v.Slice() {
 			if tag, ok := item.(godicom.Tag); ok {
@@ -319,7 +319,7 @@ func tagsToStrings(value any) []string {
 	return nil
 }
 
-func toFloat64(value any) (float64, bool) {
+func toFloat64(value interface{}) (float64, bool) {
 	switch v := value.(type) {
 	case int:
 		return float64(v), true
@@ -348,7 +348,7 @@ func toFloat64(value any) (float64, bool) {
 	}
 }
 
-func jsonValueDeepEqual(a, b any) bool {
+func jsonValueDeepEqual(a, b interface{}) bool {
 	af, aok := toFloat64(a)
 	bf, bok := toFloat64(b)
 	if aok && bok {

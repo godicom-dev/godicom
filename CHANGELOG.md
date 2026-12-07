@@ -42,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   into the element, so two goroutines reading one tag race. It also states the
   ownership contract: `Set` keeps the pointer, `Get` returns the dataset's own
   element, and `Clone` / `SetCopy` are the isolation calls
+
+### Changed
 - `Dataset.GetString` no longer formats a value it does not understand with
   `%v`. It renders a single number or boolean in its DICOM spelling (`Rows` US
   512 is `"512"`) and reports `false` for a multi-valued element, raw bytes, a
@@ -68,27 +70,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   integers of either sign, floats (`DS` among them) and tags are compared as
   themselves, matching pydicom's `__eq__`
 
-- `Dataset.Top` is `Summary`. It formatted the top-level elements, while
-  pydicom's `.top` returns the parent dataset of a sequence item, so the name
-  promised something the method never did. `FormattedLines` is `Lines`,
-  `IterAll` is `AllElements` (it flattens sequences, which `All` did not say),
-  `GroupDataset` is `GroupElements` (`Group` alone reads as "the group of this
-  dataset"), `ElementByKeyword` is `ByKeyword`, and `Element.ReprValue` is
-  `DisplayValue` -- it is the form the dump prints, not the value to read
-- `Element.DisplayValue` prints a multi-valued element as its values --
-  `[256, 0, 16]` -- instead of Go's pointer form, `&{[256 0 16]}`. Only the
-  untyped container was answered explicitly, so a `MultiValue[T]`, which is what
-  the decoder produces, fell through to `fmt` and every dump showed the
-  address-and-braces spelling of a Go struct instead of the DICOM values
-- `any` replaces `interface{}` throughout (176 sites): one spelling for the
-  same type
-
 ### Removed
 - `DataElement`: use `Element`. A second name for one type only invited callers
-  to wonder which one the library meant
-- `NewDataElement`: it was `NewElement` under pydicom's name for the same
-  constructor, so one of the two had to go. The alias it used to return is gone
-  too
+  to wonder which one the library meant. `NewDataElement` still exists and
+  returns `*Element`; it is the same constructor as `NewElement` under the name
+  pydicom uses, and the two collapse when the pydicom-derived names are retired
 - `Dataset.Elements`: use `Iter` for the elements in tag order, or `Len` for a
   count. It returned a copy of the map, which `Iter` and `Len` already provide
   without the copy
@@ -107,19 +93,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one entry, or `Slice` / `ItemsCopy` for a copy. `NewMultiValue` and
   `NewSequence` still take ownership of the slice they are given rather than
   copying it, which the documentation now says
-- `Dataset.StringValue`, `IntValue`, `FloatValue`, `BytesValue`,
-  `SequenceValue` and `GetDataElement`: forwarders. The getters they wrapped
-  lost their prefix, and `Get` already returns the element and a bool
-- `ParseTag` and `toInt`. `ParseTag` took `any` plus an optional second
-  argument, dispatched on the dynamic type, and mapped a type it did not
-  recognise to group 0 with no error -- `ParseTag("PatientName", 0x10)`
-  returned `(0000,0010)` and a nil error. Strings go through `tag.Parse`;
-  numeric tags are `Tag(0x00280103)` and `NewTag(0x0010, 0x0010)`, which are
-  compile-time constants that cannot fail at run time. `MustTag` keeps the
-  string form only, and stays in this package because `tag` is the name every
-  accessor here gives its parameter, so `tag.MustParse` is unavailable exactly
-  where literals are written most often. `tag_parse_test.go`, which pinned the
-  dynamic forms and the silent group 0, is gone with the API
+
 ## [0.40.0] - 2026-11-13
 
 The last of pydicom's config surface that godicom lacked: hooks and the

@@ -90,7 +90,7 @@ func parseElement(key string, raw rawElement, opts options) (*godicom.Element, e
 		return nil, err
 	}
 	if valueKey == "" {
-		return godicom.NewElement(tag, vr, emptyJSONValue(vr)), nil
+		return godicom.NewDataElement(tag, vr, emptyJSONValue(vr)), nil
 	}
 
 	switch valueKey {
@@ -136,7 +136,7 @@ func parseRegularElement(
 		return nil, fmt.Errorf("dicomjson: Value of data element %s must be a list: %w", tag, err)
 	}
 	if len(values) == 0 {
-		return godicom.NewElement(tag, vr, emptyJSONValue(vr)), nil
+		return godicom.NewDataElement(tag, vr, emptyJSONValue(vr)), nil
 	}
 
 	if vr == godicom.VRSQ {
@@ -156,10 +156,10 @@ func parseRegularElement(
 			}
 			items = append(items, ds)
 		}
-		return godicom.NewElement(tag, vr, godicom.NewSequence(items)), nil
+		return godicom.NewDataElement(tag, vr, godicom.NewSequence(items)), nil
 	}
 
-	parsed := make([]any, 0, len(values))
+	parsed := make([]interface{}, 0, len(values))
 	for _, item := range values {
 		value, err := parseValue(tag, vr, item)
 		if err != nil {
@@ -173,12 +173,12 @@ func parseRegularElement(
 	}
 
 	if len(parsed) == 1 {
-		return godicom.NewElement(tag, vr, parsed[0]), nil
+		return godicom.NewDataElement(tag, vr, parsed[0]), nil
 	}
-	return godicom.NewElement(tag, vr, godicom.NewMultiValue(parsed)), nil
+	return godicom.NewDataElement(tag, vr, godicom.NewMultiValue(parsed)), nil
 }
 
-func parseValue(tag godicom.Tag, vr godicom.VR, data json.RawMessage) (any, error) {
+func parseValue(tag godicom.Tag, vr godicom.VR, data json.RawMessage) (interface{}, error) {
 	if string(data) == "null" {
 		return emptyJSONValue(vr), nil
 	}
@@ -232,7 +232,7 @@ func parseValue(tag godicom.Tag, vr godicom.VR, data json.RawMessage) (any, erro
 		return coerceParsedValue(vr, s)
 	}
 
-	var raw any
+	var raw interface{}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return nil, err
 	}
@@ -253,7 +253,7 @@ func parseInlineBinaryElement(tag godicom.Tag, vr godicom.VR, data json.RawMessa
 			return elem, err
 		}
 	}
-	return godicom.NewElement(tag, vr, value), nil
+	return godicom.NewDataElement(tag, vr, value), nil
 }
 
 func parseBulkDataURIElement(
@@ -267,13 +267,13 @@ func parseBulkDataURIElement(
 		return nil, err
 	}
 	if opts.bulkDataURIReader == nil {
-		return godicom.NewElement(tag, vr, emptyJSONValue(vr)), nil
+		return godicom.NewDataElement(tag, vr, emptyJSONValue(vr)), nil
 	}
 	value, err := opts.bulkDataURIReader(tag, vr, uri)
 	if err != nil {
 		return nil, err
 	}
-	return godicom.NewElement(tag, vr, value), nil
+	return godicom.NewDataElement(tag, vr, value), nil
 }
 
 func stringOrFirstString(data json.RawMessage, key string, tag godicom.Tag) (string, error) {
@@ -296,7 +296,7 @@ func personNameFromComponents(comps map[string]string) godicom.PersonName {
 	}
 }
 
-func parseJSONInt(data json.RawMessage) (any, error) {
+func parseJSONInt(data json.RawMessage) (interface{}, error) {
 	if string(data) == "\"\"" {
 		return nil, nil
 	}
@@ -314,7 +314,7 @@ func parseJSONInt(data json.RawMessage) (any, error) {
 	return strconv.ParseInt(s, 10, 64)
 }
 
-func parseJSONFloat(data json.RawMessage) (any, error) {
+func parseJSONFloat(data json.RawMessage) (interface{}, error) {
 	if string(data) == "\"\"" {
 		return nil, nil
 	}

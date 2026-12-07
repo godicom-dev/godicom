@@ -93,7 +93,7 @@ func (fs *FileSet) EncodeDICOMDIR(opts *WriteDICOMDIROptions) ([]byte, error) {
 			return nil, fmt.Errorf("godicom: the File-set ID must be at most 16 characters, got %d", len(fs.ID))
 		}
 		if current, ok := ds.GetString(tag.FileSetID); !ok || current != fs.ID {
-			ds.Set(NewElement(tag.FileSetID, VRCS, fs.ID))
+			ds.Set(NewDataElement(tag.FileSetID, VRCS, fs.ID))
 		}
 	}
 	if err := CorrectAmbiguousVR(ds, true, nil); err != nil {
@@ -248,7 +248,7 @@ func (fs *FileSet) EncodeDICOMDIR(opts *WriteDICOMDIROptions) ([]byte, error) {
 	// Leave the in-memory File-set describing the file that was just produced.
 	firstElem.Value = uint32(first)
 	lastElem.Value = uint32(last)
-	ds.Set(NewElement(tag.DirectoryRecordSequence, VRSQ, recordSequence(nodes)))
+	ds.Set(NewDataElement(tag.DirectoryRecordSequence, VRSQ, recordSequence(nodes)))
 
 	return data, nil
 }
@@ -289,12 +289,12 @@ func (fs *FileSet) dicomdirFileMeta(forceImplicit bool) (*FileMetaDataset, error
 	if forceImplicit {
 		ts = uid.ImplicitVRLittleEndian
 	}
-	meta.Set(NewElement(tag.TransferSyntaxUID, VRUI, ts))
-	meta.Set(NewElement(tag.MediaStorageSOPClassUID, VRUI, uid.MediaStorageDirectoryStorage))
+	meta.Set(NewDataElement(tag.TransferSyntaxUID, VRUI, ts))
+	meta.Set(NewDataElement(tag.MediaStorageSOPClassUID, VRUI, uid.MediaStorageDirectoryStorage))
 	if fs.UID == "" {
 		return nil, fmt.Errorf("godicom: unable to write the DICOMDIR as the File-set has no Media Storage SOP Instance UID")
 	}
-	meta.Set(NewElement(tag.MediaStorageSOPInstanceUID, VRUI, string(fs.UID)))
+	meta.Set(NewDataElement(tag.MediaStorageSOPInstanceUID, VRUI, string(fs.UID)))
 	// Adds the File Meta Information Version and the implementation elements
 	// PS3.10 Section 7.1 makes mandatory, which a File-set read from a
 	// conformant DICOMDIR already has and a new one does not.
@@ -310,7 +310,7 @@ func ensureOffsetElement(ds *Dataset, tg Tag) (*Element, error) {
 	if elem, ok := ds.Get(tg); ok && elem != nil {
 		return elem, nil
 	}
-	elem := NewElement(tg, VRUL, uint32(0))
+	elem := NewDataElement(tg, VRUL, uint32(0))
 	ds.Set(elem)
 	return elem, nil
 }
@@ -323,7 +323,7 @@ func encodeDirectoryRecord(rec *Dataset, cc codecContext) ([]byte, int, int, err
 	}
 	for _, tg := range []Tag{tag.OffsetOfTheNextDirectoryRecord, tag.OffsetOfReferencedLowerLevelDirectoryEntity} {
 		if _, ok := rec.Get(tg); !ok {
-			rec.Set(NewElement(tg, VRUL, uint32(0)))
+			rec.Set(NewDataElement(tg, VRUL, uint32(0)))
 		}
 	}
 
@@ -438,7 +438,7 @@ func setOffsetValue(rec *Dataset, tg Tag, offset int64) {
 	if rec == nil {
 		return
 	}
-	rec.Set(NewElement(tg, VRUL, uint32(offset)))
+	rec.Set(NewDataElement(tg, VRUL, uint32(offset)))
 }
 
 // recordSequence returns a sequence holding nodes' records in order.

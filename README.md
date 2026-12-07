@@ -68,7 +68,7 @@ Elements are accessed with typed getters and constants from the
 with the matching setters (`SetString`, `SetInt`, `SetFloats`, `SetSequence`, …),
 which take the VR from the data dictionary and reject values the tag's VR cannot
 hold. For private tags and other tags outside the dictionary, supply the VR
-yourself with `Set(godicom.NewElement(tag, vr, value))`.
+yourself with `Set(godicom.NewDataElement(tag, vr, value))`.
 
 File I/O entry points: `ReadFile` / `Read` / `ReadBytes` / `WriteFile` /
 `FileDataset.SaveAs`. `Read` accepts any `io.Reader`; prefer `*os.File` /
@@ -338,7 +338,7 @@ The dictionary-VR setters reject at the call site whatever they can see on their
 own: `SetFloat(tag.EchoNumbers, 1.5)` fails immediately, because an `IS` holds
 no floating-point values. The hook is for what a setter cannot judge — a value
 in range for its Go type but not for its VR, or an element built directly with
-`Set(NewElement(tag, vr, value))`.
+`Set(NewDataElement(tag, vr, value))`.
 
 **Dataset bytes (no File Meta)**
 
@@ -496,8 +496,8 @@ link them to the file:
 
 ```go
 record := godicom.NewDataset()  // the PATIENT record
-record.Set(godicom.NewElement(tag.DirectoryRecordType, godicom.VRCS, "PATIENT"))
-record.Set(godicom.NewElement(tag.PatientID, godicom.VRLO, "77654033"))
+record.Set(godicom.NewDataElement(tag.DirectoryRecordType, godicom.VRCS, "PATIENT"))
+record.Set(godicom.NewDataElement(tag.PatientID, godicom.VRLO, "77654033"))
 top := &godicom.RecordNode{Record: record}
 // ... the PRIVATE record, hung under top, becomes the leaf ...
 _, err = fs.AddCustom(ds, leaf)

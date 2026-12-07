@@ -34,7 +34,7 @@ func TestDTEqual(t *testing.T) {
 	}
 }
 
-func TestSetDecimalStringSetIntegerStringAndGetters(t *testing.T) {
+func TestSetDSSetISAndGetters(t *testing.T) {
 	ds := NewDataset()
 	if err := ds.SetDS(tag.PatientWeight, DS{Value: 70.5, Original: "70.5"}); err != nil {
 		t.Fatal(err)
@@ -58,35 +58,35 @@ func TestSetDecimalStringSetIntegerStringAndGetters(t *testing.T) {
 	}
 }
 
-func TestFloatsAcrossValueTypes(t *testing.T) {
+func TestGetFloatsAcrossValueTypes(t *testing.T) {
 	ds := NewDataset()
 	// The renderer converts whatever the parser stored; each spelling has to
 	// reach the same float.
-	ds.Set(NewElement(tag.PatientWeight, VRDS, DS{Value: 70.5, Original: "70.5"}))
+	ds.Set(NewDataElement(tag.PatientWeight, VRDS, DS{Value: 70.5, Original: "70.5"}))
 	if v, ok := ds.GetFloat(tag.PatientWeight); !ok || v != 70.5 {
-		t.Fatalf("Float(DS) = %v %v", v, ok)
+		t.Fatalf("GetFloat(DS) = %v %v", v, ok)
 	}
-	ds.Set(NewElement(tag.PatientWeight, VRDS, "70.5"))
+	ds.Set(NewDataElement(tag.PatientWeight, VRDS, "70.5"))
 	if v, ok := ds.GetFloat(tag.PatientWeight); !ok || v != 70.5 {
-		t.Fatalf("Float(string) = %v %v", v, ok)
+		t.Fatalf("GetFloat(string) = %v %v", v, ok)
 	}
-	ds.Set(NewElement(tag.PatientWeight, VRDS, int64(70)))
+	ds.Set(NewDataElement(tag.PatientWeight, VRDS, int64(70)))
 	if _, ok := ds.GetFloat(tag.PatientWeight); ok {
-		t.Fatal("a bare int64 is not a DS spelling Floats converts")
+		t.Fatal("a bare int64 is not a DS spelling GetFloats converts")
 	}
-	ds.Set(NewElement(tag.PatientWeight, VRDS, "not a number"))
+	ds.Set(NewDataElement(tag.PatientWeight, VRDS, "not a number"))
 	if _, ok := ds.GetFloat(tag.PatientWeight); ok {
 		t.Fatal("invalid DS string should not convert")
 	}
 
-	ds.Set(NewElement(tag.WindowCenter, VRDS, NewMultiValue([]any{
+	ds.Set(NewDataElement(tag.WindowCenter, VRDS, NewMultiValue([]interface{}{
 		"1.5", 2, int64(3), DS{Value: 4.5},
 	})))
 	out, ok := ds.GetFloats(tag.WindowCenter)
 	if !ok || len(out) != 4 || out[0] != 1.5 || out[3] != 4.5 {
 		t.Fatalf("GetFloats = %v %v", out, ok)
 	}
-	ds.Set(NewElement(tag.WindowCenter, VRDS, NewMultiValue([]any{"bad"})))
+	ds.Set(NewDataElement(tag.WindowCenter, VRDS, NewMultiValue([]interface{}{"bad"})))
 	if _, ok := ds.GetFloats(tag.WindowCenter); ok {
 		t.Fatal("a bad element in the list should fail the whole conversion")
 	}
@@ -94,10 +94,10 @@ func TestFloatsAcrossValueTypes(t *testing.T) {
 
 func TestFileDatasetEncodeFile(t *testing.T) {
 	fd := &FileDataset{Dataset: NewDataset(), FileMeta: NewFileMetaDataset()}
-	fd.Set(NewElement(tag.PatientName, VRPN, "CITIZEN^Jan"))
-	fd.FileMeta.Set(NewElement(tag.TransferSyntaxUID, VRUI, string(uid.ExplicitVRLittleEndian)))
-	fd.FileMeta.Set(NewElement(tag.MediaStorageSOPClassUID, VRUI, string(uid.CTImageStorage)))
-	fd.FileMeta.Set(NewElement(tag.MediaStorageSOPInstanceUID, VRUI, "1.2.3"))
+	fd.Set(NewDataElement(tag.PatientName, VRPN, "CITIZEN^Jan"))
+	fd.FileMeta.Set(NewDataElement(tag.TransferSyntaxUID, VRUI, string(uid.ExplicitVRLittleEndian)))
+	fd.FileMeta.Set(NewDataElement(tag.MediaStorageSOPClassUID, VRUI, string(uid.CTImageStorage)))
+	fd.FileMeta.Set(NewDataElement(tag.MediaStorageSOPInstanceUID, VRUI, "1.2.3"))
 	b, err := fd.EncodeFile(&WriteOptions{EnforceFileFormat: true})
 	if err != nil {
 		t.Fatal(err)
@@ -120,10 +120,10 @@ func TestFileInstanceFileIDAndLoad(t *testing.T) {
 		t.Fatal(err)
 	}
 	fd := &FileDataset{Dataset: NewDataset(), FileMeta: NewFileMetaDataset()}
-	fd.Set(NewElement(tag.PatientName, VRPN, "CITIZEN^Jan"))
-	fd.FileMeta.Set(NewElement(tag.TransferSyntaxUID, VRUI, string(uid.ExplicitVRLittleEndian)))
-	fd.FileMeta.Set(NewElement(tag.MediaStorageSOPClassUID, VRUI, string(uid.CTImageStorage)))
-	fd.FileMeta.Set(NewElement(tag.MediaStorageSOPInstanceUID, VRUI, "1.2.3"))
+	fd.Set(NewDataElement(tag.PatientName, VRPN, "CITIZEN^Jan"))
+	fd.FileMeta.Set(NewDataElement(tag.TransferSyntaxUID, VRUI, string(uid.ExplicitVRLittleEndian)))
+	fd.FileMeta.Set(NewDataElement(tag.MediaStorageSOPClassUID, VRUI, string(uid.CTImageStorage)))
+	fd.FileMeta.Set(NewDataElement(tag.MediaStorageSOPInstanceUID, VRUI, "1.2.3"))
 	path := filepath.Join(dir, "SUB", "IMG1")
 	if err := fd.SaveAs(path, &WriteOptions{EnforceFileFormat: true}); err != nil {
 		t.Fatal(err)

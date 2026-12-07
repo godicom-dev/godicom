@@ -8,20 +8,20 @@ import (
 
 // newPaletteDataset is a file dataset that can carry a Palette Color Lookup
 // Table module; the descriptor is required for any of the palette paths.
-func newPaletteDataset(descriptor any, nominal int) *FileDataset {
+func newPaletteDataset(descriptor interface{}, nominal int) *FileDataset {
 	fd := newLUTDataset()
-	fd.Set(NewElement(tag.RedPaletteColorLookupTableDescriptor, VRUS, descriptor))
+	fd.Set(NewDataElement(tag.RedPaletteColorLookupTableDescriptor, VRUS, descriptor))
 	return fd
 }
 
 func setPaletteTable(fd *FileDataset, tg Tag, data []byte) {
-	fd.Set(NewElement(tg, VROW, data))
+	fd.Set(NewDataElement(tg, VROW, data))
 }
 
 func TestIntSliceFromValueTypes(t *testing.T) {
 	cases := []struct {
 		name string
-		in   any
+		in   interface{}
 		want []int
 		ok   bool
 	}{
@@ -148,7 +148,7 @@ func TestColorLUTErrors(t *testing.T) {
 	})
 	t.Run("supplemental palette", func(t *testing.T) {
 		fd := withTables()
-		fd.Set(NewElement(tag.PixelPresentation, VRCS, "MIXED"))
+		fd.Set(NewDataElement(tag.PixelPresentation, VRCS, "MIXED"))
 		if _, err := fd.colorLUT(); err == nil {
 			t.Fatal("expected unsupported module error")
 		}
@@ -192,7 +192,7 @@ func TestColorLUTErrors(t *testing.T) {
 		setPaletteTable(fd, tag.SegmentedRedPaletteColorLookupTableData, seg)
 		setPaletteTable(fd, tag.SegmentedGreenPaletteColorLookupTableData, seg)
 		setPaletteTable(fd, tag.SegmentedBluePaletteColorLookupTableData, seg)
-		fd.Set(NewElement(tag.RedPaletteColorLookupTableDescriptor, VRUS, []int{4, 0, 6}))
+		fd.Set(NewDataElement(tag.RedPaletteColorLookupTableDescriptor, VRUS, []int{4, 0, 6}))
 		if _, err := fd.colorLUT(); err == nil {
 			t.Fatal("expected depth error")
 		}
@@ -204,11 +204,11 @@ func TestPaletteBytesRejectsMissingOrEmpty(t *testing.T) {
 	if _, ok := fd.paletteBytes(tag.RedPaletteColorLookupTableData); ok {
 		t.Fatal("absent element should not be found")
 	}
-	fd.Set(NewElement(tag.RedPaletteColorLookupTableData, VROW, []byte{}))
+	fd.Set(NewDataElement(tag.RedPaletteColorLookupTableData, VROW, []byte{}))
 	if _, ok := fd.paletteBytes(tag.RedPaletteColorLookupTableData); ok {
 		t.Fatal("empty value should not be found")
 	}
-	fd.Set(NewElement(tag.RedPaletteColorLookupTableData, VRUS, "not bytes"))
+	fd.Set(NewDataElement(tag.RedPaletteColorLookupTableData, VRUS, "not bytes"))
 	if _, ok := fd.paletteBytes(tag.RedPaletteColorLookupTableData); ok {
 		t.Fatal("non-byte value should not be found")
 	}

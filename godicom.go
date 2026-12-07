@@ -8,7 +8,7 @@
 //	// 带选项：godicom.ReadFile("file.dcm", &godicom.ReadOptions{Force: true})
 //	fmt.Println(ds)
 //
-//	ds.Set(godicom.NewElement(godicom.Tag(0x00100010), godicom.VRPN, "Test^Patient"))
+//	ds.Set(godicom.NewElement(godicom.MustTag(0x00100010), godicom.VRPN, "Test^Patient"))
 //	ds.SaveAs("output.dcm", nil)
 //
 // # Concurrency

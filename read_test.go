@@ -259,14 +259,14 @@ func TestReadFileCTSmall(t *testing.T) {
 		t.Errorf("expected ~258 elements, got %d", ds.Len())
 	}
 	// Check key values
-	pn, ok := ds.GetString(Tag(0x00100010))
+	pn, ok := ds.GetString(MustTag(0x00100010))
 	if !ok {
 		t.Error("PatientName not found")
 	}
 	if pn != "CompressedSamples^CT1" {
 		t.Errorf("PatientName = %q", pn)
 	}
-	id, ok := ds.GetString(Tag(0x00100020))
+	id, ok := ds.GetString(MustTag(0x00100020))
 	if !ok {
 		t.Error("PatientID not found")
 	}
@@ -283,7 +283,7 @@ func TestReadFileMRSmall(t *testing.T) {
 	if ds.Len() != 73 {
 		t.Errorf("expected ~73 elements, got %d", ds.Len())
 	}
-	pn, ok := ds.GetString(Tag(0x00100010))
+	pn, ok := ds.GetString(MustTag(0x00100010))
 	if !ok {
 		t.Error("PatientName not found")
 	}
@@ -300,7 +300,7 @@ func TestReadFileMRImplicit(t *testing.T) {
 	if ds.Len() != 72 {
 		t.Errorf("expected ~72 elements, got %d", ds.Len())
 	}
-	pn, ok := ds.GetString(Tag(0x00100010))
+	pn, ok := ds.GetString(MustTag(0x00100010))
 	if !ok {
 		t.Error("PatientName not found")
 	}
@@ -352,7 +352,7 @@ func TestReadFileAllTestFiles(t *testing.T) {
 func TestReadFileSpecificTags(t *testing.T) {
 	ds, err := ReadFile(testFilePath("CT_small.dcm"), &ReadOptions{
 		SpecificTags: []Tag{
-			Tag(0x00100010),
+			MustTag(0x00100010),
 			MustTag("PatientID"),
 			MustTag("ImageType"),
 			MustTag("ViewName"),
@@ -363,10 +363,10 @@ func TestReadFileSpecificTags(t *testing.T) {
 	}
 
 	expected := []Tag{
-		Tag(0x00080005),
-		Tag(0x00080008),
-		Tag(0x00100010),
-		Tag(0x00100020),
+		MustTag(0x00080005),
+		MustTag(0x00080008),
+		MustTag(0x00100010),
+		MustTag(0x00100020),
 	}
 	got := ds.SortedTags()
 	if len(got) != len(expected) {
@@ -392,9 +392,9 @@ func TestReadFileSpecificTagsWithUnknownLengthElements(t *testing.T) {
 	}
 
 	expected := []Tag{
-		Tag(0x00080005),
-		Tag(0x00100010),
-		Tag(0x00100020),
+		MustTag(0x00080005),
+		MustTag(0x00100010),
+		MustTag(0x00100020),
 	}
 	got := ds.SortedTags()
 	if len(got) != len(expected) {
@@ -416,7 +416,7 @@ func TestReadFileSpecificTagsPixelData(t *testing.T) {
 	}
 
 	got := ds.SortedTags()
-	expected := []Tag{Tag(0x00080005), Tag(0x7FE00010)}
+	expected := []Tag{MustTag(0x00080005), MustTag(0x7FE00010)}
 	if len(got) != len(expected) || got[0] != expected[0] || got[1] != expected[1] {
 		t.Fatalf("tags = %v, want %v", got, expected)
 	}
@@ -431,7 +431,7 @@ func TestReadFileSpecificTagsOnlyCharacterSet(t *testing.T) {
 	}
 
 	got := ds.SortedTags()
-	expected := []Tag{Tag(0x00080005)}
+	expected := []Tag{MustTag(0x00080005)}
 	if len(got) != len(expected) || got[0] != expected[0] {
 		t.Fatalf("tags = %v, want %v", got, expected)
 	}
@@ -466,7 +466,7 @@ func TestReadFileStopBeforePixels(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Should not have pixel data
-	if ds.Has(Tag(0x7FE00010)) {
+	if ds.Has(MustTag(0x7FE00010)) {
 		t.Error("should not have pixel data")
 	}
 }

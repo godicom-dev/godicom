@@ -36,7 +36,7 @@ type PrivateBlock struct {
 }
 
 // privateBlockKey identifies a block for the per-dataset cache. A struct rather
-// than the [2]any it used to be: the same two fields, but comparable
+// than the [2]interface{} it used to be: the same two fields, but comparable
 // without boxing and without a nil-vs-typed-nil hazard in the key.
 type privateBlockKey struct {
 	group   uint16
@@ -140,7 +140,7 @@ func (d *Dataset) NewPrivateBlock(group uint16, creator string) (*PrivateBlock, 
 		if d.Has(tag) {
 			continue
 		}
-		d.Set(NewElement(tag, VRLO, creator))
+		d.Set(NewDataElement(tag, VRLO, creator))
 		return d.cachePrivateBlock(key, uint16(element)), nil
 	}
 	return nil, fmt.Errorf(
@@ -241,7 +241,7 @@ func (pb *PrivateBlock) Get(offset uint8) (*Element, bool) {
 // dictionary can supply one -- see NewPrivateDictionary -- but that resolves
 // elements on the way in, not on the way out.
 func (pb *PrivateBlock) Set(offset uint8, vr VR, value any) {
-	pb.dataset.Set(NewElement(pb.GetTag(offset), vr, value))
+	pb.dataset.Set(NewDataElement(pb.GetTag(offset), vr, value))
 }
 
 // Delete removes the element at offset within the block, and does nothing if it

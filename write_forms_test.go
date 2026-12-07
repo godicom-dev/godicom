@@ -19,7 +19,7 @@ import (
 func TestEncodeMultiValuedPersonNameJoinsWithBackslash(t *testing.T) {
 	tag := MustTag("ReferringPhysicianName")
 	ds := NewDataset()
-	ds.Set(NewElement(tag, VRPN, NewMultiValue([]PersonName{
+	ds.Set(NewDataElement(tag, VRPN, NewMultiValue([]PersonName{
 		ParsePersonName("Doe^John"),
 		ParsePersonName("Roe^Jane"),
 	})))
@@ -39,8 +39,8 @@ func TestEncodeMultiValuedPersonNameUnderGB18030(t *testing.T) {
 	// bytes in a GB18030 dataset, which the round trip below reports as mojibake.
 	tag := MustTag("ReferringPhysicianName")
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("SpecificCharacterSet"), VRCS, "GB18030"))
-	ds.Set(NewElement(tag, VRPN, NewMultiValue([]PersonName{
+	ds.Set(NewDataElement(MustTag("SpecificCharacterSet"), VRCS, "GB18030"))
+	ds.Set(NewDataElement(tag, VRPN, NewMultiValue([]PersonName{
 		ParsePersonName("张^三"),
 		ParsePersonName("李^四"),
 	})))
@@ -62,7 +62,7 @@ func TestEncodeMultiValuedPersonNameUnderGB18030(t *testing.T) {
 func TestEncodeMultiValuedIS(t *testing.T) {
 	tag := MustTag("EchoNumbers")
 	ds := NewDataset()
-	ds.Set(NewElement(tag, VRIS, NewMultiValue([]IS{
+	ds.Set(NewDataElement(tag, VRIS, NewMultiValue([]IS{
 		{Value: 1, Original: "1"},
 		{Value: 2, Original: "2"},
 		{Value: 3, Original: "3"},
@@ -78,13 +78,13 @@ func TestEncodeMultiValuedIS(t *testing.T) {
 }
 
 func TestEncodeUntypedMultiValue(t *testing.T) {
-	// A value that came from a generic source arrives as []any holding
+	// A value that came from a generic source arrives as []interface{} holding
 	// float64. DS has to format each one as a decimal string, not fall back to
 	// fmt's default verb, which would write 1.5e+00 for a value the standard
 	// spells without an exponent.
 	tag := MustTag("PatientSize")
 	ds := NewDataset()
-	ds.Set(NewElement(tag, VRDS, NewMultiValue[any]([]any{
+	ds.Set(NewDataElement(tag, VRDS, NewMultiValue[interface{}]([]interface{}{
 		float64(1.5),
 		float64(2.25),
 	})))
@@ -141,7 +141,7 @@ func TestWriteUndefinedLengthElementExplicit(t *testing.T) {
 	// Same shape in explicit VR: OB needs the two reserved bytes before the
 	// 32-bit length, and that is what the undefined-length branch writes.
 	ds := NewDataset()
-	elem := NewElement(MustTag("PixelData"), VROB, nil)
+	elem := NewDataElement(MustTag("PixelData"), VROB, nil)
 	elem.RawValue = []byte{0x05, 0x06}
 	elem.IsUndefinedLength = true
 	ds.Set(elem)
@@ -170,13 +170,13 @@ func TestWriteUndefinedLengthSequence(t *testing.T) {
 	valueTag := MustTag("CodeValue")
 
 	item := NewDataset()
-	item.Set(NewElement(valueTag, VRSH, "ABC"))
+	item.Set(NewDataElement(valueTag, VRSH, "ABC"))
 	item.IsUndefinedLengthSequenceItem = true
 	seq := NewSequence([]*Dataset{item})
 	seq.IsUndefinedLength = true
 
 	ds := NewDataset()
-	ds.Set(NewElement(groupTag, VRSQ, seq))
+	ds.Set(NewDataElement(groupTag, VRSQ, seq))
 
 	b, err := EncodeDataset(ds, ExplicitVRLittleEndian)
 	if err != nil {
@@ -210,8 +210,8 @@ func TestEncodeDatasetDeflated(t *testing.T) {
 	// the encoding it was built from, rather than by matching the compressor's
 	// output byte for byte.
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("PatientID"), VRLO, "DEFLATE"))
-	ds.Set(NewElement(MustTag("PatientName"), VRPN, ParsePersonName("Doe^John")))
+	ds.Set(NewDataElement(MustTag("PatientID"), VRLO, "DEFLATE"))
+	ds.Set(NewDataElement(MustTag("PatientName"), VRPN, ParsePersonName("Doe^John")))
 
 	plain, err := EncodeDataset(ds, ExplicitVRLittleEndian)
 	if err != nil {

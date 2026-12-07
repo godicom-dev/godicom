@@ -7,8 +7,8 @@ import (
 
 func TestEncodeDatasetImplicitLittleEndian(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("PatientName"), VRPN, "Tube^HeNe"))
-	ds.Set(NewElement(MustTag("PatientID"), VRLO, "Test1101"))
+	ds.Set(NewDataElement(MustTag("PatientName"), VRPN, "Tube^HeNe"))
+	ds.Set(NewDataElement(MustTag("PatientID"), VRLO, "Test1101"))
 
 	got, err := EncodeDataset(ds, ImplicitVRLittleEndian)
 	if err != nil {
@@ -34,8 +34,8 @@ func TestEncodeDatasetImplicitLittleEndian(t *testing.T) {
 
 func TestEncodeDatasetExplicitLittleEndian(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, "1.2.840.10008.5.1.4.1.1.7"))
-	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, "1.2.3.4.5"))
+	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, "1.2.840.10008.5.1.4.1.1.7"))
+	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, "1.2.3.4.5"))
 
 	got, err := ds.Encode(ExplicitVRLittleEndian)
 	if err != nil {
@@ -52,13 +52,13 @@ func TestEncodeDatasetExplicitLittleEndian(t *testing.T) {
 
 func TestEncodeDatasetRejectsCommandAndFileMeta(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(NewTag(0x0000, 0x0100), VRUS, uint16(0x0030)))
+	ds.Set(NewDataElement(NewTag(0x0000, 0x0100), VRUS, uint16(0x0030)))
 	if _, err := EncodeDataset(ds, ImplicitVRLittleEndian); err == nil {
 		t.Fatal("expected error for command set element")
 	}
 
 	ds2 := NewDataset()
-	ds2.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, ImplicitVRLittleEndian))
+	ds2.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, ImplicitVRLittleEndian))
 	if _, err := EncodeDataset(ds2, ImplicitVRLittleEndian); err == nil {
 		t.Fatal("expected error for file meta element in dataset")
 	}
@@ -66,7 +66,7 @@ func TestEncodeDatasetRejectsCommandAndFileMeta(t *testing.T) {
 
 func TestEncodeDatasetUnknownTransferSyntax(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("PatientID"), VRLO, "X"))
+	ds.Set(NewDataElement(MustTag("PatientID"), VRLO, "X"))
 	if _, err := EncodeDataset(ds, "1.2.3.4.5.6.7.8.9"); err == nil {
 		t.Fatal("expected error for unknown transfer syntax")
 	}
@@ -81,7 +81,7 @@ func TestEncodeDatasetEncodingInvalidCombo(t *testing.T) {
 
 func TestWriteDataset(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("PatientID"), VRLO, "ABC"))
+	ds.Set(NewDataElement(MustTag("PatientID"), VRLO, "ABC"))
 	var buf bytes.Buffer
 	if err := WriteDataset(&buf, ds, ImplicitVRLittleEndian); err != nil {
 		t.Fatal(err)
@@ -95,7 +95,7 @@ func TestWriteDataset(t *testing.T) {
 // little endian it is not the tag's 32-bit value. Encoding it as a uint32 makes
 // the halves come back swapped.
 func TestEncodeDataset_ATTagRoundTrip(t *testing.T) {
-	want := []Tag{Tag(0x00181063), Tag(0x00181065)}
+	want := []Tag{MustTag(0x00181063), MustTag(0x00181065)}
 	for _, tc := range []struct {
 		name string
 		ts   UID
@@ -105,7 +105,7 @@ func TestEncodeDataset_ATTagRoundTrip(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ds := NewDataset()
-			ds.Set(NewElement(MustTag("FrameIncrementPointer"), VRAT, NewMultiValue(want)))
+			ds.Set(NewDataElement(MustTag("FrameIncrementPointer"), VRAT, NewMultiValue(want)))
 			encoded, err := EncodeDataset(ds, tc.ts)
 			if err != nil {
 				t.Fatal(err)
@@ -131,7 +131,7 @@ func TestEncodeDataset_ATTagRoundTrip(t *testing.T) {
 
 func TestEncodeDatasetConcurrent(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("PatientID"), VRLO, "X"))
+	ds.Set(NewDataElement(MustTag("PatientID"), VRLO, "X"))
 	const n = 32
 	errCh := make(chan error, n)
 	for i := 0; i < n; i++ {

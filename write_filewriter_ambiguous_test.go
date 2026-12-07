@@ -15,7 +15,7 @@ func TestWriteExplicitVRAmbiguousUnresolved(t *testing.T) {
 	fp.SetByteOrder(true)
 
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("PerimeterValue"), VRUsSS, []byte{0x00, 0x01}))
+	ds.Set(NewDataElement(MustTag("PerimeterValue"), VRUsSS, []byte{0x00, 0x01}))
 
 	err := writeDataset(context.Background(), fp, ds, codecContext{EncodingInfo: EncodingInfo{IsLittleEndian: true}}, false)
 	if err == nil {
@@ -29,10 +29,10 @@ func TestWriteExplicitVRAmbiguousUnresolved(t *testing.T) {
 func TestWriteExplicitVRLittleEndianAmbiguous(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestWriteAmbiguousVR.test_write_explicit_vr_little_endian
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.10")))
-	ds.Set(NewElement(MustTag("PixelRepresentation"), VRUS, 0))
-	ds.Set(NewElement(MustTag("SmallestValidPixelValue"), VRUsSS, []byte{0x00, 0x01}))
+	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.10")))
+	ds.Set(NewDataElement(MustTag("PixelRepresentation"), VRUS, 0))
+	ds.Set(NewDataElement(MustTag("SmallestValidPixelValue"), VRUsSS, []byte{0x00, 0x01}))
 
 	implicit := false
 	outPath := filepath.Join(t.TempDir(), "explicit_ambiguous.dcm")
@@ -57,10 +57,10 @@ func TestWriteExplicitVRLittleEndianAmbiguous(t *testing.T) {
 func TestWriteExplicitVRBigEndianAmbiguous(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestWriteAmbiguousVR.test_write_explicit_vr_big_endian
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.11")))
-	ds.Set(NewElement(MustTag("PixelRepresentation"), VRUS, 1))
-	ds.Set(NewElement(MustTag("SmallestValidPixelValue"), VRUsSS, []byte{0x00, 0x01}))
+	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.11")))
+	ds.Set(NewDataElement(MustTag("PixelRepresentation"), VRUS, 1))
+	ds.Set(NewDataElement(MustTag("SmallestValidPixelValue"), VRUsSS, []byte{0x00, 0x01}))
 
 	implicit := false
 	little := false
@@ -90,7 +90,7 @@ func TestWriteExplicitVRBigEndianAmbiguous(t *testing.T) {
 func TestCorrectAmbiguousVRPixelPaddingValue(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestCorrectAmbiguousVRElement.test_correct_ambiguous_data_element
 	ds := NewDataset()
-	ds.Set(NewElement(MustTag("PixelPaddingValue"), VRUsSS, []byte{0xfe, 0xff}))
+	ds.Set(NewDataElement(MustTag("PixelPaddingValue"), VRUsSS, []byte{0xfe, 0xff}))
 	if err := CorrectAmbiguousVR(ds, true, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -103,13 +103,13 @@ func TestCorrectAmbiguousVRPixelPaddingValue(t *testing.T) {
 		t.Fatalf("PixelPaddingValue = %d, want 65534", v)
 	}
 
-	ds.Set(NewElement(MustTag("PixelData"), VRObOw, []byte("3456")))
+	ds.Set(NewDataElement(MustTag("PixelData"), VRObOw, []byte("3456")))
 	padding, _ := ds.Get(MustTag("PixelPaddingValue"))
 	if err := correctAmbiguousVRElement(padding, ds, true, nil); err == nil {
 		t.Fatal("expected error when PixelData present without PixelRepresentation")
 	}
 
-	ds.Set(NewElement(MustTag("PixelRepresentation"), VRUS, 0))
+	ds.Set(NewDataElement(MustTag("PixelRepresentation"), VRUS, 0))
 	if err := correctAmbiguousVRElement(padding, ds, true, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +125,7 @@ func TestCorrectAmbiguousVRPixelPaddingValue(t *testing.T) {
 
 func TestCorrectAmbiguousVRNotAmbiguous(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestCorrectAmbiguousVRElement.test_not_ambiguous
-	elem := NewElement(MustTag("Modality"), VRCS, "CT")
+	elem := NewDataElement(MustTag("Modality"), VRCS, "CT")
 	ds := NewDataset()
 	ds.Set(elem)
 

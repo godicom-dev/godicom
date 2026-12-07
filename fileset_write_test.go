@@ -491,7 +491,7 @@ func TestDirectoryRecordsLeafType(t *testing.T) {
 					"InstanceNumber":                 "1",
 					"MIMETypeOfEncapsulatedDocument": "application/pdf",
 				})
-				ds.Set(NewElement(tag.EncapsulatedDocument, VROB, []byte("%PDF-1.7")))
+				ds.Set(NewDataElement(tag.EncapsulatedDocument, VROB, []byte("%PDF-1.7")))
 			},
 			want: "ENCAP DOC",
 		},
@@ -592,7 +592,7 @@ func TestDirectoryRecordsRefusesAMissingType1Element(t *testing.T) {
 // produce a record that points at a patient with no ID.
 func TestDirectoryRecordsRefusesAnEmptyType1Element(t *testing.T) {
 	inst := ctInstance(t)
-	inst.Dataset.Set(NewElement(tag.PatientID, VRLO, nil))
+	inst.Dataset.Set(NewDataElement(tag.PatientID, VRLO, nil))
 
 	_, err := DirectoryRecords(inst)
 	if err == nil {
@@ -977,7 +977,7 @@ func TestEveryRecorderProducesItsRecord(t *testing.T) {
 			}
 			for _, keyword := range tc.sequences {
 				tg := MustTag(keyword)
-				ds.Set(NewElement(tg, VRSQ, NewSequence([]*Dataset{NewDataset()})))
+				ds.Set(NewDataElement(tg, VRSQ, NewSequence([]*Dataset{NewDataset()})))
 			}
 
 			record, err := newDirectoryRecord(tc.recordType, ds)
@@ -1012,7 +1012,7 @@ func TestRecorderRefusesAnEmptySequenceValue(t *testing.T) {
 	setStrings(t, ds, map[string]string{
 		"InstanceNumber": "3", "ContentDate": "20260101", "ContentTime": "120000",
 	})
-	ds.Set(NewElement(tag.ConceptNameCodeSequence, VRSQ, NewSequence(nil)))
+	ds.Set(NewDataElement(tag.ConceptNameCodeSequence, VRSQ, NewSequence(nil)))
 
 	_, err := newDirectoryRecord("KEY OBJECT DOC", ds)
 	if err == nil {

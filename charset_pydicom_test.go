@@ -242,7 +242,7 @@ func TestStandaloneCharsetInExtensionPositionIsDropped(t *testing.T) {
 // character set.
 func TestEmptyOrAbsentCharsetIsISOIR6(t *testing.T) {
 	t.Parallel()
-	for _, value := range []any{nil, "", NewMultiValue([]string{""})} {
+	for _, value := range []interface{}{nil, "", NewMultiValue([]string{""})} {
 		got := ParseCharacterSets(value)
 		if len(got) != 1 || got[0] != "ISO_IR 6" {
 			t.Errorf("ParseCharacterSets(%#v) = %v, want [ISO_IR 6]", value, got)

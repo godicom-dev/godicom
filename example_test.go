@@ -111,8 +111,8 @@ func ExampleNewPrivateDictionary() {
 	}
 
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0041, 0x0010), godicom.VRLO, "ACME 3.2"))
-	ds.Set(godicom.NewElement(private, godicom.VRUS, 4095))
+	ds.Set(godicom.NewDataElement(godicom.NewTag(0x0041, 0x0010), godicom.VRLO, "ACME 3.2"))
+	ds.Set(godicom.NewDataElement(private, godicom.VRUS, 4095))
 	data, err := ds.Encode(uid.ImplicitVRLittleEndian)
 	if err != nil {
 		log.Fatal(err)
@@ -149,9 +149,9 @@ func ExampleNewPrivateDictionary() {
 // happened to be free.
 func ExampleDataset_PrivateBlock() {
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0041, 0x0010), godicom.VRLO, "OTHER 1.0"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0041, 0x0011), godicom.VRLO, "ACME 3.2"))
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0041, 0x1101), godicom.VRUS, 4095))
+	ds.Set(godicom.NewDataElement(godicom.NewTag(0x0041, 0x0010), godicom.VRLO, "OTHER 1.0"))
+	ds.Set(godicom.NewDataElement(godicom.NewTag(0x0041, 0x0011), godicom.VRLO, "ACME 3.2"))
+	ds.Set(godicom.NewDataElement(godicom.NewTag(0x0041, 0x1101), godicom.VRUS, 4095))
 
 	block, ok := ds.PrivateBlock(0x0041, "ACME 3.2")
 	if !ok {
@@ -173,7 +173,7 @@ func ExampleDataset_PrivateBlock() {
 // its block is an element no reader can attribute to anyone.
 func ExampleDataset_NewPrivateBlock() {
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewElement(godicom.NewTag(0x0041, 0x0010), godicom.VRLO, "OTHER 1.0"))
+	ds.Set(godicom.NewDataElement(godicom.NewTag(0x0041, 0x0010), godicom.VRLO, "OTHER 1.0"))
 
 	// Block 0x10 is taken, so this reserves 0x11 -- and writes (0041,0011).
 	block, err := ds.NewPrivateBlock(0x0041, "ACME 3.2")

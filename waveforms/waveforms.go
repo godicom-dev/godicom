@@ -118,7 +118,7 @@ var requiredElements = []struct {
 }
 
 // Multiplexes returns every multiplex group of the dataset's Waveform
-// GetSequence, in the order the sequence holds them.
+// Sequence, in the order the sequence holds them.
 func Multiplexes(ds *godicom.Dataset) ([]*Multiplex, error) {
 	seq, ok := ds.GetSequence(tag.WaveformSequence)
 	if !ok {
