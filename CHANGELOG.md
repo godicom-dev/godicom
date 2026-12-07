@@ -42,8 +42,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   into the element, so two goroutines reading one tag race. It also states the
   ownership contract: `Set` keeps the pointer, `Get` returns the dataset's own
   element, and `Clone` / `SetCopy` are the isolation calls
-
-### Changed
 - `Dataset.GetString` no longer formats a value it does not understand with
   `%v`. It renders a single number or boolean in its DICOM spelling (`Rows` US
   512 is `"512"`) and reports `false` for a multi-valued element, raw bytes, a
@@ -53,8 +51,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   holding `[]int{1, 2}` was written as `"[1 2]"` and `PN` holding `42` as
   `"42"`, with no diagnostic even under `ValidationRaise`: the `%v` fallback in
   the text and number-string encoders now returns an error naming the Go type,
-  the VR and the tag, and the string validator reports the value it could not
-  split instead of skipping it. A VR that is neither standard nor ambiguous is
+  the VR and the tag, and the write-side string validator reports a value it
+  cannot split instead of skipping it. That is the write side alone: a value
+  read from a file is always one of the types the validator knows, while a value
+  a caller set can be anything. A VR that is neither standard nor ambiguous is
   an error as well, because writing its value as text puts bytes in the file
   under a VR no reader knows
 - `Element.VM` counts the values the decoder actually produces. It switched
@@ -63,6 +63,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `uint32`, so a three-valued LUT Descriptor reported VM 1 where pydicom
   reports 3. It asks the container through an interface now, and a plain slice
   is counted by its length
+- The writer accepts a `MultiValue[T]` of any element type. The encoders knew a
+  multi-valued element only by listing the `MultiValue[T]` instantiations they
+  had seen -- `encodeInts` listed `int`, `int64` and `uint64` -- so a US element
+  holding the `MultiValue[uint16]` a caller would naturally build was refused
+  with `cannot encode *godicom.MultiValue[uint16] value as US` while the same
+  value unwrapped encoded fine, and a UI element holding `MultiValue[UID]` or a
+  PN holding `MultiValue[string]` were refused outright. Each value is now
+  rendered by the same rule that renders it unwrapped, whatever `T` is
 - `Element.Equal` compares DICOM values rather than their printed form. It
   ended in `fmt.Sprintf("%v", a) == fmt.Sprintf("%v", b)`, so
   `MultiValue[string]{"A", "B"}` printed `"&{[A B]}"` and never equalled
