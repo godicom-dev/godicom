@@ -3,6 +3,7 @@ package godicom
 import (
 	"fmt"
 	"strings"
+	"sync"
 )
 
 // Dictionary resolves a tag to its data dictionary entry. Standard returns the
@@ -258,17 +259,31 @@ type repeaterMask struct {
 	mask  uint32 // F where the digit is fixed, 0 where it may vary
 }
 
-var repeaterMasks []repeaterMask
+var (
+	repeaterMasksOnce sync.Once
+	repeaterMasks     []repeaterMask
+)
 
-func init() {
-	for maskStr := range repeatersDictionary {
-		value, mask := repeaterMaskBits(maskStr)
-		repeaterMasks = append(repeaterMasks, repeaterMask{
-			maskStr: maskStr,
-			value:   value,
-			mask:    mask,
-		})
-	}
+// repeaterMaskList returns the masks, building them on first use.
+//
+// This was an init(): the ~100 mask keys were shifted into bit patterns at
+// program start whether or not anything ever looked up a repeating tag, and
+// nothing in a profile could show it -- init runs before main. Deferring it
+// also means a caller that only parses tags never pays for it.
+func repeaterMaskList() []repeaterMask {
+	repeaterMasksOnce.Do(func() {
+		masks := make([]repeaterMask, 0, len(repeatersDictionary))
+		for maskStr := range repeatersDictionary {
+			value, mask := repeaterMaskBits(maskStr)
+			masks = append(masks, repeaterMask{
+				maskStr: maskStr,
+				value:   value,
+				mask:    mask,
+			})
+		}
+		repeaterMasks = masks
+	})
+	return repeaterMasks
 }
 
 // repeaterMaskBits turns a key like "60xx3000" into the pair maskMatch compares
@@ -297,7 +312,7 @@ func repeaterMaskBits(maskStr string) (value, mask uint32) {
 
 func maskMatch(tag Tag) string {
 	t := uint32(tag)
-	for _, rm := range repeaterMasks {
+	for _, rm := range repeaterMaskList() {
 		if (t^rm.value)&rm.mask == 0 {
 			return rm.maskStr
 		}

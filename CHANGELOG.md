@@ -102,6 +102,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `MultiValue[any]`: a multi-valued `LO` or `PN` element used to dump as
   `"&{[A B]}"`, the struct rather than the values, and its length summary never
   ran. `Element.String` and every dataset dump change with it
+- The repeating-tag masks are built on first use rather than in an `init`. The
+  work is small -- 2.5 µs on this machine -- so this is not a speed change; it
+  is that a library's `init` runs before `main` and never shows up in a profile,
+  and a caller that looks up no repeating tag now pays nothing for it
 
 ### Removed
 - `DataElement`: use `Element`. A second name for one type only invited callers

@@ -2,6 +2,7 @@ package godicom
 
 import (
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -14,17 +15,48 @@ import (
 // The nibble arithmetic that replaced the parse cannot fail, which is the point;
 // this pins the outcome so a future rewrite cannot quietly go back to zeroes.
 func TestRepeaterMasksAllCarryBits(t *testing.T) {
-	if len(repeaterMasks) == 0 {
+	masks := repeaterMaskList()
+	if len(masks) == 0 {
 		t.Fatal("no repeater masks were built from repeatersDictionary")
 	}
-	if len(repeaterMasks) != len(repeatersDictionary) {
-		t.Errorf("built %d masks from %d keys", len(repeaterMasks), len(repeatersDictionary))
+	if len(masks) != len(repeatersDictionary) {
+		t.Errorf("built %d masks from %d keys", len(masks), len(repeatersDictionary))
 	}
-	for _, rm := range repeaterMasks {
+	for _, rm := range masks {
 		if rm.mask == 0 {
 			t.Errorf("mask %q has no fixed digits, so it matches every tag", rm.maskStr)
 		}
 	}
+}
+
+// The masks used to be built in init(), so they existed before any goroutine
+// could look at them. Now the first lookup builds them, and that has to happen
+// once even when several goroutines reach it together -- a second build would
+// allocate a second slice under a reader that is already ranging the first.
+func TestRepeaterMaskListIsBuiltOnce(t *testing.T) {
+	first := repeaterMaskList()
+	if len(first) == 0 {
+		t.Fatal("no masks")
+	}
+	if again := repeaterMaskList(); &again[0] != &first[0] {
+		t.Fatal("repeaterMaskList rebuilt the masks")
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			masks := repeaterMaskList()
+			if len(masks) != len(first) {
+				t.Errorf("saw %d masks, want %d", len(masks), len(first))
+			}
+			if masks[0].mask == 0 {
+				t.Error("a mask came back empty")
+			}
+			maskMatch(MustTag(0x60003000))
+		}()
+	}
+	wg.Wait()
 }
 
 func TestRepeaterMaskBits(t *testing.T) {
