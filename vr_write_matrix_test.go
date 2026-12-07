@@ -14,7 +14,7 @@ import (
 var vrSampleValues = map[VR]any{
 	VRAE: "AETITLE",
 	VRAS: "032Y",
-	VRAT: MustTag(0x00100010),
+	VRAT: Tag(0x00100010),
 	VRCS: "TEST",
 	VRDA: "20260101",
 	VRDS: "1.5",
@@ -60,9 +60,9 @@ func TestEveryStandardVRWritesAndReadsBack(t *testing.T) {
 			continue
 		}
 		t.Run(string(vr), func(t *testing.T) {
-			tag := MustTag(0x00710010)
+			tag := Tag(0x00710010)
 			ds := NewDataset()
-			ds.Set(NewDataElement(tag, vr, value))
+			ds.Set(NewElement(tag, vr, value))
 
 			fd := samplePart10With(t, ds, ExplicitVRLittleEndian)
 			path := filepath.Join(t.TempDir(), "vr.dcm")

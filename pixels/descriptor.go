@@ -9,9 +9,9 @@ import (
 
 // DatasetSource provides dataset element access for pixel decode.
 type DatasetSource interface {
-	GetBytes(tag.Tag) ([]byte, bool)
-	GetInt(tag.Tag) (int, bool)
-	GetString(tag.Tag) (string, bool)
+	Bytes(tag.Tag) ([]byte, bool)
+	Int(tag.Tag) (int, bool)
+	Text(tag.Tag) (string, bool)
 }
 
 // FileSource is a DICOM file dataset with file meta transfer syntax.
@@ -76,55 +76,55 @@ func DescriptorFromDataset(ds DatasetSource, ts uid.UID) (Descriptor, error) {
 	desc := Descriptor{TransferSyntaxUID: ts}
 
 	var missing []string
-	if v, ok := ds.GetInt(tag.Rows); ok {
+	if v, ok := ds.Int(tag.Rows); ok {
 		desc.Rows = v
 	} else {
 		missing = append(missing, "Rows")
 	}
-	if v, ok := ds.GetInt(tag.Columns); ok {
+	if v, ok := ds.Int(tag.Columns); ok {
 		desc.Columns = v
 	} else {
 		missing = append(missing, "Columns")
 	}
-	if v, ok := ds.GetInt(tag.SamplesPerPixel); ok {
+	if v, ok := ds.Int(tag.SamplesPerPixel); ok {
 		desc.SamplesPerPixel = v
 	} else {
 		missing = append(missing, "SamplesPerPixel")
 	}
-	if v, ok := ds.GetInt(tag.BitsAllocated); ok {
+	if v, ok := ds.Int(tag.BitsAllocated); ok {
 		desc.BitsAllocated = v
 	} else {
 		missing = append(missing, "BitsAllocated")
 	}
-	if v, ok := ds.GetInt(tag.BitsStored); ok {
+	if v, ok := ds.Int(tag.BitsStored); ok {
 		desc.BitsStored = v
 	} else {
 		desc.BitsStored = desc.BitsAllocated
 	}
-	if v, ok := ds.GetInt(tag.PixelRepresentation); ok {
+	if v, ok := ds.Int(tag.PixelRepresentation); ok {
 		desc.PixelRepresentation = v
 	} else {
 		desc.PixelRepresentation = 0
 	}
-	if v, ok := ds.GetInt(tag.NumberOfFrames); ok && v > 0 {
+	if v, ok := ds.Int(tag.NumberOfFrames); ok && v > 0 {
 		desc.NumberOfFrames = v
 	} else if f, ok := ds.(FrameCountSource); ok && f.FunctionalGroupFrameCount() > 0 {
 		desc.NumberOfFrames = f.FunctionalGroupFrameCount()
 	} else {
 		desc.NumberOfFrames = 1
 	}
-	if v, ok := ds.GetString(tag.PhotometricInterpretation); ok {
+	if v, ok := ds.Text(tag.PhotometricInterpretation); ok {
 		desc.PhotometricInterpretation = v
 	}
-	if v, ok := ds.GetInt(tag.PlanarConfiguration); ok {
+	if v, ok := ds.Int(tag.PlanarConfiguration); ok {
 		desc.PlanarConfiguration = v
 	}
 	if len(missing) > 0 {
 		return Descriptor{}, fmt.Errorf("pixels: missing required elements: %v", missing)
 	}
 
-	if off, ok := ds.GetBytes(tag.ExtendedOffsetTable); ok && len(off) > 0 {
-		if lens, ok2 := ds.GetBytes(tag.ExtendedOffsetTableLengths); ok2 {
+	if off, ok := ds.Bytes(tag.ExtendedOffsetTable); ok && len(off) > 0 {
+		if lens, ok2 := ds.Bytes(tag.ExtendedOffsetTableLengths); ok2 {
 			desc.ExtendedOffsets = parseExtendedOffsets(off, lens)
 		}
 	}

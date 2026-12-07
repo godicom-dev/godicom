@@ -26,17 +26,17 @@ func ValidateFileMeta(fileMeta *FileMetaDataset, enforceStandard bool) error {
 
 	versionTag := MustTag("FileMetaInformationVersion")
 	if elem, ok := fileMeta.Get(versionTag); !ok || elem.IsEmpty() {
-		fileMeta.Set(NewDataElement(versionTag, VROB, []byte{0x00, 0x01}))
+		fileMeta.Set(NewElement(versionTag, VROB, []byte{0x00, 0x01}))
 	}
 
 	implClassTag := MustTag("ImplementationClassUID")
 	if elem, ok := fileMeta.Get(implClassTag); !ok || elem.IsEmpty() {
-		fileMeta.Set(NewDataElement(implClassTag, VRUI, GodicomImplementationUID))
+		fileMeta.Set(NewElement(implClassTag, VRUI, GodicomImplementationUID))
 	}
 
 	implVersionTag := MustTag("ImplementationVersionName")
 	if _, ok := fileMeta.Get(implVersionTag); !ok {
-		fileMeta.Set(NewDataElement(implVersionTag, VRSH, "godicom"))
+		fileMeta.Set(NewElement(implVersionTag, VRSH, "godicom"))
 	}
 
 	required := []struct {
@@ -104,7 +104,7 @@ func cloneElement(elem *Element) *Element {
 // that, and the slice branch catches the plain []T values the writer also
 // accepts. reflect is used for one thing only -- copying a slice of a type this
 // function does not know -- and Clone is an explicit call, not a read-path cost.
-func cloneElementValue(value interface{}) interface{} {
+func cloneElementValue(value any) any {
 	if mv, ok := value.(multiValue); ok {
 		return mv.clone()
 	}

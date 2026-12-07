@@ -34,8 +34,8 @@ func TestPixelSamples_CT_small_modality(t *testing.T) {
 	}
 	if math.Abs(hu[0]-(-896)) > 0.1 && hu[0] != -1024+samples[0] {
 		// Spot-check rescale applied everywhere.
-		slope, _ := ds.GetFloat(tag.RescaleSlope)
-		intercept, _ := ds.GetFloat(tag.RescaleIntercept)
+		slope, _ := ds.Float(tag.RescaleSlope)
+		intercept, _ := ds.Float(tag.RescaleIntercept)
 		if hu[0] != samples[0]*slope+intercept {
 			t.Fatalf("rescale mismatch at 0: %v vs %v", hu[0], samples[0]*slope+intercept)
 		}

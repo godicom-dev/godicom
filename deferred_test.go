@@ -96,11 +96,11 @@ func TestDeferredReadValuesIdentical(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	pixelNormal, ok := normal.GetBytes(MustTag("PixelData"))
+	pixelNormal, ok := normal.Bytes(MustTag("PixelData"))
 	if !ok {
 		t.Fatal("PixelData missing in normal read")
 	}
-	pixelDeferred, ok := deferred.GetBytes(MustTag("PixelData"))
+	pixelDeferred, ok := deferred.Bytes(MustTag("PixelData"))
 	if !ok {
 		t.Fatal("PixelData missing in deferred read")
 	}
@@ -113,7 +113,7 @@ func TestDeferredReadValuesIdentical(t *testing.T) {
 
 	elem, ok := deferred.Get(MustTag("PixelData"))
 	if ok && elem.Deferred {
-		t.Fatal("PixelData should be loaded after GetBytes")
+		t.Fatal("PixelData should be loaded after Bytes")
 	}
 }
 
@@ -125,7 +125,7 @@ func TestDeferredReadBuffer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	pixel, ok := ds.GetBytes(MustTag("PixelData"))
+	pixel, ok := ds.Bytes(MustTag("PixelData"))
 	if !ok {
 		t.Fatal("PixelData missing")
 	}

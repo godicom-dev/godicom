@@ -325,8 +325,8 @@ func TestEncodePersonNameRoundtrip(t *testing.T) {
 
 func TestWriteCharsetRoundtrip(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewDataElement(TagCharset, VRCS, "ISO_IR 100"))
-	ds.Set(NewDataElement(MustTag(0x00100010), VRPN, PersonName{Alphabetic: "Buc^Jérôme"}))
+	ds.Set(NewElement(TagCharset, VRCS, "ISO_IR 100"))
+	ds.Set(NewElement(Tag(0x00100010), VRPN, PersonName{Alphabetic: "Buc^Jérôme"}))
 
 	var buf bytes.Buffer
 	fp := newDicomWriter(&buf)
@@ -340,7 +340,7 @@ func TestWriteCharsetRoundtrip(t *testing.T) {
 	if _, err := readDatasetElements(buf.Bytes(), 0, int64(buf.Len()), readDS, codecContext{EncodingInfo: EncodingInfo{IsLittleEndian: true}, Charsets: []string{DefaultCharacterSet}}, nil, ctx); err != nil {
 		t.Fatal(err)
 	}
-	elem, ok := readDS.Get(MustTag(0x00100010))
+	elem, ok := readDS.Get(Tag(0x00100010))
 	if !ok {
 		t.Fatal("PatientName missing")
 	}
@@ -353,13 +353,13 @@ func TestWriteCharsetRoundtrip(t *testing.T) {
 func TestSequenceCharsetInheritance(t *testing.T) {
 	// Parent default ASCII; SQ item declares ISO_IR 100 for its PatientName.
 	item := NewDataset()
-	item.Set(NewDataElement(TagCharset, VRCS, "ISO_IR 100"))
-	item.Set(NewDataElement(MustTag(0x00100010), VRPN, PersonName{Alphabetic: "Buc^Jérôme"}))
+	item.Set(NewElement(TagCharset, VRCS, "ISO_IR 100"))
+	item.Set(NewElement(Tag(0x00100010), VRPN, PersonName{Alphabetic: "Buc^Jérôme"}))
 
 	seq := NewSequence([]*Dataset{item})
 	parent := NewDataset()
-	parent.Set(NewDataElement(MustTag(0x00100060), VRPN, PersonName{Alphabetic: "ASCII^Name"}))
-	parent.Set(NewDataElement(MustTag(0x00400020), VRSQ, seq))
+	parent.Set(NewElement(Tag(0x00100060), VRPN, PersonName{Alphabetic: "ASCII^Name"}))
+	parent.Set(NewElement(Tag(0x00400020), VRSQ, seq))
 
 	var buf bytes.Buffer
 	fp := newDicomWriter(&buf)
@@ -374,7 +374,7 @@ func TestSequenceCharsetInheritance(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	sqElem, ok := readDS.Get(MustTag(0x00400020))
+	sqElem, ok := readDS.Get(Tag(0x00400020))
 	if !ok {
 		t.Fatal("sequence missing")
 	}
@@ -382,14 +382,14 @@ func TestSequenceCharsetInheritance(t *testing.T) {
 	if sq.Len() != 1 {
 		t.Fatalf("sequence len = %d", sq.Len())
 	}
-	itemPN, ok := sq.ItemsCopy()[0].Get(MustTag(0x00100010))
+	itemPN, ok := sq.ItemsCopy()[0].Get(Tag(0x00100010))
 	if !ok {
 		t.Fatal("item PatientName missing")
 	}
 	if itemPN.Value.(PersonName).String() != "Buc^Jérôme" {
 		t.Fatalf("item PN = %q", itemPN.Value.(PersonName).String())
 	}
-	parentPN, ok := readDS.Get(MustTag(0x00100060))
+	parentPN, ok := readDS.Get(Tag(0x00100060))
 	if !ok {
 		t.Fatal("parent PN missing")
 	}
@@ -412,7 +412,7 @@ func TestReadWithSpecificCharacterSet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem, ok := ds.Get(MustTag(0x00100010))
+	elem, ok := ds.Get(Tag(0x00100010))
 	if !ok {
 		t.Fatal("PatientName missing")
 	}

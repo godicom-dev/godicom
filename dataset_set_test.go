@@ -10,7 +10,7 @@ import (
 func TestSetters_ResolveDictionaryVR(t *testing.T) {
 	t.Parallel()
 	ds := NewDataset()
-	if err := ds.SetString(MustTag("PatientID"), "ABC123"); err != nil {
+	if err := ds.SetText(MustTag("PatientID"), "ABC123"); err != nil {
 		t.Fatal(err)
 	}
 	if err := ds.SetInt(MustTag("Rows"), 64); err != nil {
@@ -42,10 +42,10 @@ func TestSetters_ResolveDictionaryVR(t *testing.T) {
 func TestSetters_RoundTripThroughEncode(t *testing.T) {
 	t.Parallel()
 	ds := NewDataset()
-	if err := ds.SetPN(MustTag("PatientName"), ParsePersonName("Doe^Jane")); err != nil {
+	if err := ds.SetPersonName(MustTag("PatientName"), ParsePersonName("Doe^Jane")); err != nil {
 		t.Fatal(err)
 	}
-	if err := ds.SetString(MustTag("PatientID"), "ABC123"); err != nil {
+	if err := ds.SetText(MustTag("PatientID"), "ABC123"); err != nil {
 		t.Fatal(err)
 	}
 	if err := ds.SetInt(MustTag("Rows"), 64); err != nil {
@@ -61,28 +61,28 @@ func TestSetters_RoundTripThroughEncode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := ds.SetDA(MustTag("StudyDate"), da); err != nil {
+	if err := ds.SetDate(MustTag("StudyDate"), da); err != nil {
 		t.Fatal(err)
 	}
 	tm, err := ParseTM("101530")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := ds.SetTM(MustTag("StudyTime"), tm); err != nil {
+	if err := ds.SetTime(MustTag("StudyTime"), tm); err != nil {
 		t.Fatal(err)
 	}
 	dt, err := ParseDT("20260819101530")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := ds.SetDT(MustTag("AcquisitionDateTime"), dt); err != nil {
+	if err := ds.SetDateTime(MustTag("AcquisitionDateTime"), dt); err != nil {
 		t.Fatal(err)
 	}
 	is, err := ParseIS("7")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := ds.SetIS(MustTag("InstanceNumber"), is); err != nil {
+	if err := ds.SetIntegerString(MustTag("InstanceNumber"), is); err != nil {
 		t.Fatal(err)
 	}
 
@@ -95,31 +95,31 @@ func TestSetters_RoundTripThroughEncode(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if pn, ok := got.GetString(MustTag("PatientName")); !ok || pn != "Doe^Jane" {
+	if pn, ok := got.Text(MustTag("PatientName")); !ok || pn != "Doe^Jane" {
 		t.Errorf("PatientName = %q, %v", pn, ok)
 	}
-	if id, ok := got.GetString(MustTag("PatientID")); !ok || id != "ABC123" {
+	if id, ok := got.Text(MustTag("PatientID")); !ok || id != "ABC123" {
 		t.Errorf("PatientID = %q, %v", id, ok)
 	}
-	if rows, ok := got.GetInt(MustTag("Rows")); !ok || rows != 64 {
+	if rows, ok := got.Int(MustTag("Rows")); !ok || rows != 64 {
 		t.Errorf("Rows = %d, %v", rows, ok)
 	}
-	if wc, ok := got.GetFloat(MustTag("WindowCenter")); !ok || wc != 40 {
+	if wc, ok := got.Float(MustTag("WindowCenter")); !ok || wc != 40 {
 		t.Errorf("WindowCenter = %v, %v", wc, ok)
 	}
-	if icc, ok := got.GetBytes(MustTag("ICCProfile")); !ok || !bytes.Equal(icc, []byte{1, 2, 3, 4}) {
+	if icc, ok := got.Bytes(MustTag("ICCProfile")); !ok || !bytes.Equal(icc, []byte{1, 2, 3, 4}) {
 		t.Errorf("ICCProfile = %v, %v", icc, ok)
 	}
-	if v, ok := got.GetDA(MustTag("StudyDate")); !ok || v.String() != "20260819" {
+	if v, ok := got.Date(MustTag("StudyDate")); !ok || v.String() != "20260819" {
 		t.Errorf("StudyDate = %q, %v", v.String(), ok)
 	}
-	if v, ok := got.GetTM(MustTag("StudyTime")); !ok || v.String() != "101530" {
+	if v, ok := got.Time(MustTag("StudyTime")); !ok || v.String() != "101530" {
 		t.Errorf("StudyTime = %q, %v", v.String(), ok)
 	}
-	if v, ok := got.GetDT(MustTag("AcquisitionDateTime")); !ok || v.String() != "20260819101530" {
+	if v, ok := got.DateTime(MustTag("AcquisitionDateTime")); !ok || v.String() != "20260819101530" {
 		t.Errorf("AcquisitionDateTime = %q, %v", v.String(), ok)
 	}
-	if v, ok := got.GetInt(MustTag("InstanceNumber")); !ok || v != 7 {
+	if v, ok := got.Int(MustTag("InstanceNumber")); !ok || v != 7 {
 		t.Errorf("InstanceNumber = %d, %v", v, ok)
 	}
 }
@@ -134,7 +134,7 @@ func TestSetters_MultiValueEncodesAllComponents(t *testing.T) {
 		want []byte
 	}{{
 		name: "CS strings",
-		set:  func(d *Dataset) error { return d.SetStrings(MustTag("ImageType"), "ORIGINAL", "PRIMARY") },
+		set:  func(d *Dataset) error { return d.SetTexts(MustTag("ImageType"), "ORIGINAL", "PRIMARY") },
 		want: []byte("ORIGINAL\\PRIMARY"),
 	}, {
 		name: "DS floats",
@@ -200,7 +200,7 @@ func TestSetInts_RoundTripUS(t *testing.T) {
 func TestSetSequence_RoundTrip(t *testing.T) {
 	t.Parallel()
 	item := NewDataset()
-	if err := item.SetString(MustTag("ReferencedSOPInstanceUID"), "1.2.3.4"); err != nil {
+	if err := item.SetText(MustTag("ReferencedSOPInstanceUID"), "1.2.3.4"); err != nil {
 		t.Fatal(err)
 	}
 	ds := NewDataset()
@@ -215,11 +215,11 @@ func TestSetSequence_RoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	seq, ok := got.GetSequence(MustTag("ReferencedImageSequence"))
+	seq, ok := got.Sequence(MustTag("ReferencedImageSequence"))
 	if !ok || seq == nil || seq.Len() != 1 {
 		t.Fatalf("sequence = %v, %v", seq, ok)
 	}
-	if uid, ok := seq.Get(0).GetString(MustTag("ReferencedSOPInstanceUID")); !ok || uid != "1.2.3.4" {
+	if uid, ok := seq.Get(0).Text(MustTag("ReferencedSOPInstanceUID")); !ok || uid != "1.2.3.4" {
 		t.Fatalf("item UID = %q, %v", uid, ok)
 	}
 }
@@ -244,7 +244,7 @@ func TestSetters_RejectTagOutsideDictionary(t *testing.T) {
 	t.Parallel()
 	ds := NewDataset()
 	private := NewTag(0x0009, 0x1001)
-	if err := ds.SetString(private, "x"); err == nil {
+	if err := ds.SetText(private, "x"); err == nil {
 		t.Fatal("expected error for a private tag with no dictionary VR")
 	}
 	if ds.Has(private) {
@@ -260,14 +260,14 @@ func TestSetters_RejectKindMismatch(t *testing.T) {
 	}{
 		{"int into PN", func(d *Dataset) error { return d.SetInt(MustTag("PatientName"), 1) }},
 		{"float into LO", func(d *Dataset) error { return d.SetFloat(MustTag("PatientID"), 1) }},
-		{"string into US", func(d *Dataset) error { return d.SetString(MustTag("Rows"), "64") }},
+		{"string into US", func(d *Dataset) error { return d.SetText(MustTag("Rows"), "64") }},
 		{"bytes into PN", func(d *Dataset) error { return d.SetBytes(MustTag("PatientName"), nil) }},
 		{"sequence into LO", func(d *Dataset) error {
 			return d.SetSequence(MustTag("PatientID"), NewSequence(nil))
 		}},
-		{"DA into TM", func(d *Dataset) error { return d.SetDA(MustTag("StudyTime"), DA{}) }},
-		{"PN into LO", func(d *Dataset) error { return d.SetPN(MustTag("PatientID"), PersonName{}) }},
-		{"IS into DS", func(d *Dataset) error { return d.SetIS(MustTag("WindowCenter"), IS{}) }},
+		{"DA into TM", func(d *Dataset) error { return d.SetDate(MustTag("StudyTime"), DA{}) }},
+		{"PN into LO", func(d *Dataset) error { return d.SetPersonName(MustTag("PatientID"), PersonName{}) }},
+		{"IS into DS", func(d *Dataset) error { return d.SetIntegerString(MustTag("WindowCenter"), IS{}) }},
 		{"floats into CS", func(d *Dataset) error { return d.SetFloats(MustTag("ImageType"), 1) }},
 	}
 	for _, tc := range tests {
@@ -288,10 +288,10 @@ func TestSetters_RejectKindMismatch(t *testing.T) {
 func TestSetters_NumberStringVRsAcceptBothKinds(t *testing.T) {
 	t.Parallel()
 	ds := NewDataset()
-	if err := ds.SetString(MustTag("WindowCenter"), "40.5"); err != nil {
+	if err := ds.SetText(MustTag("WindowCenter"), "40.5"); err != nil {
 		t.Fatal(err)
 	}
-	if err := ds.SetString(MustTag("InstanceNumber"), "7"); err != nil {
+	if err := ds.SetText(MustTag("InstanceNumber"), "7"); err != nil {
 		t.Fatal(err)
 	}
 	if err := ds.SetFloat(MustTag("WindowCenter"), 40.5); err != nil {
@@ -308,10 +308,10 @@ func TestSetters_NumberStringVRsAcceptBothKinds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v, ok := got.GetFloat(MustTag("WindowCenter")); !ok || v != 40.5 {
+	if v, ok := got.Float(MustTag("WindowCenter")); !ok || v != 40.5 {
 		t.Errorf("WindowCenter = %v, %v", v, ok)
 	}
-	if v, ok := got.GetInt(MustTag("InstanceNumber")); !ok || v != 7 {
+	if v, ok := got.Int(MustTag("InstanceNumber")); !ok || v != 7 {
 		t.Errorf("InstanceNumber = %d, %v", v, ok)
 	}
 }

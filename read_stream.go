@@ -275,7 +275,7 @@ func readReaderAt(ctx context.Context, ra io.ReaderAt, size int64, filename stri
 		}
 		logElementHeader(ctx, pos, header, currentTag, vr, length)
 
-		elem := NewDataElement(currentTag, vr, nil)
+		elem := NewElement(currentTag, vr, nil)
 
 		if length == 0 {
 			elem.Value = emptyValueForVR(vr)

@@ -53,7 +53,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := ds.SetString(tag.PatientID, "12345678"); err != nil {
+	if err := ds.SetText(tag.PatientID, "12345678"); err != nil {
 		log.Fatal(err)
 	}
 	if err := ds.SaveAs("ct_updated.dcm", nil); err != nil {
@@ -64,11 +64,11 @@ func main() {
 
 Elements are accessed with typed getters and constants from the
 [`tag`](https://pkg.go.dev/github.com/godicom-dev/godicom/tag) package
-(`GetString`, `GetInt`, `GetFloat`, `GetBytes`, `GetSequence`, …), and written
-with the matching setters (`SetString`, `SetInt`, `SetFloats`, `SetSequence`, …),
+(`Text`, `Int`, `Float`, `Bytes`, `Sequence`, …), and written
+with the matching setters (`SetText`, `SetInt`, `SetFloats`, `SetSequence`, …),
 which take the VR from the data dictionary and reject values the tag's VR cannot
 hold. For private tags and other tags outside the dictionary, supply the VR
-yourself with `Set(godicom.NewDataElement(tag, vr, value))`.
+yourself with `Set(godicom.NewElement(tag, vr, value))`.
 
 File I/O entry points: `ReadFile` / `Read` / `ReadBytes` / `WriteFile` /
 `FileDataset.SaveAs`. `Read` accepts any `io.Reader`; prefer `*os.File` /
@@ -338,7 +338,7 @@ The dictionary-VR setters reject at the call site whatever they can see on their
 own: `SetFloat(tag.EchoNumbers, 1.5)` fails immediately, because an `IS` holds
 no floating-point values. The hook is for what a setter cannot judge — a value
 in range for its Go type but not for its VR, or an element built directly with
-`Set(NewDataElement(tag, vr, value))`.
+`Set(NewElement(tag, vr, value))`.
 
 **Dataset bytes (no File Meta)**
 
@@ -496,8 +496,8 @@ link them to the file:
 
 ```go
 record := godicom.NewDataset()  // the PATIENT record
-record.Set(godicom.NewDataElement(tag.DirectoryRecordType, godicom.VRCS, "PATIENT"))
-record.Set(godicom.NewDataElement(tag.PatientID, godicom.VRLO, "77654033"))
+record.Set(godicom.NewElement(tag.DirectoryRecordType, godicom.VRCS, "PATIENT"))
+record.Set(godicom.NewElement(tag.PatientID, godicom.VRLO, "77654033"))
 top := &godicom.RecordNode{Record: record}
 // ... the PRIVATE record, hung under top, becomes the leaf ...
 _, err = fs.AddCustom(ds, leaf)

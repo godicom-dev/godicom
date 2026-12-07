@@ -79,13 +79,13 @@ func TestWaveformECGMatchesPydicom(t *testing.T) {
 // multiplexItem builds a Waveform Sequence item around the given data.
 func multiplexItem(bits int, interpretation string, channels, samples int, data []byte, defs ...*godicom.Dataset) *godicom.Dataset {
 	item := godicom.NewDataset()
-	item.Set(godicom.NewDataElement(tag.NumberOfWaveformChannels, godicom.VRUS, uint16(channels)))
-	item.Set(godicom.NewDataElement(tag.NumberOfWaveformSamples, godicom.VRUS, uint32(samples)))
-	item.Set(godicom.NewDataElement(tag.WaveformBitsAllocated, godicom.VRUS, uint16(bits)))
-	item.Set(godicom.NewDataElement(tag.WaveformSampleInterpretation, godicom.VRCS, interpretation))
-	item.Set(godicom.NewDataElement(tag.WaveformData, godicom.VROB, data))
+	item.Set(godicom.NewElement(tag.NumberOfWaveformChannels, godicom.VRUS, uint16(channels)))
+	item.Set(godicom.NewElement(tag.NumberOfWaveformSamples, godicom.VRUS, uint32(samples)))
+	item.Set(godicom.NewElement(tag.WaveformBitsAllocated, godicom.VRUS, uint16(bits)))
+	item.Set(godicom.NewElement(tag.WaveformSampleInterpretation, godicom.VRCS, interpretation))
+	item.Set(godicom.NewElement(tag.WaveformData, godicom.VROB, data))
 	if len(defs) > 0 {
-		item.Set(godicom.NewDataElement(tag.ChannelDefinitionSequence, godicom.VRSQ, godicom.NewSequence(defs)))
+		item.Set(godicom.NewElement(tag.ChannelDefinitionSequence, godicom.VRSQ, godicom.NewSequence(defs)))
 	}
 	return item
 }
@@ -93,7 +93,7 @@ func multiplexItem(bits int, interpretation string, channels, samples int, data 
 // datasetWith builds a dataset whose Waveform Sequence holds the items.
 func datasetWith(items ...*godicom.Dataset) *godicom.Dataset {
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewDataElement(tag.WaveformSequence, godicom.VRSQ, godicom.NewSequence(items)))
+	ds.Set(godicom.NewElement(tag.WaveformSequence, godicom.VRSQ, godicom.NewSequence(items)))
 	return ds
 }
 
@@ -161,7 +161,7 @@ func TestWaveformDataPaddingIsSliced(t *testing.T) {
 // the definitions leaves the remaining channels raw, and so does this.
 func TestChannelDefinitionsShorterThanChannels(t *testing.T) {
 	def := godicom.NewDataset()
-	def.Set(godicom.NewDataElement(tag.ChannelSensitivity, godicom.VRDS, "2"))
+	def.Set(godicom.NewElement(tag.ChannelSensitivity, godicom.VRDS, "2"))
 	item := multiplexItem(8, "UB", 2, 1, []byte{3, 5}, def)
 
 	ds := datasetWith(item)
@@ -206,7 +206,7 @@ func TestChannelDefinitionDefaults(t *testing.T) {
 // multiplex does not compound.
 func TestWithChannelSensitivityIsRepeatable(t *testing.T) {
 	def := godicom.NewDataset()
-	def.Set(godicom.NewDataElement(tag.ChannelSensitivity, godicom.VRDS, "2"))
+	def.Set(godicom.NewElement(tag.ChannelSensitivity, godicom.VRDS, "2"))
 	ds := datasetWith(multiplexItem(8, "UB", 1, 1, []byte{3}, def))
 
 	groups, err := waveforms.Multiplexes(ds)

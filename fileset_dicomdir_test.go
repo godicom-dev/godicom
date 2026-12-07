@@ -40,7 +40,7 @@ func TestEncodeDICOMDIROffsetsLinkTheRecords(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadFile: %v", err)
 	}
-	seq, ok := ds.GetSequence(tag.DirectoryRecordSequence)
+	seq, ok := ds.Sequence(tag.DirectoryRecordSequence)
 	if !ok || seq.Len() == 0 {
 		t.Fatal("the written DICOMDIR has no directory records")
 	}
@@ -51,8 +51,8 @@ func TestEncodeDICOMDIROffsetsLinkTheRecords(t *testing.T) {
 		positions[uint64(item.ItemOffset)] = true
 	}
 
-	rootFirst, _ := ds.GetInt(tag.OffsetOfTheFirstDirectoryRecordOfTheRootDirectoryEntity)
-	rootLast, _ := ds.GetInt(tag.OffsetOfTheLastDirectoryRecordOfTheRootDirectoryEntity)
+	rootFirst, _ := ds.Int(tag.OffsetOfTheFirstDirectoryRecordOfTheRootDirectoryEntity)
+	rootLast, _ := ds.Int(tag.OffsetOfTheLastDirectoryRecordOfTheRootDirectoryEntity)
 	if int64(rootFirst) != items[0].ItemOffset {
 		t.Fatalf("first root record offset = %d, want %d", rootFirst, items[0].ItemOffset)
 	}
@@ -64,15 +64,15 @@ func TestEncodeDICOMDIROffsetsLinkTheRecords(t *testing.T) {
 	}
 	for _, item := range items {
 		if item.ItemOffset == int64(rootLast) {
-			if next, _ := item.GetInt(tag.OffsetOfTheNextDirectoryRecord); next != 0 {
+			if next, _ := item.Int(tag.OffsetOfTheNextDirectoryRecord); next != 0 {
 				t.Fatalf("the last root record points at %d", next)
 			}
 		}
 	}
 
 	for i, item := range items {
-		next, _ := item.GetInt(tag.OffsetOfTheNextDirectoryRecord)
-		lower, _ := item.GetInt(tag.OffsetOfReferencedLowerLevelDirectoryEntity)
+		next, _ := item.Int(tag.OffsetOfTheNextDirectoryRecord)
+		lower, _ := item.Int(tag.OffsetOfReferencedLowerLevelDirectoryEntity)
 		if next != 0 && !positions[uint64(next)] {
 			t.Fatalf("record %d (%s) points at %d, which is not an item tag", i, itemType(item), next)
 		}
@@ -99,9 +99,9 @@ func TestEncodeDICOMDIROffsetsLinkTheRecords(t *testing.T) {
 			if !ok {
 				t.Fatalf("record offset %d is not an item", offset)
 			}
-			lower, _ := item.GetInt(tag.OffsetOfReferencedLowerLevelDirectoryEntity)
+			lower, _ := item.Int(tag.OffsetOfReferencedLowerLevelDirectoryEntity)
 			walkSiblings(int64(lower))
-			next, _ := item.GetInt(tag.OffsetOfTheNextDirectoryRecord)
+			next, _ := item.Int(tag.OffsetOfTheNextDirectoryRecord)
 			offset = int64(next)
 		}
 	}
@@ -221,15 +221,15 @@ func TestWriteDICOMDIRImplicit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadFile: %v", err)
 	}
-	ts, ok := ds.FileMeta.GetString(tag.TransferSyntaxUID)
+	ts, ok := ds.FileMeta.Text(tag.TransferSyntaxUID)
 	if !ok || ts != "1.2.840.10008.1.2" {
 		t.Fatalf("Transfer Syntax = %q, want implicit VR little endian", ts)
 	}
-	seq, _ := ds.GetSequence(tag.DirectoryRecordSequence)
+	seq, _ := ds.Sequence(tag.DirectoryRecordSequence)
 	if seq == nil || seq.Len() == 0 {
 		t.Fatal("no directory records")
 	}
-	first, _ := ds.GetInt(tag.OffsetOfTheFirstDirectoryRecordOfTheRootDirectoryEntity)
+	first, _ := ds.Int(tag.OffsetOfTheFirstDirectoryRecordOfTheRootDirectoryEntity)
 	if int64(first) != seq.Get(0).ItemOffset {
 		t.Fatalf("first root record offset = %d, want %d", first, seq.Get(0).ItemOffset)
 	}
@@ -262,7 +262,7 @@ func TestEncodeDICOMDIRRefusesANilFileSet(t *testing.T) {
 }
 
 func itemType(ds *godicom.Dataset) string {
-	s, _ := ds.GetString(tag.DirectoryRecordType)
+	s, _ := ds.Text(tag.DirectoryRecordType)
 	return s
 }
 
@@ -276,7 +276,7 @@ func treeShape(n *godicom.RecordNode) string {
 	var walk func(node *godicom.RecordNode, depth int)
 	walk = func(node *godicom.RecordNode, depth int) {
 		for _, child := range node.Children {
-			fileID, _ := child.Record.GetString(tag.ReferencedFileID)
+			fileID, _ := child.Record.Text(tag.ReferencedFileID)
 			b.WriteString(strings.Repeat(" ", depth))
 			b.WriteString(child.Type())
 			b.WriteString(" ")

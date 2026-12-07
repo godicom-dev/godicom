@@ -25,7 +25,7 @@ func TestWriteRefusesValueWithNoStringForm(t *testing.T) {
 	cases := []struct {
 		name  string
 		vr    VR
-		value interface{}
+		value any
 		type_ string
 	}{
 		{"LO holding a slice", VRLO, []int{1, 2}, "[]int"},
@@ -36,7 +36,7 @@ func TestWriteRefusesValueWithNoStringForm(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			ds := NewDataset()
-			ds.Set(NewDataElement(MustTag(0x00091001), tc.vr, tc.value))
+			ds.Set(NewElement(Tag(0x00091001), tc.vr, tc.value))
 			_, err := ds.Encode(ExplicitVRLittleEndian)
 			if err == nil {
 				t.Fatalf("%s with a %T value encoded without error", tc.vr, tc.value)
@@ -57,7 +57,7 @@ func TestWriteRefusesValueWithNoStringForm(t *testing.T) {
 // element, and the two used to disagree -- the encoder knew MultiValue[uint64]
 // while VM's cases stopped at uint32.
 func TestWriteEncodesDecodedMultiValuedUS(t *testing.T) {
-	elem := NewDataElement(MustTag("LUTDescriptor"), VRUS, NewMultiValue([]uint64{256, 0, 16}))
+	elem := NewElement(MustTag("LUTDescriptor"), VRUS, NewMultiValue([]uint64{256, 0, 16}))
 	if got := elem.VM(); got != 3 {
 		t.Fatalf("VM() = %d, want 3", got)
 	}
@@ -80,7 +80,7 @@ func TestWriteEncodesDecodedMultiValuedUS(t *testing.T) {
 // written and the caller is told.
 func TestWriteReportsStringerValueItCannotValidate(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag("Manufacturer"), VRLO, writeStringer{"ACME"}))
+	ds.Set(NewElement(MustTag("Manufacturer"), VRLO, writeStringer{"ACME"}))
 
 	rec := &diagRecorder{}
 	encoded, err := writeWithDiagnostics(t, ds, rec)
@@ -100,7 +100,7 @@ func TestWriteReportsStringerValueItCannotValidate(t *testing.T) {
 // this, ValidationRaise was no defence against the %v paths at all.
 func TestWriteRaiseRefusesStringerValue(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag("Manufacturer"), VRLO, writeStringer{"ACME"}))
+	ds.Set(NewElement(MustTag("Manufacturer"), VRLO, writeStringer{"ACME"}))
 
 	_, err := EncodeFile(&FileDataset{Dataset: ds}, &WriteOptions{ValueValidation: ValidationRaise})
 	if err == nil {

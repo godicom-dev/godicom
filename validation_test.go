@@ -174,7 +174,7 @@ func TestValueValidationWriteModes(t *testing.T) {
 	t.Parallel()
 	build := func() *Dataset {
 		ds := NewDataset()
-		ds.Set(NewDataElement(tag.PatientWeight, VRDS, DS{Value: 1.5, Original: "1.5"}))
+		ds.Set(NewElement(tag.PatientWeight, VRDS, DS{Value: 1.5, Original: "1.5"}))
 		return ds
 	}
 	// A fractional float in an IS: spelled correctly, outside what the VR
@@ -182,17 +182,17 @@ func TestValueValidationWriteModes(t *testing.T) {
 	// validator's case; the IS here is the number validator's.
 	isBad := func() *Dataset {
 		ds := NewDataset()
-		ds.Set(NewDataElement(MustTag("PatientAge"), VRIS, "1.5"))
+		ds.Set(NewElement(MustTag("PatientAge"), VRIS, "1.5"))
 		return ds
 	}
 
 	// Ignore: the checks are skipped and the value goes out as it stands.
 	encode := func(ds *Dataset, opts *WriteOptions) error {
 		fd := &FileDataset{Dataset: ds}
-		if err := fd.SetString(MustTag("SOPClassUID"), string(uid.CTImageStorage)); err != nil {
+		if err := fd.SetText(MustTag("SOPClassUID"), string(uid.CTImageStorage)); err != nil {
 			t.Fatal(err)
 		}
-		if err := fd.SetString(MustTag("SOPInstanceUID"), "1.2.826.0.1.3680043.10.1337.42"); err != nil {
+		if err := fd.SetText(MustTag("SOPInstanceUID"), "1.2.826.0.1.3680043.10.1337.42"); err != nil {
 			t.Fatal(err)
 		}
 		fd.FileMeta = NewFileMetaDataset()
@@ -235,8 +235,8 @@ func TestValueValidationWriteModes(t *testing.T) {
 func TestValueValidationNotOnDeferredReload(t *testing.T) {
 	t.Parallel()
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag("PatientName"), VRPN, "Doe^John"))
-	ds.Set(NewDataElement(MustTag("StudyDescription"), VRLO, strings.Repeat("x", 65)+" -- long enough to defer"))
+	ds.Set(NewElement(MustTag("PatientName"), VRPN, "Doe^John"))
+	ds.Set(NewElement(MustTag("StudyDescription"), VRLO, strings.Repeat("x", 65)+" -- long enough to defer"))
 	data, err := EncodeDataset(ds, ExplicitVRLittleEndian)
 	if err != nil {
 		t.Fatal(err)

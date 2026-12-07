@@ -11,9 +11,9 @@ import (
 
 func newSemanticsDataset() *Dataset {
 	ds := NewDataset()
-	_ = ds.SetString(MustTag(0x00100010), "Doe^John")
-	_ = ds.SetString(MustTag(0x00100020), "ID123")
-	_ = ds.SetInt(MustTag(0x00280010), 512)
+	_ = ds.SetText(Tag(0x00100010), "Doe^John")
+	_ = ds.SetText(Tag(0x00100020), "ID123")
+	_ = ds.SetInt(Tag(0x00280010), 512)
 	return ds
 }
 
@@ -25,13 +25,13 @@ func TestDatasetGetSetHasDelete(t *testing.T) {
 	if got := ds.Len(); got != 3 {
 		t.Fatalf("Len() = %d, want 3", got)
 	}
-	if !ds.Has(MustTag(0x00100010)) {
+	if !ds.Has(Tag(0x00100010)) {
 		t.Fatal("Has(PatientName) = false, want true")
 	}
-	if ds.Has(MustTag(0x00080016)) {
+	if ds.Has(Tag(0x00080016)) {
 		t.Fatal("Has(SOPClassUID) = true, want false")
 	}
-	elem, ok := ds.Get(MustTag(0x00100010))
+	elem, ok := ds.Get(Tag(0x00100010))
 	if !ok {
 		t.Fatal("Get(PatientName) not found")
 	}
@@ -39,8 +39,8 @@ func TestDatasetGetSetHasDelete(t *testing.T) {
 		t.Fatalf("Get(PatientName).VR = %s, want PN", elem.VR)
 	}
 
-	ds.Delete(MustTag(0x00100010))
-	if ds.Has(MustTag(0x00100010)) {
+	ds.Delete(Tag(0x00100010))
+	if ds.Has(Tag(0x00100010)) {
 		t.Fatal("element still present after Delete")
 	}
 	if got := ds.Len(); got != 2 {
@@ -48,7 +48,7 @@ func TestDatasetGetSetHasDelete(t *testing.T) {
 	}
 
 	// pydicom: test_delete_missing_is_a_noop
-	ds.Delete(MustTag(0x00080016))
+	ds.Delete(Tag(0x00080016))
 	if got := ds.Len(); got != 2 {
 		t.Fatalf("Len() after deleting a missing tag = %d, want 2", got)
 	}
@@ -57,27 +57,27 @@ func TestDatasetGetSetHasDelete(t *testing.T) {
 func TestDatasetSetReplacesExistingElement(t *testing.T) {
 	// pydicom: TestDataset::test_set_existing_replaces
 	ds := newSemanticsDataset()
-	_ = ds.SetString(MustTag(0x00100010), "Roe^Jane")
+	_ = ds.SetText(Tag(0x00100010), "Roe^Jane")
 	if got := ds.Len(); got != 3 {
 		t.Fatalf("Len() = %d after replacing a value, want 3", got)
 	}
-	got, ok := ds.GetString(MustTag(0x00100010))
+	got, ok := ds.Text(Tag(0x00100010))
 	if !ok || got != "Roe^Jane" {
-		t.Fatalf("GetString(PatientName) = %q, %v, want Roe^Jane", got, ok)
+		t.Fatalf("Text(PatientName) = %q, %v, want Roe^Jane", got, ok)
 	}
 }
 
 func TestDatasetPopSemantics(t *testing.T) {
 	// pydicom: TestDataset::test_pop, test_pop_missing
 	ds := newSemanticsDataset()
-	elem, ok := ds.Pop(MustTag(0x00100020))
+	elem, ok := ds.Pop(Tag(0x00100020))
 	if !ok || elem == nil {
 		t.Fatal("Pop(PatientID) not found")
 	}
-	if ds.Has(MustTag(0x00100020)) {
+	if ds.Has(Tag(0x00100020)) {
 		t.Fatal("Pop left the element in the dataset")
 	}
-	if _, ok := ds.Pop(MustTag(0x00100020)); ok {
+	if _, ok := ds.Pop(Tag(0x00100020)); ok {
 		t.Fatal("Pop of a missing tag reported ok")
 	}
 }
@@ -85,15 +85,15 @@ func TestDatasetPopSemantics(t *testing.T) {
 func TestDatasetIterIsInTagOrder(t *testing.T) {
 	// pydicom: TestDataset::test_iter_order -- insertion order must not leak
 	ds := NewDataset()
-	_ = ds.SetInt(MustTag(0x00280010), 512)
-	_ = ds.SetString(MustTag(0x00100010), "Doe^John")
-	_ = ds.SetString(MustTag(0x00080016), "1.2.3")
+	_ = ds.SetInt(Tag(0x00280010), 512)
+	_ = ds.SetText(Tag(0x00100010), "Doe^John")
+	_ = ds.SetText(Tag(0x00080016), "1.2.3")
 
 	var got []Tag
 	for _, elem := range ds.Iter() {
 		got = append(got, elem.Tag)
 	}
-	want := []Tag{MustTag(0x00080016), MustTag(0x00100010), MustTag(0x00280010)}
+	want := []Tag{Tag(0x00080016), Tag(0x00100010), Tag(0x00280010)}
 	if len(got) != len(want) {
 		t.Fatalf("Iter() returned %d elements, want %d", len(got), len(want))
 	}
@@ -104,36 +104,36 @@ func TestDatasetIterIsInTagOrder(t *testing.T) {
 	}
 }
 
-func TestDatasetIterAllIsDepthFirst(t *testing.T) {
+func TestDatasetAllElementsIsDepthFirst(t *testing.T) {
 	// pydicom: TestDataset::test_iterall -- the sequence element comes before the
 	// elements of the items it holds.
 	inner := newSemanticsDataset()
 	seq := NewSequence([]*Dataset{inner})
 	outer := NewDataset()
-	_ = outer.SetString(MustTag(0x00080016), "1.2.3")
-	_ = outer.SetSequence(MustTag(0x0040A730), seq)
+	_ = outer.SetText(Tag(0x00080016), "1.2.3")
+	_ = outer.SetSequence(Tag(0x0040A730), seq)
 
 	var order []Tag
-	for _, elem := range outer.IterAll() {
+	for _, elem := range outer.AllElements() {
 		order = append(order, elem.Tag)
 	}
 	if len(order) != 2+inner.Len() {
-		t.Fatalf("IterAll() returned %d elements, want %d", len(order), 2+inner.Len())
+		t.Fatalf("AllElements() returned %d elements, want %d", len(order), 2+inner.Len())
 	}
-	if order[1] != MustTag(0x0040A730) {
-		t.Fatalf("IterAll()[1] = %s, want the sequence element first", order[1])
+	if order[1] != Tag(0x0040A730) {
+		t.Fatalf("AllElements()[1] = %s, want the sequence element first", order[1])
 	}
-	if order[2] != MustTag(0x00100010) {
-		t.Fatalf("IterAll()[2] = %s, want the first item element", order[2])
+	if order[2] != Tag(0x00100010) {
+		t.Fatalf("AllElements()[2] = %s, want the first item element", order[2])
 	}
 }
 
 func TestDatasetWalkRecursiveAndFlat(t *testing.T) {
 	// pydicom: TestDataset::test_walk, test_walk_recursive
 	inner := NewDataset()
-	_ = inner.SetString(MustTag(0x00100010), "Doe^John")
+	_ = inner.SetText(Tag(0x00100010), "Doe^John")
 	outer := NewDataset()
-	_ = outer.SetValue(MustTag(0x0040A730), NewSequence([]*Dataset{inner}))
+	_ = outer.SetValue(Tag(0x0040A730), NewSequence([]*Dataset{inner}))
 
 	var flat int
 	outer.Walk(func(_ *Dataset, _ *Element) { flat++ }, false)
@@ -148,25 +148,25 @@ func TestDatasetWalkRecursiveAndFlat(t *testing.T) {
 	}
 }
 
-func TestDatasetGroupDatasetSemantics(t *testing.T) {
+func TestDatasetGroupElementsSemantics(t *testing.T) {
 	// pydicom: TestDataset::test_group_dataset
 	ds := NewDataset()
-	_ = ds.SetString(MustTag(0x00100010), "Doe^John")
-	_ = ds.SetString(MustTag(0x00100020), "ID123")
-	_ = ds.SetString(MustTag(0x00080016), "1.2.3")
+	_ = ds.SetText(Tag(0x00100010), "Doe^John")
+	_ = ds.SetText(Tag(0x00100020), "ID123")
+	_ = ds.SetText(Tag(0x00080016), "1.2.3")
 
-	group := ds.GroupDataset(0x0010)
+	group := ds.GroupElements(0x0010)
 	if got := group.Len(); got != 2 {
-		t.Fatalf("GroupDataset(0x0010).Len() = %d, want 2", got)
+		t.Fatalf("GroupElements(0x0010).Len() = %d, want 2", got)
 	}
-	if group.Has(MustTag(0x00080016)) {
-		t.Fatal("GroupDataset(0x0010) contains an element from another group")
+	if group.Has(Tag(0x00080016)) {
+		t.Fatal("GroupElements(0x0010) contains an element from another group")
 	}
 
 	// pydicom: test_group_dataset_returns_copy -- mutating the group must not
 	// reach back into the source dataset.
-	_ = group.SetString(MustTag(0x00100010), "Roe^Jane")
-	if v, _ := ds.GetString(MustTag(0x00100010)); v != "Doe^John" {
+	_ = group.SetText(Tag(0x00100010), "Roe^Jane")
+	if v, _ := ds.Text(Tag(0x00100010)); v != "Doe^John" {
 		t.Fatalf("source dataset changed through the group copy: %q", v)
 	}
 }
@@ -175,28 +175,28 @@ func TestDatasetRemovePrivateTagsSemantics(t *testing.T) {
 	// pydicom: TestDataset::test_remove_private_tags,
 	// test_remove_private_tags_in_sequence
 	inner := NewDataset()
-	_ = inner.SetString(MustTag(0x00100010), "Doe^John")
-	_ = inner.SetString(MustTag(0x00091001), "private")
+	_ = inner.SetText(Tag(0x00100010), "Doe^John")
+	_ = inner.SetText(Tag(0x00091001), "private")
 
 	ds := NewDataset()
-	_ = ds.SetString(MustTag(0x00100010), "Doe^John")
-	_ = ds.SetString(MustTag(0x00090010), "ACME 1.0")
-	_ = ds.SetSequence(MustTag(0x0040A730), NewSequence([]*Dataset{inner}))
+	_ = ds.SetText(Tag(0x00100010), "Doe^John")
+	_ = ds.SetText(Tag(0x00090010), "ACME 1.0")
+	_ = ds.SetSequence(Tag(0x0040A730), NewSequence([]*Dataset{inner}))
 
 	ds.RemovePrivateTags()
 
-	if ds.Has(MustTag(0x00090010)) {
+	if ds.Has(Tag(0x00090010)) {
 		t.Fatal("top-level private element survived RemovePrivateTags")
 	}
-	if !ds.Has(MustTag(0x00100010)) {
+	if !ds.Has(Tag(0x00100010)) {
 		t.Fatal("public element was removed")
 	}
-	seq, _ := ds.GetSequence(MustTag(0x0040A730))
+	seq, _ := ds.Sequence(Tag(0x0040A730))
 	item := seq.Get(0)
-	if item.Has(MustTag(0x00091001)) {
+	if item.Has(Tag(0x00091001)) {
 		t.Fatal("nested private element survived RemovePrivateTags")
 	}
-	if !item.Has(MustTag(0x00100010)) {
+	if !item.Has(Tag(0x00100010)) {
 		t.Fatal("nested public element was removed")
 	}
 }
@@ -210,13 +210,13 @@ func TestDatasetEqualSemantics(t *testing.T) {
 	}
 
 	c := newSemanticsDataset()
-	_ = c.SetString(MustTag(0x00100010), "Roe^Jane")
+	_ = c.SetText(Tag(0x00100010), "Roe^Jane")
 	if a.Equal(c) {
 		t.Fatal("Equal() = true for datasets with different values")
 	}
 
 	d := NewDataset()
-	_ = d.SetString(MustTag(0x00100010), "Doe^John")
+	_ = d.SetText(Tag(0x00100010), "Doe^John")
 	if a.Equal(d) {
 		t.Fatal("Equal() = true for datasets with different element counts")
 	}
@@ -233,61 +233,62 @@ func TestDatasetCloneIsIndependent(t *testing.T) {
 		t.Fatal("Clone() is not equal to its source")
 	}
 
-	_ = clone.SetString(MustTag(0x00100010), "Roe^Jane")
-	if v, _ := src.GetString(MustTag(0x00100010)); v != "Doe^John" {
+	_ = clone.SetText(Tag(0x00100010), "Roe^Jane")
+	if v, _ := src.Text(Tag(0x00100010)); v != "Doe^John" {
 		t.Fatalf("source changed through the clone: %q", v)
 	}
 }
 
-func TestDatasetTopOmitsSequenceItems(t *testing.T) {
-	// pydicom: TestDataset::test_top
+func TestDatasetSummaryOmitsSequenceItems(t *testing.T) {
+	// Not pydicom TestDataset::test_top, which checks the parent dataset, not
+	// formatting. This pins the property Summary exists for: no sequence items.
 	inner := NewDataset()
-	_ = inner.SetString(MustTag(0x00100010), "Nested^Name")
+	_ = inner.SetText(Tag(0x00100010), "Nested^Name")
 	ds := NewDataset()
-	_ = ds.SetString(MustTag(0x00100010), "Doe^John")
-	_ = ds.SetSequence(MustTag(0x0040A730), NewSequence([]*Dataset{inner}))
+	_ = ds.SetText(Tag(0x00100010), "Doe^John")
+	_ = ds.SetSequence(Tag(0x0040A730), NewSequence([]*Dataset{inner}))
 
-	top := ds.Top()
-	if !strings.Contains(top, "Doe^John") {
-		t.Fatalf("Top() = %q, missing the top-level element", top)
+	summary := ds.Summary()
+	if !strings.Contains(summary, "Doe^John") {
+		t.Fatalf("Summary() = %q, missing the top-level element", summary)
 	}
-	if strings.Contains(top, "Nested^Name") {
-		t.Fatalf("Top() = %q, should not descend into sequence items", top)
+	if strings.Contains(summary, "Nested^Name") {
+		t.Fatalf("Summary() = %q, should not descend into sequence items", summary)
 	}
 }
 
-func TestDatasetFormattedLinesIncludesSequenceItems(t *testing.T) {
+func TestDatasetLinesIncludesSequenceItems(t *testing.T) {
 	// pydicom: TestDataset::test_formatted_lines
 	inner := NewDataset()
-	_ = inner.SetString(MustTag(0x00100020), "ID123")
+	_ = inner.SetText(Tag(0x00100020), "ID123")
 	ds := NewDataset()
-	_ = ds.SetString(MustTag(0x00100010), "Doe^John")
-	_ = ds.SetSequence(MustTag(0x0040A730), NewSequence([]*Dataset{inner}))
+	_ = ds.SetText(Tag(0x00100010), "Doe^John")
+	_ = ds.SetSequence(Tag(0x0040A730), NewSequence([]*Dataset{inner}))
 
-	lines := ds.FormattedLines(nil)
+	lines := ds.Lines(nil)
 	joined := strings.Join(lines, "\n")
 	if !strings.Contains(joined, "Doe^John") {
-		t.Fatalf("FormattedLines() = %q, missing the top-level element", joined)
+		t.Fatalf("Lines() = %q, missing the top-level element", joined)
 	}
 	if !strings.Contains(joined, "ID123") {
-		t.Fatalf("FormattedLines() = %q, missing the sequence item element", joined)
+		t.Fatalf("Lines() = %q, missing the sequence item element", joined)
 	}
 }
 
-func TestDatasetElementByKeywordSemantics(t *testing.T) {
+func TestDatasetByKeywordSemantics(t *testing.T) {
 	// pydicom: TestDataset::test_data_element
 	ds := newSemanticsDataset()
-	elem, ok := ds.ElementByKeyword("PatientName")
+	elem, ok := ds.ByKeyword("PatientName")
 	if !ok {
-		t.Fatal("ElementByKeyword(PatientName) not found")
+		t.Fatal("ByKeyword(PatientName) not found")
 	}
-	if elem.Tag != MustTag(0x00100010) {
-		t.Fatalf("ElementByKeyword(PatientName).Tag = %s", elem.Tag)
+	if elem.Tag != Tag(0x00100010) {
+		t.Fatalf("ByKeyword(PatientName).Tag = %s", elem.Tag)
 	}
-	if _, ok := ds.ElementByKeyword("SOPClassUID"); ok {
-		t.Fatal("ElementByKeyword(SOPClassUID) found an absent element")
+	if _, ok := ds.ByKeyword("SOPClassUID"); ok {
+		t.Fatal("ByKeyword(SOPClassUID) found an absent element")
 	}
-	if _, ok := ds.ElementByKeyword("NotAKeyword"); ok {
-		t.Fatal("ElementByKeyword(NotAKeyword) found something")
+	if _, ok := ds.ByKeyword("NotAKeyword"); ok {
+		t.Fatal("ByKeyword(NotAKeyword) found something")
 	}
 }

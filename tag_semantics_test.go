@@ -11,6 +11,88 @@ import (
 // cases (test_le_same_class, test_gt_tuple, ...) are Python operator-overloading
 // tests: a Go Tag is a uint32 and uses native ==, so they have no counterpart.
 
+func TestTagParseAcceptsEveryDocumentedForm(t *testing.T) {
+	// pydicom: tests/test_tag.py::TestTag::test_constructor_str and friends --
+	// every string spelling a caller may hold reaches the same tag.
+	tests := []struct {
+		name string
+		in   string
+		want Tag
+	}{
+		{"hex_string", "00100010", Tag(0x00100010)},
+		{"tuple_string", "(0010,0010)", Tag(0x00100010)},
+		{"keyword", "PatientName", Tag(0x00100010)},
+		{"delimiter_hex_string", "FFFEE000", ItemTag},
+		{"delimiter_tuple_string", "(FFFE,E000)", ItemTag},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := tag.Parse(tt.in)
+			if err != nil {
+				t.Fatalf("tag.Parse(%q) error = %v", tt.in, err)
+			}
+			if got != tt.want {
+				t.Fatalf("tag.Parse(%q) = %s, want %s", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestTagParseRejectsUnknownKeyword(t *testing.T) {
+	// pydicom: TestTag::test_constructor_str_invalid
+	if _, err := tag.Parse("NotAKeyword"); err == nil {
+		t.Fatal("tag.Parse(NotAKeyword) = nil error, want an error")
+	}
+	// A non-string argument is not a value this API can receive any more: the
+	// dynamic parser that accepted one and reported group 0 is gone.
+	if _, err := tag.Parse(""); err == nil {
+		t.Fatal(`tag.Parse("") = nil error, want an error`)
+	}
+}
+
+// A tag is an unsigned 32-bit value, so the hex string form has to reach past
+// 0x7FFFFFFF. Parsing it as signed silently lost every group from 8000 up --
+// including the three tags the encapsulation and sequence machinery is built
+// from.
+//
+// pydicom accepts all of these (tag.py uses int(arg, 16), which has no width),
+// so a port that rejected them would be a parity break, not a stricter reading.
+func TestTagParseAcceptsHexStringsAboveInt32(t *testing.T) {
+	for _, tt := range []struct {
+		in   string
+		want Tag
+	}{
+		{"7FE00010", Tag(0x7FE00010)},
+		{"80000000", Tag(0x80000000)},
+		{"FFFEE000", ItemTag},
+		{"FFFEE00D", ItemDelimiterTag},
+		{"FFFEE0DD", SequenceDelimiterTag},
+		{"FFFFFFFF", Tag(0xFFFFFFFF)},
+	} {
+		t.Run(tt.in, func(t *testing.T) {
+			got, err := tag.Parse(tt.in)
+			if err != nil {
+				t.Fatalf("tag.Parse(%q): %v", tt.in, err)
+			}
+			if got != tt.want {
+				t.Errorf("tag.Parse(%q) = %08X, want %08X", tt.in, uint32(got), uint32(tt.want))
+			}
+			// JSONKey is the inverse, so the pair has to round-trip.
+			if key := got.JSONKey(); key != tt.in {
+				t.Errorf("tag.Parse(%q).JSONKey() = %q", tt.in, key)
+			}
+		})
+	}
+}
+
+// Nine hex digits is not a tag, and widening the parse must not start accepting
+// one by truncating it.
+func TestTagParseRejectsAnOverlongHexString(t *testing.T) {
+	if got, err := tag.Parse("1FFFEE000"); err == nil {
+		t.Errorf("tag.Parse(%q) = %08X, want an error", "1FFFEE000", uint32(got))
+	}
+}
+
 func TestTagGroupAndElement(t *testing.T) {
 	// pydicom: TestBaseTag::test_group, test_element
 	tests := []struct {
@@ -19,10 +101,10 @@ func TestTagGroupAndElement(t *testing.T) {
 		wantGroup   int
 		wantElement int
 	}{
-		{"patient_name", MustTag(0x00100010), 0x0010, 0x0010},
-		{"pixel_data", MustTag(0x7FE00010), 0x7FE0, 0x0010},
-		{"high_group", MustTag(0x00090001), 0x0009, 0x0001},
-		{"group_length", MustTag(0x00100000), 0x0010, 0x0000},
+		{"patient_name", Tag(0x00100010), 0x0010, 0x0010},
+		{"pixel_data", Tag(0x7FE00010), 0x7FE0, 0x0010},
+		{"high_group", Tag(0x00090001), 0x0009, 0x0001},
+		{"group_length", Tag(0x00100000), 0x0010, 0x0000},
 	}
 
 	for _, tt := range tests {
@@ -44,9 +126,9 @@ func TestTagIsPrivate(t *testing.T) {
 		tag  Tag
 		want bool
 	}{
-		{"even_group_is_public", MustTag(0x00100010), false},
-		{"odd_group_is_private", MustTag(0x00090001), true},
-		{"odd_file_meta_group_is_public", MustTag(0x00020010), false},
+		{"even_group_is_public", Tag(0x00100010), false},
+		{"odd_group_is_private", Tag(0x00090001), true},
+		{"odd_file_meta_group_is_public", Tag(0x00020010), false},
 	}
 
 	for _, tt := range tests {
@@ -66,10 +148,10 @@ func TestTagPrivateCreatorMapping(t *testing.T) {
 		wantCreator Tag
 		wantIsCreat bool
 	}{
-		{"creator_element_range", MustTag(0x00090010), MustTag(0x00090000), true},
-		{"data_element_maps_to_creator", MustTag(0x00091001), MustTag(0x00090010), false},
-		{"creator_itself", MustTag(0x000900AB), MustTag(0x00090000), true},
-		{"public_tag_creator_is_not_flagged", MustTag(0x00100010), MustTag(0x00100000), false},
+		{"creator_element_range", Tag(0x00090010), Tag(0x00090000), true},
+		{"data_element_maps_to_creator", Tag(0x00091001), Tag(0x00090010), false},
+		{"creator_itself", Tag(0x000900AB), Tag(0x00090000), true},
+		{"public_tag_creator_is_not_flagged", Tag(0x00100010), Tag(0x00100000), false},
 	}
 
 	for _, tt := range tests {
@@ -92,8 +174,8 @@ func TestTagStringAndJSONKey(t *testing.T) {
 		wantStr string
 		wantKey string
 	}{
-		{"patient_name", MustTag(0x00100010), "(0010,0010)", "00100010"},
-		{"pixel_data", MustTag(0x7FE00010), "(7FE0,0010)", "7FE00010"},
+		{"patient_name", Tag(0x00100010), "(0010,0010)", "00100010"},
+		{"pixel_data", Tag(0x7FE00010), "(7FE0,0010)", "7FE00010"},
 		{"item", ItemTag, "(FFFE,E000)", "FFFEE000"},
 	}
 
@@ -111,7 +193,7 @@ func TestTagStringAndJSONKey(t *testing.T) {
 
 func TestTagMarshalText(t *testing.T) {
 	// pydicom: TestBaseTag::test_str via JSON serialisation of a tag
-	var m encoding.TextMarshaler = MustTag(0x00100010)
+	var m encoding.TextMarshaler = Tag(0x00100010)
 	got, err := m.MarshalText()
 	if err != nil {
 		t.Fatalf("MarshalText() error = %v", err)
@@ -124,8 +206,8 @@ func TestTagMarshalText(t *testing.T) {
 func TestTagOrdering(t *testing.T) {
 	// pydicom: TestBaseTag::test_lt_same_class, test_le_same_class,
 	// test_gt_same_class, test_ge_same_class (native Go comparisons)
-	small := MustTag(0x00100010)
-	large := MustTag(0x00100020)
+	small := Tag(0x00100010)
+	large := Tag(0x00100020)
 	if !(small < large) {
 		t.Fatal("small < large should hold")
 	}
@@ -153,71 +235,5 @@ func TestTagDelimiterConstants(t *testing.T) {
 	}
 	if SequenceDelimiterTag != 0xFFFEE0DD {
 		t.Fatalf("SequenceDelimiterTag = %s, want (FFFE,E0DD)", SequenceDelimiterTag)
-	}
-}
-
-func TestParseTagAcceptsEveryDocumentedForm(t *testing.T) {
-	// pydicom: tests/test_tag.py::TestTag::test_constructor_str and friends --
-	// every spelling a caller may hold has to reach the same tag.
-	tests := []struct {
-		name string
-		in   interface{}
-		want Tag
-	}{
-		{"hex_int", 0x00100010, MustTag(0x00100010)},
-		{"hex_string", "00100010", MustTag(0x00100010)},
-		{"tuple_string", "(0010,0010)", MustTag(0x00100010)},
-		{"keyword", "PatientName", MustTag(0x00100010)},
-		{"uint32", uint32(0x00100010), MustTag(0x00100010)},
-		{"pair_of_ints", [2]int{0x0010, 0x0010}, MustTag(0x00100010)},
-		{"group_element_args", []int{0x0010, 0x0010}, MustTag(0x00100010)},
-		{"delimiter_hex_string", "FFFEE000", ItemTag},
-		{"delimiter_tuple_string", "(FFFE,E000)", ItemTag},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var got Tag
-			var err error
-			if args, ok := tt.in.([]int); ok {
-				got = MustTag(args[0], args[1])
-			} else {
-				got, err = ParseTag(tt.in)
-			}
-			if err != nil {
-				t.Fatalf("ParseTag(%v) error = %v", tt.in, err)
-			}
-			if got != tt.want {
-				t.Fatalf("ParseTag(%v) = %s, want %s", tt.in, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestParseTagRejectsUnknownKeyword(t *testing.T) {
-	// pydicom: TestTag::test_constructor_str_invalid
-	if _, err := ParseTag("NotAKeyword"); err == nil {
-		t.Fatal("ParseTag(NotAKeyword) = nil error, want an error")
-	}
-	if _, err := ParseTag(3.5); err == nil {
-		t.Fatal("ParseTag(float64) = nil error, want an error")
-	}
-}
-
-func TestTagPackageParseHighBitValues(t *testing.T) {
-	// The godicom ParseTag comment says a tag is an unsigned 32-bit value and a
-	// signed parse would reject everything from 0x80000000 up. The tag package's
-	// own Parse has to agree with it, delimiters included.
-	tests := []string{"FFFEE000", "FFFEE00D", "FFFEE0DD", "80000000"}
-	for _, in := range tests {
-		t.Run(in, func(t *testing.T) {
-			got, err := tag.Parse(in)
-			if err != nil {
-				t.Fatalf("tag.Parse(%q) error = %v", in, err)
-			}
-			if want, _ := ParseTag(in); got != want {
-				t.Fatalf("tag.Parse(%q) = %s, godicom.ParseTag = %s", in, got, want)
-			}
-		})
 	}
 }

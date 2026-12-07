@@ -88,7 +88,7 @@ func TestVRMismatchIsLoggedWithoutAHook(t *testing.T) {
 	l := slog.New(&memHandler{level: slog.LevelWarn, buf: &buf})
 
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewDataElement(godicom.MustTag("PatientName"), godicom.VRSH, "Doe^Jane"))
+	ds.Set(godicom.NewElement(godicom.MustTag("PatientName"), godicom.VRSH, "Doe^Jane"))
 	data, err := godicom.EncodeDataset(ds, godicom.ExplicitVRLittleEndian)
 	if err != nil {
 		t.Fatal(err)

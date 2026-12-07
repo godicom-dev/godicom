@@ -40,7 +40,7 @@ func (fd *FileDataset) DisplayFrame(frameIndex int, opts ...pixels.DisplayOption
 		return fd.PixelBytes(pixels.WithRaw(false), pixels.WithFrameIndex(frameIndex))
 	}
 
-	pi, _ := fd.GetString(tag.PhotometricInterpretation)
+	pi, _ := fd.Text(tag.PhotometricInterpretation)
 	if strings.EqualFold(strings.TrimSpace(pi), "PALETTE COLOR") {
 		samples, err := fd.PixelSamples(pixels.WithRaw(true), pixels.WithFrameIndex(frameIndex))
 		if err != nil {
@@ -70,7 +70,7 @@ func (fd *FileDataset) DisplayFrame(frameIndex int, opts ...pixels.DisplayOption
 	if err != nil {
 		return nil, err
 	}
-	pi, _ = fd.GetString(tag.PhotometricInterpretation)
+	pi, _ = fd.Text(tag.PhotometricInterpretation)
 	if strings.TrimSpace(pi) == "MONOCHROME1" {
 		view = pixels.InvertValues(view)
 	}
@@ -96,18 +96,18 @@ func (fd *FileDataset) needsDisplayLUT(g *functionalGroups) bool {
 	}
 	for _, item := range g.sources(0) {
 		for _, seqTag := range []tag.Tag{tag.ModalityLUTSequence, tag.VOILUTSequence} {
-			if seq, ok := item.GetSequence(seqTag); ok && seq != nil && seq.Len() > 0 {
+			if seq, ok := item.Sequence(seqTag); ok && seq != nil && seq.Len() > 0 {
 				return true
 			}
 		}
 	}
 	for _, item := range g.macros(tag.PixelValueTransformationSequence) {
-		if seq, ok := item.GetSequence(tag.ModalityLUTSequence); ok && seq != nil && seq.Len() > 0 {
+		if seq, ok := item.Sequence(tag.ModalityLUTSequence); ok && seq != nil && seq.Len() > 0 {
 			return true
 		}
 	}
 	for _, item := range g.macros(tag.FrameVOILUTSequence) {
-		if seq, ok := item.GetSequence(tag.VOILUTSequence); ok && seq != nil && seq.Len() > 0 {
+		if seq, ok := item.Sequence(tag.VOILUTSequence); ok && seq != nil && seq.Len() > 0 {
 			return true
 		}
 	}

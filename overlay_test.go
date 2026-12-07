@@ -45,12 +45,12 @@ func TestOverlayReshape(t *testing.T) {
 	// OverlayArray returns for two frames of 1x8.
 	ds := NewDataset()
 	group := 0x6000
-	ds.Set(NewDataElement(overlayTag(group, 0x0010), VRUS, 1))
-	ds.Set(NewDataElement(overlayTag(group, 0x0011), VRUS, 8))
-	ds.Set(NewDataElement(overlayTag(group, 0x0015), VRIS, "2"))
-	ds.Set(NewDataElement(overlayTag(group, 0x0100), VRUS, 1))
+	ds.Set(NewElement(overlayTag(group, 0x0010), VRUS, 1))
+	ds.Set(NewElement(overlayTag(group, 0x0011), VRUS, 8))
+	ds.Set(NewElement(overlayTag(group, 0x0015), VRIS, "2"))
+	ds.Set(NewElement(overlayTag(group, 0x0100), VRUS, 1))
 	// Frame 0: 0x01 = bit 0 set. Frame 1: 0x80 = bit 7 set.
-	ds.Set(NewDataElement(overlayTag(group, 0x3000), VROB, []byte{0x01, 0x80}))
+	ds.Set(NewElement(overlayTag(group, 0x3000), VROB, []byte{0x01, 0x80}))
 
 	ov, err := ds.OverlayArray(group)
 	if err != nil {
@@ -75,11 +75,11 @@ func TestOverlayReshape(t *testing.T) {
 func TestOverlayArrayInvalidFrames(t *testing.T) {
 	ds := NewDataset()
 	group := 0x6000
-	ds.Set(NewDataElement(overlayTag(group, 0x0010), VRUS, 4))
-	ds.Set(NewDataElement(overlayTag(group, 0x0011), VRUS, 5))
-	ds.Set(NewDataElement(overlayTag(group, 0x0015), VRIS, "0"))
-	ds.Set(NewDataElement(overlayTag(group, 0x0100), VRUS, 1))
-	ds.Set(NewDataElement(overlayTag(group, 0x3000), VROB, []byte{0}))
+	ds.Set(NewElement(overlayTag(group, 0x0010), VRUS, 4))
+	ds.Set(NewElement(overlayTag(group, 0x0011), VRUS, 5))
+	ds.Set(NewElement(overlayTag(group, 0x0015), VRIS, "0"))
+	ds.Set(NewElement(overlayTag(group, 0x0100), VRUS, 1))
+	ds.Set(NewElement(overlayTag(group, 0x3000), VROB, []byte{0}))
 	_, err := ds.OverlayArray(group)
 	if err == nil || !strings.Contains(err.Error(), "value of 0 for (60xx,0015)") {
 		t.Fatalf("err = %v", err)

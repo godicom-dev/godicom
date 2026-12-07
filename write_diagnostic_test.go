@@ -58,7 +58,7 @@ func TestWriteReportsFractionalIS(t *testing.T) {
 	tg := MustTag("EchoNumbers")
 	build := func() *Dataset {
 		ds := NewDataset()
-		ds.Set(NewDataElement(tg, VRIS, 1.5))
+		ds.Set(NewElement(tg, VRIS, 1.5))
 		return ds
 	}
 
@@ -110,7 +110,7 @@ func TestWriteReportsOverlongDS(t *testing.T) {
 		t.Fatal(err)
 	}
 	ds := NewDataset()
-	ds.Set(NewDataElement(tg, VRDS, val))
+	ds.Set(NewElement(tg, VRDS, val))
 
 	rec := &diagRecorder{}
 	encoded, err := writeWithDiagnostics(t, ds, rec)
@@ -133,7 +133,7 @@ func TestWriteReportsISOutOfRange(t *testing.T) {
 	t.Parallel()
 	tg := MustTag("EchoNumbers")
 	ds := NewDataset()
-	ds.Set(NewDataElement(tg, VRIS, int64(3000000000)))
+	ds.Set(NewElement(tg, VRIS, int64(3000000000)))
 
 	rec := &diagRecorder{}
 	if _, err := writeWithDiagnostics(t, ds, rec); err != nil {
@@ -171,7 +171,7 @@ func TestWriteReportsNothingForValidNumberStrings(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			ds := NewDataset()
-			ds.Set(NewDataElement(MustTag(tc.tag), tc.vr, tc.value))
+			ds.Set(NewElement(MustTag(tc.tag), tc.vr, tc.value))
 			rec := &diagRecorder{reject: true}
 			if _, err := writeWithDiagnostics(t, ds, rec); err != nil {
 				t.Fatalf("write failed: %v", err)
@@ -199,8 +199,8 @@ func TestWriteDiagnosticCarriesSequencePath(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			item := NewDataset()
-			item.Set(NewDataElement(inner, VRIS, 1.5))
-			elem := NewDataElement(seqTag, VRSQ, NewSequence([]*Dataset{item}))
+			item.Set(NewElement(inner, VRIS, 1.5))
+			elem := NewElement(seqTag, VRSQ, NewSequence([]*Dataset{item}))
 			elem.IsUndefinedLength = undefined
 			ds := NewDataset()
 			ds.Set(elem)
@@ -226,10 +226,10 @@ func TestWriteDiagnosticPathIsPoppedAfterASequence(t *testing.T) {
 	after := MustTag("InstanceNumber")
 
 	item := NewDataset()
-	item.Set(NewDataElement(inner, VRIS, 1.5))
+	item.Set(NewElement(inner, VRIS, 1.5))
 	ds := NewDataset()
-	ds.Set(NewDataElement(seqTag, VRSQ, NewSequence([]*Dataset{item})))
-	ds.Set(NewDataElement(after, VRIS, 2.5))
+	ds.Set(NewElement(seqTag, VRSQ, NewSequence([]*Dataset{item})))
+	ds.Set(NewElement(after, VRIS, 2.5))
 
 	rec := &diagRecorder{}
 	if _, err := writeWithDiagnostics(t, ds, rec); err != nil {
@@ -268,7 +268,7 @@ func TestWriteDoesNotReportValuesWrittenFromRawBytes(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := NewDataset()
-	source.Set(NewDataElement(tg, VRDS, val))
+	source.Set(NewElement(tg, VRDS, val))
 	encoded, err := EncodeDataset(source, ExplicitVRLittleEndian)
 	if err != nil {
 		t.Fatal(err)

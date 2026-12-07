@@ -8,8 +8,8 @@ import (
 
 func TestDecodeDatasetRoundtripImplicit(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag("PatientName"), VRPN, "Tube^HeNe"))
-	ds.Set(NewDataElement(MustTag("PatientID"), VRLO, "Test1101"))
+	ds.Set(NewElement(MustTag("PatientName"), VRPN, "Tube^HeNe"))
+	ds.Set(NewElement(MustTag("PatientID"), VRLO, "Test1101"))
 
 	encoded, err := EncodeDataset(ds, ImplicitVRLittleEndian)
 	if err != nil {
@@ -19,11 +19,11 @@ func TestDecodeDatasetRoundtripImplicit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	name, ok := got.GetString(MustTag("PatientName"))
+	name, ok := got.Text(MustTag("PatientName"))
 	if !ok || name != "Tube^HeNe" {
 		t.Fatalf("PatientName=%q ok=%v", name, ok)
 	}
-	id, ok := got.GetString(MustTag("PatientID"))
+	id, ok := got.Text(MustTag("PatientID"))
 	if !ok || id != "Test1101" {
 		t.Fatalf("PatientID=%q ok=%v", id, ok)
 	}
@@ -31,8 +31,8 @@ func TestDecodeDatasetRoundtripImplicit(t *testing.T) {
 
 func TestDecodeDatasetRoundtripExplicit(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, "1.2.840.10008.5.1.4.1.1.7"))
-	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, "1.2.3.4.5"))
+	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, "1.2.840.10008.5.1.4.1.1.7"))
+	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, "1.2.3.4.5"))
 
 	encoded, err := ds.Encode(ExplicitVRLittleEndian)
 	if err != nil {
@@ -42,7 +42,7 @@ func TestDecodeDatasetRoundtripExplicit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sop, _ := got.GetString(MustTag("SOPClassUID"))
+	sop, _ := got.Text(MustTag("SOPClassUID"))
 	if sop != "1.2.840.10008.5.1.4.1.1.7" {
 		t.Fatalf("SOPClassUID=%q", sop)
 	}
@@ -58,11 +58,11 @@ func TestDecodeDatasetMatchesPynetdicomFindIdentifier(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	level, _ := ds.GetString(MustTag("QueryRetrieveLevel"))
+	level, _ := ds.Text(MustTag("QueryRetrieveLevel"))
 	if level != "PATIENT" {
 		t.Fatalf("QueryRetrieveLevel=%q", level)
 	}
-	pid, _ := ds.GetString(MustTag("PatientID"))
+	pid, _ := ds.Text(MustTag("PatientID"))
 	if pid != "*" {
 		t.Fatalf("PatientID=%q", pid)
 	}
@@ -170,7 +170,7 @@ func TestDecodeDatasetStrictEveryEntryPoint(t *testing.T) {
 
 func TestDecodeDatasetStrictAcceptsCompleteDataset(t *testing.T) {
 	want := NewDataset()
-	want.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, "1.2.3.4.5"))
+	want.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, "1.2.3.4.5"))
 	encoded, err := EncodeDataset(want, ExplicitVRLittleEndian)
 	if err != nil {
 		t.Fatal(err)
@@ -179,7 +179,7 @@ func TestDecodeDatasetStrictAcceptsCompleteDataset(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	uid, ok := got.GetString(MustTag("SOPInstanceUID"))
+	uid, ok := got.Text(MustTag("SOPInstanceUID"))
 	if !ok || uid != "1.2.3.4.5" {
 		t.Fatalf("SOPInstanceUID=%q ok=%v", uid, ok)
 	}
@@ -221,7 +221,7 @@ func TestDecodeDatasetStrictLeavesOtherDiagnosticsAlone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("VR mismatch rejected by a strict decode: %v", err)
 	}
-	if v, ok := got.GetString(MustTag("PatientName")); !ok || v != "ab" {
+	if v, ok := got.Text(MustTag("PatientName")); !ok || v != "ab" {
 		t.Fatalf("PatientName=%q ok=%v", v, ok)
 	}
 }

@@ -19,7 +19,7 @@ type elementSetter interface {
 
 func setSQ(t *testing.T, d elementSetter, tg Tag, items ...*Dataset) {
 	t.Helper()
-	d.Set(NewDataElement(tg, VRSQ, NewSequence(items)))
+	d.Set(NewElement(tg, VRSQ, NewSequence(items)))
 }
 
 // enhancedDataset builds a two-frame enhanced instance: a 2x2 16-bit
@@ -28,14 +28,14 @@ func setSQ(t *testing.T, d elementSetter, tg Tag, items ...*Dataset) {
 func enhancedDataset(t *testing.T) *FileDataset {
 	t.Helper()
 	fd := newLUTDataset()
-	fd.Set(NewDataElement(tag.NumberOfFrames, VRIS, 2))
+	fd.Set(NewElement(tag.NumberOfFrames, VRIS, 2))
 	pix := make([]byte, 16)
 	for frame := 0; frame < 2; frame++ {
 		for i, v := range []uint16{0, 1, 2, 3} {
 			binary.LittleEndian.PutUint16(pix[(frame*4+i)*2:], v)
 		}
 	}
-	fd.Set(NewDataElement(tag.PixelData, VROW, pix))
+	fd.Set(NewElement(tag.PixelData, VROW, pix))
 	return fd
 }
 
@@ -57,7 +57,7 @@ func macro(t *testing.T, macroTag Tag, elem *Dataset) *Dataset {
 
 // dsElement is a one-line helper for a typed element inside a macro item.
 func dsElement(tg Tag, value string) *Element {
-	return NewDataElement(tg, VRDS, value)
+	return NewElement(tg, VRDS, value)
 }
 
 func TestFunctionalGroupsForResolution(t *testing.T) {
@@ -149,7 +149,7 @@ func TestEnhancedCTFixtureUsesSharedFunctionalGroups(t *testing.T) {
 		tag.RescaleSlope, tag.RescaleIntercept,
 		tag.WindowCenter, tag.WindowWidth, tag.PixelSpacing, tag.SliceThickness,
 	} {
-		if _, ok := ds.GetFloat(tg); ok {
+		if _, ok := ds.Float(tg); ok {
 			t.Fatalf("(%04X,%04X) unexpectedly present at the top level", tg.Group(), tg.Element())
 		}
 	}
@@ -210,18 +210,18 @@ func TestPixelMeasuresFromEnhancedFile(t *testing.T) {
 
 func TestPixelMeasuresPrecedenceAndFallback(t *testing.T) {
 	fd := enhancedDataset(t)
-	fd.Set(NewDataElement(tag.PixelSpacing, VRDS, NewMultiValue([]string{"1", "1"})))
+	fd.Set(NewElement(tag.PixelSpacing, VRDS, NewMultiValue([]string{"1", "1"})))
 	fd.Set(dsElement(tag.SliceThickness, "1"))
 
 	sharedMacro := NewDataset()
-	sharedMacro.Set(NewDataElement(tag.PixelSpacing, VRDS, NewMultiValue([]string{"2", "3"})))
+	sharedMacro.Set(NewElement(tag.PixelSpacing, VRDS, NewMultiValue([]string{"2", "3"})))
 	sharedMacro.Set(dsElement(tag.SliceThickness, "4"))
 	sharedMacro.Set(dsElement(tag.SpacingBetweenSlices, "5"))
 	shared := sharedGroup(t, fd)
 	setSQ(t, shared, tag.PixelMeasuresSequence, sharedMacro)
 
 	frame0Macro := NewDataset()
-	frame0Macro.Set(NewDataElement(tag.PixelSpacing, VRDS, NewMultiValue([]string{"6", "7"})))
+	frame0Macro.Set(NewElement(tag.PixelSpacing, VRDS, NewMultiValue([]string{"6", "7"})))
 	setSQ(t, fd, tag.PerFrameFunctionalGroupsSequence,
 		macro(t, tag.PixelMeasuresSequence, frame0Macro), NewDataset())
 
@@ -271,7 +271,7 @@ func TestFrameCountFromPerFrameFunctionalGroups(t *testing.T) {
 
 	// An explicit NumberOfFrames wins; the standard requires the two agree but
 	// we do not silently second-guess a value the file states outright.
-	fd.Set(NewDataElement(tag.NumberOfFrames, VRIS, 2))
+	fd.Set(NewElement(tag.NumberOfFrames, VRIS, 2))
 	desc, err = pixels.DescriptorFromFile(fd)
 	if err != nil {
 		t.Fatal(err)
@@ -456,10 +456,10 @@ func TestDisplayFrameEnhancedCTDiffersWithoutFunctionalGroups(t *testing.T) {
 func TestApplyPresentationLUTShapeForFrame(t *testing.T) {
 	fd := enhancedDataset(t)
 	shared := sharedGroup(t, fd)
-	shared.Set(NewDataElement(tag.PresentationLUTShape, VRCS, "IDENTITY"))
+	shared.Set(NewElement(tag.PresentationLUTShape, VRCS, "IDENTITY"))
 
 	inverse := NewDataset()
-	inverse.Set(NewDataElement(tag.PresentationLUTShape, VRCS, "INVERSE"))
+	inverse.Set(NewElement(tag.PresentationLUTShape, VRCS, "INVERSE"))
 	setSQ(t, fd, tag.PerFrameFunctionalGroupsSequence,
 		macro(t, tag.FrameVOILUTSequence, inverse), NewDataset())
 
@@ -492,10 +492,10 @@ func TestApplyPresentationLUTShapeForFrame(t *testing.T) {
 
 func TestNeedsDisplayLUTSeesFunctionalGroups(t *testing.T) {
 	fd := enhancedDataset(t)
-	fd.Set(NewDataElement(tag.BitsAllocated, VRUS, 8))
-	fd.Set(NewDataElement(tag.BitsStored, VRUS, 8))
-	fd.Set(NewDataElement(tag.SamplesPerPixel, VRUS, 3))
-	fd.Set(NewDataElement(tag.PhotometricInterpretation, VRCS, "RGB"))
+	fd.Set(NewElement(tag.BitsAllocated, VRUS, 8))
+	fd.Set(NewElement(tag.BitsStored, VRUS, 8))
+	fd.Set(NewElement(tag.SamplesPerPixel, VRUS, 3))
+	fd.Set(NewElement(tag.PhotometricInterpretation, VRCS, "RGB"))
 
 	g, err := fd.functionalGroupsFor(0)
 	if err != nil {
@@ -531,27 +531,27 @@ func TestNeedsDisplayLUTSeesFunctionalGroups(t *testing.T) {
 
 func TestApplyColorLUTForFrameSelectsEnhancedPalette(t *testing.T) {
 	fd := newLUTDataset()
-	fd.Set(NewDataElement(tag.Rows, VRUS, 1))
-	fd.Set(NewDataElement(tag.Columns, VRUS, 2))
-	fd.Set(NewDataElement(tag.BitsAllocated, VRUS, 8))
-	fd.Set(NewDataElement(tag.BitsStored, VRUS, 8))
-	fd.Set(NewDataElement(tag.NumberOfFrames, VRIS, 2))
-	fd.Set(NewDataElement(tag.PhotometricInterpretation, VRCS, "PALETTE COLOR"))
-	fd.Set(NewDataElement(tag.PixelData, VROW, []byte{0, 1, 0, 1}))
+	fd.Set(NewElement(tag.Rows, VRUS, 1))
+	fd.Set(NewElement(tag.Columns, VRUS, 2))
+	fd.Set(NewElement(tag.BitsAllocated, VRUS, 8))
+	fd.Set(NewElement(tag.BitsStored, VRUS, 8))
+	fd.Set(NewElement(tag.NumberOfFrames, VRIS, 2))
+	fd.Set(NewElement(tag.PhotometricInterpretation, VRCS, "PALETTE COLOR"))
+	fd.Set(NewElement(tag.PixelData, VROW, []byte{0, 1, 0, 1}))
 
 	palette := func(uid string, red, green, blue []byte) *Dataset {
 		item := NewDataset()
-		item.Set(NewDataElement(tag.PaletteColorLookupTableUID, VRUI, uid))
+		item.Set(NewElement(tag.PaletteColorLookupTableUID, VRUI, uid))
 		for _, tg := range []Tag{
 			tag.RedPaletteColorLookupTableDescriptor,
 			tag.GreenPaletteColorLookupTableDescriptor,
 			tag.BluePaletteColorLookupTableDescriptor,
 		} {
-			item.Set(NewDataElement(tg, VRUS, []int{2, 0, 8}))
+			item.Set(NewElement(tg, VRUS, []int{2, 0, 8}))
 		}
-		item.Set(NewDataElement(tag.RedPaletteColorLookupTableData, VROW, red))
-		item.Set(NewDataElement(tag.GreenPaletteColorLookupTableData, VROW, green))
-		item.Set(NewDataElement(tag.BluePaletteColorLookupTableData, VROW, blue))
+		item.Set(NewElement(tag.RedPaletteColorLookupTableData, VROW, red))
+		item.Set(NewElement(tag.GreenPaletteColorLookupTableData, VROW, green))
+		item.Set(NewElement(tag.BluePaletteColorLookupTableData, VROW, blue))
 		return item
 	}
 	setSQ(t, fd, tag.EnhancedPaletteColorLookupTableSequence,
@@ -561,7 +561,7 @@ func TestApplyColorLUTForFrameSelectsEnhancedPalette(t *testing.T) {
 
 	frameUID := func(uid string) *Dataset {
 		item := NewDataset()
-		item.Set(NewDataElement(tag.PaletteColorLookupTableUID, VRUI, uid))
+		item.Set(NewElement(tag.PaletteColorLookupTableUID, VRUI, uid))
 		return item
 	}
 	setSQ(t, fd, tag.PerFrameFunctionalGroupsSequence, frameUID("1.2.3"), frameUID("1.2.4"))
@@ -597,7 +597,7 @@ func TestApplyColorLUTForFrameSelectsEnhancedPalette(t *testing.T) {
 	}
 
 	fd.Delete(tag.PerFrameFunctionalGroupsSequence)
-	fd.Set(NewDataElement(tag.PaletteColorLookupTableUID, VRUI, "1.2.4"))
+	fd.Set(NewElement(tag.PaletteColorLookupTableUID, VRUI, "1.2.4"))
 	out, err := ApplyColorLUTForFrame(in, fd, 0, "")
 	if err != nil {
 		t.Fatalf("top-level UID: %v", err)
@@ -606,7 +606,7 @@ func TestApplyColorLUTForFrameSelectsEnhancedPalette(t *testing.T) {
 		t.Fatalf("top-level UID selected the wrong palette: %d", out.At(0, 0))
 	}
 
-	fd.Set(NewDataElement(tag.PaletteColorLookupTableUID, VRUI, "9.9.9"))
+	fd.Set(NewElement(tag.PaletteColorLookupTableUID, VRUI, "9.9.9"))
 	if _, err := ApplyColorLUTForFrame(in, fd, 0, ""); err == nil ||
 		!strings.Contains(err.Error(), "no Enhanced Palette Color Lookup Table matches UID") {
 		t.Fatalf("unmatched UID: %v", err)

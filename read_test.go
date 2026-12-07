@@ -18,7 +18,7 @@ func TestReadFileRTPlanSequence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	beamSeq, ok := plan.GetSequence(MustTag("BeamSequence"))
+	beamSeq, ok := plan.Sequence(MustTag("BeamSequence"))
 	if !ok {
 		t.Fatal("BeamSequence missing or not SQ")
 	}
@@ -26,14 +26,14 @@ func TestReadFileRTPlanSequence(t *testing.T) {
 		t.Fatalf("BeamSequence len = %d, want 1", beamSeq.Len())
 	}
 	beam := beamSeq.Get(0)
-	machineName, ok := beam.GetString(MustTag("TreatmentMachineName"))
+	machineName, ok := beam.Text(MustTag("TreatmentMachineName"))
 	if !ok {
 		t.Fatal("TreatmentMachineName missing")
 	}
 	if machineName != "unit001" {
 		t.Fatalf("TreatmentMachineName = %q, want unit001", machineName)
 	}
-	controlPointSeq, ok := beam.GetSequence(MustTag("ControlPointSequence"))
+	controlPointSeq, ok := beam.Sequence(MustTag("ControlPointSequence"))
 	if !ok {
 		t.Fatal("ControlPointSequence missing or not SQ")
 	}
@@ -42,19 +42,19 @@ func TestReadFileRTPlanSequence(t *testing.T) {
 	}
 	cp0 := controlPointSeq.Get(0)
 	cp1 := controlPointSeq.Get(1)
-	doseReferenceSeq, ok := cp1.GetSequence(MustTag("ReferencedDoseReferenceSequence"))
+	doseReferenceSeq, ok := cp1.Sequence(MustTag("ReferencedDoseReferenceSequence"))
 	if !ok {
 		t.Fatal("ReferencedDoseReferenceSequence missing or not SQ")
 	}
 	doseReference := doseReferenceSeq.Get(0)
-	coefficient, ok := doseReference.GetFloat(MustTag("CumulativeDoseReferenceCoefficient"))
+	coefficient, ok := doseReference.Float(MustTag("CumulativeDoseReferenceCoefficient"))
 	if !ok {
 		t.Fatal("CumulativeDoseReferenceCoefficient missing")
 	}
 	if math.Abs(coefficient-0.9990268) > 1e-9 {
 		t.Fatalf("CumulativeDoseReferenceCoefficient = %g, want 0.9990268", coefficient)
 	}
-	positionSeq, ok := cp0.GetSequence(MustTag("BeamLimitingDevicePositionSequence"))
+	positionSeq, ok := cp0.Sequence(MustTag("BeamLimitingDevicePositionSequence"))
 	if !ok {
 		t.Fatal("BeamLimitingDevicePositionSequence missing or not SQ")
 	}
@@ -87,19 +87,19 @@ func TestReadFileCTValues(t *testing.T) {
 	if implementationClassUID.Value != UID("1.3.6.1.4.1.5962.2") {
 		t.Fatalf("ImplementationClassUID = %v, want 1.3.6.1.4.1.5962.2", implementationClassUID.Value)
 	}
-	rows, ok := ct.GetInt(MustTag("Rows"))
+	rows, ok := ct.Int(MustTag("Rows"))
 	if !ok || rows != 128 {
 		t.Fatalf("Rows = %d, %t, want 128 true", rows, ok)
 	}
-	columns, ok := ct.GetInt(MustTag("Columns"))
+	columns, ok := ct.Int(MustTag("Columns"))
 	if !ok || columns != 128 {
 		t.Fatalf("Columns = %d, %t, want 128 true", columns, ok)
 	}
-	bitsStored, ok := ct.GetInt(MustTag("BitsStored"))
+	bitsStored, ok := ct.Int(MustTag("BitsStored"))
 	if !ok || bitsStored != 16 {
 		t.Fatalf("BitsStored = %d, %t, want 16 true", bitsStored, ok)
 	}
-	pixelData, ok := ct.GetBytes(MustTag("PixelData"))
+	pixelData, ok := ct.Bytes(MustTag("PixelData"))
 	if !ok {
 		t.Fatal("PixelData missing")
 	}
@@ -117,15 +117,15 @@ func TestReadFileJPGExtendedAfterNestedSequence(t *testing.T) {
 	if ds.Len() < 100 {
 		t.Fatalf("dataset elements = %d, want at least 100", ds.Len())
 	}
-	rows, ok := ds.GetInt(MustTag("Rows"))
+	rows, ok := ds.Int(MustTag("Rows"))
 	if !ok || rows != 1024 {
 		t.Fatalf("Rows = %d, %t, want 1024 true", rows, ok)
 	}
-	columns, ok := ds.GetInt(MustTag("Columns"))
+	columns, ok := ds.Int(MustTag("Columns"))
 	if !ok || columns != 256 {
 		t.Fatalf("Columns = %d, %t, want 256 true", columns, ok)
 	}
-	_, ok = ds.GetBytes(MustTag("PixelData"))
+	_, ok = ds.Bytes(MustTag("PixelData"))
 	if !ok {
 		t.Fatal("PixelData missing")
 	}
@@ -136,7 +136,7 @@ func TestReadFileMRValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	name, ok := mr.GetString(MustTag("PatientName"))
+	name, ok := mr.Text(MustTag("PatientName"))
 	if !ok || name != "CompressedSamples^MR1" {
 		t.Fatalf("PatientName = %q, %t, want CompressedSamples^MR1 true", name, ok)
 	}
@@ -165,7 +165,7 @@ func TestReadFileDeflatedExplicitVRLittleEndian(t *testing.T) {
 	if transferSyntax.Value != DeflatedExplicitVRLittleEndian {
 		t.Fatalf("TransferSyntaxUID = %v, want %v", transferSyntax.Value, DeflatedExplicitVRLittleEndian)
 	}
-	conversionType, ok := ds.GetString(MustTag("ConversionType"))
+	conversionType, ok := ds.Text(MustTag("ConversionType"))
 	if !ok {
 		t.Fatal("ConversionType missing")
 	}
@@ -185,7 +185,7 @@ func TestReadFileExplicitVRBigEndianNoMeta(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, ok := ds.GetString(MustTag("InstanceCreationDate"))
+	got, ok := ds.Text(MustTag("InstanceCreationDate"))
 	if !ok {
 		t.Fatal("InstanceCreationDate missing")
 	}
@@ -212,7 +212,7 @@ func TestReadFileExplicitVRBigEndianWithMeta(t *testing.T) {
 	if transferSyntax.Value != ExplicitVRBigEndian {
 		t.Fatalf("TransferSyntaxUID = %v, want %v", transferSyntax.Value, ExplicitVRBigEndian)
 	}
-	name, ok := ds.GetString(MustTag("PatientName"))
+	name, ok := ds.Text(MustTag("PatientName"))
 	if !ok {
 		t.Fatal("PatientName missing")
 	}
@@ -259,14 +259,14 @@ func TestReadFileCTSmall(t *testing.T) {
 		t.Errorf("expected ~258 elements, got %d", ds.Len())
 	}
 	// Check key values
-	pn, ok := ds.GetString(MustTag(0x00100010))
+	pn, ok := ds.Text(Tag(0x00100010))
 	if !ok {
 		t.Error("PatientName not found")
 	}
 	if pn != "CompressedSamples^CT1" {
 		t.Errorf("PatientName = %q", pn)
 	}
-	id, ok := ds.GetString(MustTag(0x00100020))
+	id, ok := ds.Text(Tag(0x00100020))
 	if !ok {
 		t.Error("PatientID not found")
 	}
@@ -283,7 +283,7 @@ func TestReadFileMRSmall(t *testing.T) {
 	if ds.Len() != 73 {
 		t.Errorf("expected ~73 elements, got %d", ds.Len())
 	}
-	pn, ok := ds.GetString(MustTag(0x00100010))
+	pn, ok := ds.Text(Tag(0x00100010))
 	if !ok {
 		t.Error("PatientName not found")
 	}
@@ -300,7 +300,7 @@ func TestReadFileMRImplicit(t *testing.T) {
 	if ds.Len() != 72 {
 		t.Errorf("expected ~72 elements, got %d", ds.Len())
 	}
-	pn, ok := ds.GetString(MustTag(0x00100010))
+	pn, ok := ds.Text(Tag(0x00100010))
 	if !ok {
 		t.Error("PatientName not found")
 	}
@@ -352,7 +352,7 @@ func TestReadFileAllTestFiles(t *testing.T) {
 func TestReadFileSpecificTags(t *testing.T) {
 	ds, err := ReadFile(testFilePath("CT_small.dcm"), &ReadOptions{
 		SpecificTags: []Tag{
-			MustTag(0x00100010),
+			Tag(0x00100010),
 			MustTag("PatientID"),
 			MustTag("ImageType"),
 			MustTag("ViewName"),
@@ -363,10 +363,10 @@ func TestReadFileSpecificTags(t *testing.T) {
 	}
 
 	expected := []Tag{
-		MustTag(0x00080005),
-		MustTag(0x00080008),
-		MustTag(0x00100010),
-		MustTag(0x00100020),
+		Tag(0x00080005),
+		Tag(0x00080008),
+		Tag(0x00100010),
+		Tag(0x00100020),
 	}
 	got := ds.SortedTags()
 	if len(got) != len(expected) {
@@ -392,9 +392,9 @@ func TestReadFileSpecificTagsWithUnknownLengthElements(t *testing.T) {
 	}
 
 	expected := []Tag{
-		MustTag(0x00080005),
-		MustTag(0x00100010),
-		MustTag(0x00100020),
+		Tag(0x00080005),
+		Tag(0x00100010),
+		Tag(0x00100020),
 	}
 	got := ds.SortedTags()
 	if len(got) != len(expected) {
@@ -416,7 +416,7 @@ func TestReadFileSpecificTagsPixelData(t *testing.T) {
 	}
 
 	got := ds.SortedTags()
-	expected := []Tag{MustTag(0x00080005), MustTag(0x7FE00010)}
+	expected := []Tag{Tag(0x00080005), Tag(0x7FE00010)}
 	if len(got) != len(expected) || got[0] != expected[0] || got[1] != expected[1] {
 		t.Fatalf("tags = %v, want %v", got, expected)
 	}
@@ -431,7 +431,7 @@ func TestReadFileSpecificTagsOnlyCharacterSet(t *testing.T) {
 	}
 
 	got := ds.SortedTags()
-	expected := []Tag{MustTag(0x00080005)}
+	expected := []Tag{Tag(0x00080005)}
 	if len(got) != len(expected) || got[0] != expected[0] {
 		t.Fatalf("tags = %v, want %v", got, expected)
 	}
@@ -466,7 +466,7 @@ func TestReadFileStopBeforePixels(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Should not have pixel data
-	if ds.Has(MustTag(0x7FE00010)) {
+	if ds.Has(Tag(0x7FE00010)) {
 		t.Error("should not have pixel data")
 	}
 }
@@ -494,7 +494,7 @@ func TestReadFileDeferSize(t *testing.T) {
 		t.Fatal("PixelData should be deferred with DeferSize=100")
 	}
 
-	pixel, ok := ds.GetBytes(MustTag("PixelData"))
+	pixel, ok := ds.Bytes(MustTag("PixelData"))
 	if !ok || len(pixel) == 0 {
 		t.Fatal("deferred PixelData should load on access")
 	}

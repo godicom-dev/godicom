@@ -15,18 +15,18 @@ import (
 
 func TestPersonNameComponentsToJSON(t *testing.T) {
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewDataElement(
+	ds.Set(godicom.NewElement(
 		godicom.MustTag("PatientName"),
 		godicom.VRPN,
 		godicom.ParsePersonName("Yamada^Tarou=山田^太郎=やまだ^たろう"),
 	))
-	ds.Set(godicom.NewDataElement(
-		godicom.MustTag(0x0009, 0x1001),
+	ds.Set(godicom.NewElement(
+		godicom.NewTag(0x0009, 0x1001),
 		godicom.VRPN,
 		godicom.ParsePersonName("Yamada^Tarou"),
 	))
-	ds.Set(godicom.NewDataElement(
-		godicom.MustTag(0x0009, 0x1003),
+	ds.Set(godicom.NewElement(
+		godicom.NewTag(0x0009, 0x1003),
 		godicom.VRPN,
 		godicom.ParsePersonName("=山田^太郎=やまだ^たろう"),
 	))
@@ -85,15 +85,15 @@ func TestPersonNameComponentsFromJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pn, ok := ds.GetString(godicom.MustTag("PatientName"))
+	pn, ok := ds.Text(godicom.MustTag("PatientName"))
 	if !ok || pn != "Yamada^Tarou=山田^太郎=やまだ^たろう" {
 		t.Fatalf("PatientName = %q, %t", pn, ok)
 	}
-	pn, ok = ds.GetString(godicom.MustTag(0x0009, 0x1001))
+	pn, ok = ds.Text(godicom.NewTag(0x0009, 0x1001))
 	if !ok || pn != "Yamada^Tarou" {
 		t.Fatalf("00091001 = %q, %t", pn, ok)
 	}
-	pn, ok = ds.GetString(godicom.MustTag(0x0009, 0x1003))
+	pn, ok = ds.Text(godicom.NewTag(0x0009, 0x1003))
 	if !ok || pn != "=山田^太郎=やまだ^たろう" {
 		t.Fatalf("00091003 = %q, %t", pn, ok)
 	}
@@ -101,7 +101,7 @@ func TestPersonNameComponentsFromJSON(t *testing.T) {
 
 func TestATToAndFromJSON(t *testing.T) {
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1001), godicom.VRAT, godicom.NewMultiValue([]godicom.Tag{
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1001), godicom.VRAT, godicom.NewMultiValue([]godicom.Tag{
 		godicom.MustTag("PatientName"),
 		godicom.MustTag("PatientID"),
 	})))
@@ -122,11 +122,11 @@ func TestATToAndFromJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem, ok := parsed.Get(godicom.MustTag(0x0009, 0x1001))
+	elem, ok := parsed.Get(godicom.NewTag(0x0009, 0x1001))
 	if !ok {
 		t.Fatal("AT element missing")
 	}
-	mv, ok := elem.Value.(*godicom.MultiValue[interface{}])
+	mv, ok := elem.Value.(*godicom.MultiValue[any])
 	if !ok || mv.Len() != 2 {
 		t.Fatalf("AT value type = %T", elem.Value)
 	}
@@ -137,7 +137,7 @@ func TestATToAndFromJSON(t *testing.T) {
 
 func TestInlineBinaryAndBulkDataURI(t *testing.T) {
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1002), godicom.VROB, []byte("BinaryContent")))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1002), godicom.VROB, []byte("BinaryContent")))
 
 	model, err := DatasetToMap(ds)
 	if err != nil {
@@ -151,7 +151,7 @@ func TestInlineBinaryAndBulkDataURI(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, ok := parsed.GetBytes(godicom.MustTag(0x0009, 0x1002))
+	got, ok := parsed.Bytes(godicom.NewTag(0x0009, 0x1002))
 	if !ok || !bytes.Equal(got, []byte("BinaryContent")) {
 		t.Fatalf("InlineBinary parsed = %q, %t", got, ok)
 	}
@@ -159,7 +159,7 @@ func TestInlineBinaryAndBulkDataURI(t *testing.T) {
 	parsed, err = ParseDataset(
 		[]byte(`{"00091002":{"vr":"OB","BulkDataURI":"https://example.com/bulk"}}`),
 		WithBulkDataURIReader(func(tag godicom.Tag, vr godicom.VR, uri string) ([]byte, error) {
-			if tag != godicom.MustTag(0x0009, 0x1002) || vr != godicom.VROB || uri != "https://example.com/bulk" {
+			if tag != godicom.NewTag(0x0009, 0x1002) || vr != godicom.VROB || uri != "https://example.com/bulk" {
 				t.Fatalf("bulk callback args = %s %s %q", tag, vr, uri)
 			}
 			return []byte("xyzzy"), nil
@@ -168,7 +168,7 @@ func TestInlineBinaryAndBulkDataURI(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, ok = parsed.GetBytes(godicom.MustTag(0x0009, 0x1002))
+	got, ok = parsed.Bytes(godicom.NewTag(0x0009, 0x1002))
 	if !ok || !bytes.Equal(got, []byte("xyzzy")) {
 		t.Fatalf("BulkDataURI parsed = %q, %t", got, ok)
 	}
@@ -176,19 +176,19 @@ func TestInlineBinaryAndBulkDataURI(t *testing.T) {
 
 func TestSequenceAndNumericRoundtrip(t *testing.T) {
 	item := godicom.NewDataset()
-	item.Set(godicom.NewDataElement(godicom.MustTag("PatientPosition"), godicom.VRCS, "HFS"))
-	item.Set(godicom.NewDataElement(godicom.MustTag("PatientSetupNumber"), godicom.VRIS, 1))
+	item.Set(godicom.NewElement(godicom.MustTag("PatientPosition"), godicom.VRCS, "HFS"))
+	item.Set(godicom.NewElement(godicom.MustTag("PatientSetupNumber"), godicom.VRIS, 1))
 
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewDataElement(
-		godicom.MustTag(0x003A, 0x0200),
+	ds.Set(godicom.NewElement(
+		godicom.NewTag(0x003A, 0x0200),
 		godicom.VRSQ,
 		godicom.NewSequence([]*godicom.Dataset{item}),
 	))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x100B), godicom.VRUL, uint32(3000000000)))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x100F), godicom.VRFL, 3.14))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1014), godicom.VRIS, "42"))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1015), godicom.VRDS, "3.14159265"))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x100B), godicom.VRUL, uint32(3000000000)))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x100F), godicom.VRFL, 3.14))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1014), godicom.VRIS, "42"))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1015), godicom.VRDS, "3.14159265"))
 
 	data, err := MarshalDataset(ds)
 	if err != nil {
@@ -199,22 +199,22 @@ func TestSequenceAndNumericRoundtrip(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	seq, ok := parsed.GetSequence(godicom.MustTag(0x003A, 0x0200))
+	seq, ok := parsed.Sequence(godicom.NewTag(0x003A, 0x0200))
 	if !ok || seq.Len() != 1 {
 		t.Fatalf("sequence missing: %v %t", seq, ok)
 	}
-	position, ok := seq.Get(0).GetString(godicom.MustTag("PatientPosition"))
+	position, ok := seq.Get(0).Text(godicom.MustTag("PatientPosition"))
 	if !ok || position != "HFS" {
 		t.Fatalf("PatientPosition = %q, %t", position, ok)
 	}
-	setupNumber, ok := seq.Get(0).GetInt(godicom.MustTag("PatientSetupNumber"))
+	setupNumber, ok := seq.Get(0).Int(godicom.MustTag("PatientSetupNumber"))
 	if !ok || setupNumber != 1 {
 		t.Fatalf("PatientSetupNumber = %d, %t", setupNumber, ok)
 	}
-	if value, ok := parsed.GetInt(godicom.MustTag(0x0009, 0x1014)); !ok || value != 42 {
+	if value, ok := parsed.Int(godicom.NewTag(0x0009, 0x1014)); !ok || value != 42 {
 		t.Fatalf("IS value = %d, %t", value, ok)
 	}
-	if value, ok := parsed.GetString(godicom.MustTag(0x0009, 0x1015)); !ok || value != "3.14159265" {
+	if value, ok := parsed.Text(godicom.NewTag(0x0009, 0x1015)); !ok || value != "3.14159265" {
 		t.Fatalf("DS value = %q, %t", value, ok)
 	}
 }
@@ -224,7 +224,7 @@ func TestDecodeDataset(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	name, ok := ds.GetString(godicom.MustTag("PatientName"))
+	name, ok := ds.Text(godicom.MustTag("PatientName"))
 	if !ok || name != "Jane^Doe" {
 		t.Fatalf("PatientName = %q, %t", name, ok)
 	}
@@ -239,19 +239,19 @@ func TestPydicomPersonNameJSONFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	name, ok := ds.GetString(godicom.MustTag("PatientName"))
+	name, ok := ds.Text(godicom.MustTag("PatientName"))
 	if !ok || name != "Prostate^Volunteer" {
 		t.Fatalf("PatientName = %q, %t", name, ok)
 	}
-	seq, ok := ds.GetSequence(godicom.MustTag(0x0400, 0x0561))
+	seq, ok := ds.Sequence(godicom.NewTag(0x0400, 0x0561))
 	if !ok || seq.Len() != 1 {
 		t.Fatalf("outer sequence missing: %v %t", seq, ok)
 	}
-	inner, ok := seq.Get(0).GetSequence(godicom.MustTag(0x0400, 0x0550))
+	inner, ok := seq.Get(0).Sequence(godicom.NewTag(0x0400, 0x0550))
 	if !ok || inner.Len() != 1 {
 		t.Fatalf("inner sequence missing: %v %t", inner, ok)
 	}
-	innerName, ok := inner.Get(0).GetString(godicom.MustTag("PatientName"))
+	innerName, ok := inner.Get(0).Text(godicom.MustTag("PatientName"))
 	if !ok || innerName != "" {
 		t.Fatalf("inner PatientName = %q, %t", innerName, ok)
 	}
@@ -270,15 +270,15 @@ func TestDICOMFileJSONRoundtripValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows, ok := parsed.GetInt(godicom.MustTag("Rows"))
+	rows, ok := parsed.Int(godicom.MustTag("Rows"))
 	if !ok || rows != 128 {
 		t.Fatalf("Rows = %d, %t", rows, ok)
 	}
-	cols, ok := parsed.GetInt(godicom.MustTag("Columns"))
+	cols, ok := parsed.Int(godicom.MustTag("Columns"))
 	if !ok || cols != 128 {
 		t.Fatalf("Columns = %d, %t", cols, ok)
 	}
-	pixel, ok := parsed.GetBytes(godicom.MustTag("PixelData"))
+	pixel, ok := parsed.Bytes(godicom.MustTag("PixelData"))
 	if !ok || len(pixel) != 32768 {
 		t.Fatalf("PixelData length = %d, %t", len(pixel), ok)
 	}
@@ -289,7 +289,7 @@ func TestBulkDataURIBoundaries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if elem, ok := parsed.Get(godicom.MustTag(0x0009, 0x1002)); !ok || elem.Value != nil {
+	if elem, ok := parsed.Get(godicom.NewTag(0x0009, 0x1002)); !ok || elem.Value != nil {
 		t.Fatalf("BulkDataURI without reader = %#v, %t", elem, ok)
 	}
 
@@ -316,7 +316,7 @@ func TestBulkDataURIWithinSequence(t *testing.T) {
 	parsed, err := ParseDataset(
 		[]byte(`{"003A0200":{"vr":"SQ","Value":[{"54001010":{"vr":"OW","BulkDataURI":"https://example.com/waveform"}}]}}`),
 		WithBulkDataURIReader(func(tag godicom.Tag, vr godicom.VR, uri string) ([]byte, error) {
-			if tag != godicom.MustTag(0x5400, 0x1010) || vr != godicom.VROW || uri != "https://example.com/waveform" {
+			if tag != godicom.NewTag(0x5400, 0x1010) || vr != godicom.VROW || uri != "https://example.com/waveform" {
 				t.Fatalf("bulk callback args = %s %s %q", tag, vr, uri)
 			}
 			return []byte("xyzzy"), nil
@@ -325,11 +325,11 @@ func TestBulkDataURIWithinSequence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	seq, ok := parsed.GetSequence(godicom.MustTag(0x003A, 0x0200))
+	seq, ok := parsed.Sequence(godicom.NewTag(0x003A, 0x0200))
 	if !ok || seq.Len() != 1 {
 		t.Fatalf("waveform sequence missing: %v %t", seq, ok)
 	}
-	got, ok := seq.Get(0).GetBytes(godicom.MustTag(0x5400, 0x1010))
+	got, ok := seq.Get(0).Bytes(godicom.NewTag(0x5400, 0x1010))
 	if !ok || !bytes.Equal(got, []byte("xyzzy")) {
 		t.Fatalf("nested BulkDataURI = %q, %t", got, ok)
 	}
@@ -337,13 +337,13 @@ func TestBulkDataURIWithinSequence(t *testing.T) {
 
 func TestBulkDataURIBuilderThreshold(t *testing.T) {
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1002), godicom.VROB, []byte("BinaryContent")))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1002), godicom.VROB, []byte("BinaryContent")))
 
 	model, err := DatasetToMap(
 		ds,
 		WithBulkDataThreshold(4),
 		WithBulkDataURIBuilder(func(tag godicom.Tag, vr godicom.VR, value []byte) (string, error) {
-			if tag != godicom.MustTag(0x0009, 0x1002) || vr != godicom.VROB || !bytes.Equal(value, []byte("BinaryContent")) {
+			if tag != godicom.NewTag(0x0009, 0x1002) || vr != godicom.VROB || !bytes.Equal(value, []byte("BinaryContent")) {
 				t.Fatalf("bulk builder args = %s %s %q", tag, vr, value)
 			}
 			return "https://example.com/bulk", nil
@@ -362,7 +362,7 @@ func TestBulkDataURIBuilderThreshold(t *testing.T) {
 
 func TestBulkDataURIBuilderDeclineInlines(t *testing.T) {
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1002), godicom.VROB, []byte("BinaryContent")))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1002), godicom.VROB, []byte("BinaryContent")))
 
 	model, err := DatasetToMap(
 		ds,
@@ -404,27 +404,27 @@ func TestEmptyJSONValues(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tag := range []godicom.Tag{
-		godicom.MustTag(0x0009, 0x1000),
-		godicom.MustTag(0x0009, 0x1001),
-		godicom.MustTag(0x0009, 0x1002),
-		godicom.MustTag(0x0009, 0x1003),
-		godicom.MustTag(0x0009, 0x1006),
-		godicom.MustTag(0x0009, 0x1007),
-		godicom.MustTag(0x0009, 0x1008),
-		godicom.MustTag(0x0009, 0x1009),
+		godicom.NewTag(0x0009, 0x1000),
+		godicom.NewTag(0x0009, 0x1001),
+		godicom.NewTag(0x0009, 0x1002),
+		godicom.NewTag(0x0009, 0x1003),
+		godicom.NewTag(0x0009, 0x1006),
+		godicom.NewTag(0x0009, 0x1007),
+		godicom.NewTag(0x0009, 0x1008),
+		godicom.NewTag(0x0009, 0x1009),
 	} {
-		value, ok := parsed.GetString(tag)
+		value, ok := parsed.Text(tag)
 		if !ok || value != "" {
 			t.Fatalf("string empty value for %s = %q, %t", tag, value, ok)
 		}
 	}
 	for _, tag := range []godicom.Tag{
-		godicom.MustTag(0x0009, 0x1020),
-		godicom.MustTag(0x0009, 0x1021),
-		godicom.MustTag(0x0009, 0x1022),
-		godicom.MustTag(0x0009, 0x1023),
-		godicom.MustTag(0x0009, 0x1024),
-		godicom.MustTag(0x0009, 0x1025),
+		godicom.NewTag(0x0009, 0x1020),
+		godicom.NewTag(0x0009, 0x1021),
+		godicom.NewTag(0x0009, 0x1022),
+		godicom.NewTag(0x0009, 0x1023),
+		godicom.NewTag(0x0009, 0x1024),
+		godicom.NewTag(0x0009, 0x1025),
 	} {
 		elem, ok := parsed.Get(tag)
 		if !ok || elem.Value != nil {
@@ -435,8 +435,8 @@ func TestEmptyJSONValues(t *testing.T) {
 
 func TestSuppressInvalidTags(t *testing.T) {
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewDataElement(godicom.MustTag("PatientName"), godicom.VRPN, godicom.ParsePersonName("Jane^Doe")))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1001), godicom.VRAT, "not a tag"))
+	ds.Set(godicom.NewElement(godicom.MustTag("PatientName"), godicom.VRPN, godicom.ParsePersonName("Jane^Doe")))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1001), godicom.VRAT, "not a tag"))
 
 	if _, err := DatasetToMap(ds); err == nil {
 		t.Fatal("expected AT marshal error")
@@ -462,11 +462,11 @@ func TestPydicomTest1JSONFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	matrixElem, ok := ds.Get(godicom.MustTag(0x0018, 0x1310))
+	matrixElem, ok := ds.Get(godicom.NewTag(0x0018, 0x1310))
 	if !ok {
 		t.Fatal("AcquisitionMatrix missing")
 	}
-	matrix, ok := matrixElem.Value.(*godicom.MultiValue[interface{}])
+	matrix, ok := matrixElem.Value.(*godicom.MultiValue[any])
 	if !ok || matrix.Len() != 5 {
 		t.Fatalf("AcquisitionMatrix = %#v", matrixElem.Value)
 	}
@@ -474,7 +474,7 @@ func TestPydicomTest1JSONFixture(t *testing.T) {
 	if first != 128 || matrix.Get(4) != nil {
 		t.Fatalf("AcquisitionMatrix = %#v", matrixElem.Value)
 	}
-	seq, ok := ds.GetSequence(godicom.MustTag(0x0012, 0x0064))
+	seq, ok := ds.Sequence(godicom.NewTag(0x0012, 0x0064))
 	if !ok || seq.Len() == 0 {
 		t.Fatalf("DeidentificationMethodCodeSequence missing: %v %t", seq, ok)
 	}
@@ -490,19 +490,19 @@ func TestInlineBinaryUNSequence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	seq, ok := parsed.GetSequence(godicom.MustTag("PatientSetupSequence"))
+	seq, ok := parsed.Sequence(godicom.MustTag("PatientSetupSequence"))
 	if !ok || seq.Len() != 1 {
 		t.Fatalf("PatientSetupSequence missing: %v %t", seq, ok)
 	}
-	position, ok := seq.Get(0).GetString(godicom.MustTag("PatientPosition"))
+	position, ok := seq.Get(0).Text(godicom.MustTag("PatientPosition"))
 	if !ok || position != "HFS" {
 		t.Fatalf("PatientPosition = %q, %t", position, ok)
 	}
-	setupNumber, ok := seq.Get(0).GetInt(godicom.MustTag("PatientSetupNumber"))
+	setupNumber, ok := seq.Get(0).Int(godicom.MustTag("PatientSetupNumber"))
 	if !ok || setupNumber != 1 {
 		t.Fatalf("PatientSetupNumber = %d, %t", setupNumber, ok)
 	}
-	desc, ok := seq.Get(0).GetString(godicom.MustTag("SetupTechniqueDescription"))
+	desc, ok := seq.Get(0).Text(godicom.MustTag("SetupTechniqueDescription"))
 	if !ok || desc != "" {
 		t.Fatalf("SetupTechniqueDescription = %q, %t", desc, ok)
 	}
@@ -513,7 +513,7 @@ func TestInlineBinaryUNKnownVRPadding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	position, ok := parsed.GetString(godicom.MustTag("PatientPosition"))
+	position, ok := parsed.Text(godicom.MustTag("PatientPosition"))
 	if !ok || position != "HFS" {
 		t.Fatalf("PatientPosition = %q, %t", position, ok)
 	}
@@ -525,16 +525,16 @@ func TestInlineBinaryUNKnownVRPadding(t *testing.T) {
 
 func TestMultiValueAndEmptyPersonName(t *testing.T) {
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewDataElement(
-		godicom.MustTag(0x0009, 0x1001),
+	ds.Set(godicom.NewElement(
+		godicom.NewTag(0x0009, 0x1001),
 		godicom.VRPN,
-		godicom.NewMultiValue([]interface{}{
+		godicom.NewMultiValue([]any{
 			godicom.ParsePersonName("Buc^Jérôme"),
 			godicom.ParsePersonName("Διονυσιος"),
 			godicom.ParsePersonName("Люкceмбypг"),
 		}),
 	))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1002), godicom.VRPN, godicom.PersonName{}))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1002), godicom.VRPN, godicom.PersonName{}))
 
 	model, err := DatasetToMap(ds)
 	if err != nil {
@@ -554,10 +554,10 @@ func TestMultiValueAndEmptyPersonName(t *testing.T) {
 
 func TestMarshalDatasetStringSortOrder(t *testing.T) {
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewDataElement(godicom.MustTag("PatientSex"), godicom.VRCS, "F"))
-	ds.Set(godicom.NewDataElement(godicom.MustTag("PatientBirthDate"), godicom.VRDA, "20000101"))
-	ds.Set(godicom.NewDataElement(godicom.MustTag("PatientID"), godicom.VRLO, "0017"))
-	ds.Set(godicom.NewDataElement(godicom.MustTag("PatientName"), godicom.VRPN, godicom.ParsePersonName("Jane^Doe")))
+	ds.Set(godicom.NewElement(godicom.MustTag("PatientSex"), godicom.VRCS, "F"))
+	ds.Set(godicom.NewElement(godicom.MustTag("PatientBirthDate"), godicom.VRDA, "20000101"))
+	ds.Set(godicom.NewElement(godicom.MustTag("PatientID"), godicom.VRLO, "0017"))
+	ds.Set(godicom.NewElement(godicom.MustTag("PatientName"), godicom.VRPN, godicom.ParsePersonName("Jane^Doe")))
 
 	jsonText, err := MarshalDatasetString(ds)
 	if err != nil {
@@ -590,7 +590,7 @@ func wrapArray(values []json.RawMessage) []byte {
 	return data
 }
 
-func numericValue(v interface{}) int64 {
+func numericValue(v any) int64 {
 	switch x := v.(type) {
 	case int:
 		return int64(x)

@@ -71,19 +71,19 @@ func TestParseInlineBinaryUNSequenceElementUndefinedLength(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseDataset() error = %v", err)
 	}
-	seq, ok := ds.GetSequence(godicom.MustTag("ReferencedSeriesSequence"))
+	seq, ok := ds.Sequence(godicom.MustTag("ReferencedSeriesSequence"))
 	if !ok || seq.Len() != 1 {
 		t.Fatalf("outer sequence = %v, ok = %v", seq, ok)
 	}
 
-	innerSeq, ok := seq.Get(0).GetSequence(content)
+	innerSeq, ok := seq.Get(0).Sequence(content)
 	if !ok || innerSeq.Len() != 1 {
 		t.Fatalf("inner sequence = %v, ok = %v", innerSeq, ok)
 	}
-	if got, _ := innerSeq.Get(0).GetString(codeValue); got != "IN" {
+	if got, _ := innerSeq.Get(0).Text(codeValue); got != "IN" {
 		t.Fatalf("inner value = %q, want IN", got)
 	}
-	if got, ok := seq.Get(0).GetString(codeValue); !ok || got != "TAIL" {
+	if got, ok := seq.Get(0).Text(codeValue); !ok || got != "TAIL" {
 		t.Fatalf("trailing value = %q, ok = %v, want TAIL", got, ok)
 	}
 }
@@ -111,19 +111,19 @@ func TestParseInlineBinaryUNSequenceDelimiterBytesInsideValue(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseDataset() error = %v", err)
 	}
-	seq, ok := ds.GetSequence(godicom.MustTag("ReferencedSeriesSequence"))
+	seq, ok := ds.Sequence(godicom.MustTag("ReferencedSeriesSequence"))
 	if !ok || seq.Len() != 1 {
 		t.Fatalf("outer sequence = %v, ok = %v", seq, ok)
 	}
-	innerSeq, ok := seq.Get(0).GetSequence(content)
+	innerSeq, ok := seq.Get(0).Sequence(content)
 	if !ok || innerSeq.Len() != 1 {
 		t.Fatalf("inner sequence = %v, ok = %v", innerSeq, ok)
 	}
-	got, ok := innerSeq.Get(0).GetBytes(private)
+	got, ok := innerSeq.Get(0).Bytes(private)
 	if !ok || string(got) != string(marker) {
 		t.Fatalf("private value = %x, ok = %v, want %x", got, ok, marker)
 	}
-	if v, _ := innerSeq.Get(0).GetString(codeValue); v != "IN" {
+	if v, _ := innerSeq.Get(0).Text(codeValue); v != "IN" {
 		t.Fatalf("inner value = %q, want IN", v)
 	}
 }
@@ -148,19 +148,19 @@ func TestParseInlineBinaryUNSequenceItemDelimiterBytesInsideValue(t *testing.T) 
 	if err != nil {
 		t.Fatalf("ParseDataset() error = %v", err)
 	}
-	seq, ok := ds.GetSequence(godicom.MustTag("ReferencedSeriesSequence"))
+	seq, ok := ds.Sequence(godicom.MustTag("ReferencedSeriesSequence"))
 	if !ok || seq.Len() != 1 {
 		t.Fatalf("outer sequence = %v, ok = %v", seq, ok)
 	}
-	innerSeq, ok := seq.Get(0).GetSequence(content)
+	innerSeq, ok := seq.Get(0).Sequence(content)
 	if !ok || innerSeq.Len() != 1 {
 		t.Fatalf("inner sequence = %v, ok = %v", innerSeq, ok)
 	}
-	got, ok := innerSeq.Get(0).GetBytes(private)
+	got, ok := innerSeq.Get(0).Bytes(private)
 	if !ok || string(got) != string(marker) {
 		t.Fatalf("private value = %x, ok = %v, want %x", got, ok, marker)
 	}
-	if v, _ := innerSeq.Get(0).GetString(codeValue); v != "IN" {
+	if v, _ := innerSeq.Get(0).Text(codeValue); v != "IN" {
 		t.Fatalf("inner value = %q, want IN", v)
 	}
 }
@@ -183,19 +183,19 @@ func TestParseInlineBinaryUNSequenceNestedUndefinedLength(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseDataset() error = %v", err)
 	}
-	seq, ok := ds.GetSequence(godicom.MustTag("ReferencedSeriesSequence"))
+	seq, ok := ds.Sequence(godicom.MustTag("ReferencedSeriesSequence"))
 	if !ok || seq.Len() != 1 {
 		t.Fatalf("outer sequence = %v, ok = %v", seq, ok)
 	}
-	innerSeq, ok := seq.Get(0).GetSequence(content)
+	innerSeq, ok := seq.Get(0).Sequence(content)
 	if !ok || innerSeq.Len() != 1 {
 		t.Fatalf("inner sequence = %v, ok = %v", innerSeq, ok)
 	}
-	deepest, ok := innerSeq.Get(0).GetSequence(content)
+	deepest, ok := innerSeq.Get(0).Sequence(content)
 	if !ok || deepest.Len() != 1 {
 		t.Fatalf("nested sequence = %v, ok = %v", deepest, ok)
 	}
-	if got, _ := deepest.Get(0).GetString(codeValue); got != "IN" {
+	if got, _ := deepest.Get(0).Text(codeValue); got != "IN" {
 		t.Fatalf("value = %q, want IN", got)
 	}
 }

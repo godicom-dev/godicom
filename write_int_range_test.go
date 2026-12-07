@@ -23,7 +23,7 @@ import (
 func encodeOne(t *testing.T, vr VR, value any) ([]byte, error) {
 	t.Helper()
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag(0x00090010), vr, value))
+	ds.Set(NewElement(Tag(0x00090010), vr, value))
 	return ds.Encode(uid.ExplicitVRLittleEndian)
 }
 
@@ -81,7 +81,7 @@ func TestWriteAcceptsIntegerBoundaries(t *testing.T) {
 			t.Errorf("%s with %v: unexpected error %v", tc.vr, tc.value, err)
 			continue
 		}
-		back, ok := readBare(t, out).Get(MustTag(0x00090010))
+		back, ok := readBare(t, out).Get(Tag(0x00090010))
 		if !ok {
 			t.Fatalf("%s with %v: element missing from the encoded dataset", tc.vr, tc.value)
 		}
@@ -188,7 +188,7 @@ func TestWriteKeepsEmptyBinaryValuesEmpty(t *testing.T) {
 			t.Errorf("%s with %T%s: unexpected error %v", tc.vr, tc.value, "", err)
 			continue
 		}
-		elem, ok := readBare(t, out).Get(MustTag(0x00090010))
+		elem, ok := readBare(t, out).Get(Tag(0x00090010))
 		if !ok {
 			t.Errorf("%s with %T: element missing", tc.vr, tc.value)
 			continue
@@ -202,8 +202,8 @@ func TestWriteKeepsEmptyBinaryValuesEmpty(t *testing.T) {
 // The refusal has to survive the path a caller actually uses, not just Encode.
 func TestSaveAsRefusesOutOfRangeValue(t *testing.T) {
 	ds := NewDataset()
-	_ = ds.SetString(MustTag("PatientName"), "Doe^John")
-	ds.Set(NewDataElement(MustTag(0x00280106), VRUS, 70000))
+	_ = ds.SetText(MustTag("PatientName"), "Doe^John")
+	ds.Set(NewElement(Tag(0x00280106), VRUS, 70000))
 
 	path := filepath.Join(t.TempDir(), "out.dcm")
 	err := samplePart10With(t, ds, ExplicitVRLittleEndian).SaveAs(path, nil)
@@ -220,13 +220,13 @@ func TestSaveAsRefusesOutOfRangeValue(t *testing.T) {
 // here rather than left to whichever test happens to build one.
 func TestWriteAcceptsATAndFloatForms(t *testing.T) {
 	atForms := map[string]any{
-		"Tag":                   MustTag(0x00100010),
+		"Tag":                   Tag(0x00100010),
 		"int":                   0x00100010,
-		"[]Tag":                 []Tag{MustTag(0x00100010)},
+		"[]Tag":                 []Tag{Tag(0x00100010)},
 		"[]int":                 []int{0x00100010},
-		"MultiValue[Tag]":       NewMultiValue[Tag]([]Tag{MustTag(0x00100010)}),
+		"MultiValue[Tag]":       NewMultiValue[Tag]([]Tag{Tag(0x00100010)}),
 		"MultiValue[int]":       NewMultiValue[int]([]int{0x00100010}),
-		"MultiValue[interface]": NewMultiValue[any]([]any{MustTag(0x00100010)}),
+		"MultiValue[interface]": NewMultiValue[any]([]any{Tag(0x00100010)}),
 	}
 	for name, value := range atForms {
 		out, err := encodeOne(t, VRAT, value)

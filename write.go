@@ -317,22 +317,22 @@ func writeTo(ctx context.Context, w io.Writer, source writeSource, opts *WriteOp
 		ts, _ := transferSyntaxUID(fileMeta)
 		if ts == "" {
 			if enc.IsImplicitVR && enc.IsLittleEndian {
-				fileMeta.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, ImplicitVRLittleEndian))
+				fileMeta.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, ImplicitVRLittleEndian))
 			} else if !enc.IsImplicitVR && enc.IsLittleEndian {
-				fileMeta.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, ExplicitVRLittleEndian))
+				fileMeta.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, ExplicitVRLittleEndian))
 			} else if !enc.IsImplicitVR && !enc.IsLittleEndian {
-				fileMeta.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, ExplicitVRBigEndian))
+				fileMeta.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, ExplicitVRBigEndian))
 			}
 		}
 
-		if sopClass, ok := source.dataset.GetString(MustTag("SOPClassUID")); ok {
-			if metaClass, ok := fileMeta.GetString(MustTag("MediaStorageSOPClassUID")); !ok || metaClass == "" || metaClass != sopClass {
-				fileMeta.Set(NewDataElement(MustTag("MediaStorageSOPClassUID"), VRUI, UID(sopClass)))
+		if sopClass, ok := source.dataset.Text(MustTag("SOPClassUID")); ok {
+			if metaClass, ok := fileMeta.Text(MustTag("MediaStorageSOPClassUID")); !ok || metaClass == "" || metaClass != sopClass {
+				fileMeta.Set(NewElement(MustTag("MediaStorageSOPClassUID"), VRUI, UID(sopClass)))
 			}
 		}
-		if sopInstance, ok := source.dataset.GetString(MustTag("SOPInstanceUID")); ok {
-			if metaInstance, ok := fileMeta.GetString(MustTag("MediaStorageSOPInstanceUID")); !ok || metaInstance == "" || metaInstance != sopInstance {
-				fileMeta.Set(NewDataElement(MustTag("MediaStorageSOPInstanceUID"), VRUI, UID(sopInstance)))
+		if sopInstance, ok := source.dataset.Text(MustTag("SOPInstanceUID")); ok {
+			if metaInstance, ok := fileMeta.Text(MustTag("MediaStorageSOPInstanceUID")); !ok || metaInstance == "" || metaInstance != sopInstance {
+				fileMeta.Set(NewElement(MustTag("MediaStorageSOPInstanceUID"), VRUI, UID(sopInstance)))
 			}
 		}
 
@@ -440,7 +440,7 @@ func writeFileMetaInfo(fp *dicomIO, fileMeta *FileMetaDataset, enforceStandard b
 
 	if enforceStandard {
 		if _, ok := fileMeta.Get(MustTag("FileMetaInformationGroupLength")); !ok {
-			fileMeta.Set(NewDataElement(MustTag("FileMetaInformationGroupLength"), VRUL, uint32(0)))
+			fileMeta.Set(NewElement(MustTag("FileMetaInformationGroupLength"), VRUL, uint32(0)))
 		}
 	}
 
@@ -484,7 +484,7 @@ func transferSyntaxUID(fileMeta *FileMetaDataset) (UID, bool) {
 	if fileMeta == nil {
 		return "", false
 	}
-	s, ok := fileMeta.GetString(MustTag("TransferSyntaxUID"))
+	s, ok := fileMeta.Text(MustTag("TransferSyntaxUID"))
 	return UID(s), ok
 }
 
@@ -1177,7 +1177,7 @@ func encodeNumberString(elem *Element) ([]byte, error) {
 // numberStringPart renders one DS or IS value by its own Go type. DS and IS both
 // hold text on the wire, so a string passes through untouched and is measured by
 // the validator; every numeric type is spelled the way its VR spells it.
-func numberStringPart(elem *Element, val interface{}) (string, error) {
+func numberStringPart(elem *Element, val any) (string, error) {
 	switch x := val.(type) {
 	case string:
 		return x, nil
@@ -1517,7 +1517,7 @@ func encodeFloats(elem *Element, le bool, size int) ([]byte, error) {
 		floats = []float64{float64(v)}
 	case *MultiValue[float64]:
 		floats = v.Slice()
-	case *MultiValue[interface{}]:
+	case *MultiValue[any]:
 		for _, item := range v.Slice() {
 			switch x := item.(type) {
 			case float64:
@@ -1599,7 +1599,7 @@ func encodeInts(elem *Element, le bool, size int, signed bool) ([]byte, error) {
 		}
 	case *MultiValue[uint64]:
 		ints = v.Slice()
-	case *MultiValue[interface{}]:
+	case *MultiValue[any]:
 		for _, item := range v.Slice() {
 			switch x := item.(type) {
 			case int:
@@ -1697,7 +1697,7 @@ func encodeAT(elem *Element, le bool) ([]byte, error) {
 		for _, x := range v.Slice() {
 			tags = append(tags, Tag(x))
 		}
-	case *MultiValue[interface{}]:
+	case *MultiValue[any]:
 		for _, item := range v.Slice() {
 			switch x := item.(type) {
 			case Tag:

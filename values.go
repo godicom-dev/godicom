@@ -9,7 +9,7 @@ import (
 )
 
 // convertValueWithCharsets converts raw bytes to a Go value based on VR.
-func convertValueWithCharsets(raw *RawDataElement, charsets []string) (interface{}, error) {
+func convertValueWithCharsets(raw *RawDataElement, charsets []string) (any, error) {
 	if raw.Value == nil {
 		return emptyValueForVR(raw.VR), nil
 	}
@@ -69,7 +69,7 @@ func convertValueWithCharsets(raw *RawDataElement, charsets []string) (interface
 	}
 }
 
-func emptyValueForVR(vr VR) interface{} {
+func emptyValueForVR(vr VR) any {
 	if vr == VRSQ {
 		return NewSequence(nil)
 	}
@@ -86,7 +86,7 @@ func convertString(b []byte) (string, error) {
 	return strings.TrimRight(string(b), " \x00"), nil
 }
 
-func convertTextWithCharsets(b []byte, charsets []string) (interface{}, error) {
+func convertTextWithCharsets(b []byte, charsets []string) (any, error) {
 	b = trimRightNullSpaceBytes(b)
 	if len(charsets) == 0 || !needsCharsetDecode(b, charsets) {
 		return strings.TrimRight(string(b), " \x00"), nil
@@ -138,7 +138,7 @@ func convertAEString(b []byte) (string, error) {
 	return strings.Join(parts, "\\"), nil
 }
 
-func convertDAString(b []byte) (interface{}, error) {
+func convertDAString(b []byte) (any, error) {
 	s := strings.TrimRight(string(b), " \x00")
 	if s == "" {
 		return "", nil
@@ -160,7 +160,7 @@ func convertDAString(b []byte) (interface{}, error) {
 	return NewMultiValue(vals), nil
 }
 
-func convertDTString(b []byte) (interface{}, error) {
+func convertDTString(b []byte) (any, error) {
 	s := strings.TrimRight(string(b), " \x00")
 	if s == "" {
 		return "", nil
@@ -182,7 +182,7 @@ func convertDTString(b []byte) (interface{}, error) {
 	return NewMultiValue(vals), nil
 }
 
-func convertTMString(b []byte) (interface{}, error) {
+func convertTMString(b []byte) (any, error) {
 	s := strings.TrimRight(string(b), " \x00")
 	if s == "" {
 		return "", nil
@@ -204,7 +204,7 @@ func convertTMString(b []byte) (interface{}, error) {
 	return NewMultiValue(vals), nil
 }
 
-func convertDSString(b []byte) (interface{}, error) {
+func convertDSString(b []byte) (any, error) {
 	s := strings.TrimRight(string(b), " \x00")
 	if s == "" {
 		return nil, nil
@@ -226,7 +226,7 @@ func convertDSString(b []byte) (interface{}, error) {
 	return NewMultiValue(vals), nil
 }
 
-func convertISString(b []byte) (interface{}, error) {
+func convertISString(b []byte) (any, error) {
 	s := strings.TrimRight(string(b), " \x00")
 	if s == "" {
 		return nil, nil
@@ -264,7 +264,7 @@ func convertPN(b []byte) (PersonName, error) {
 	return PersonName{}, fmt.Errorf("godicom: unexpected PN value type %T", v)
 }
 
-func convertPNWithCharsets(b []byte, charsets []string) (interface{}, error) {
+func convertPNWithCharsets(b []byte, charsets []string) (any, error) {
 	b = trimRightNullSpaceBytes(b)
 	if len(charsets) == 0 || !needsCharsetDecode(b, charsets) {
 		s := strings.TrimRight(string(b), " \x00")
@@ -331,7 +331,7 @@ func personNameStringFromParts(parts []string) string {
 	}
 }
 
-func convertATValue(b []byte, le bool) (interface{}, error) {
+func convertATValue(b []byte, le bool) (any, error) {
 	if len(b) < 4 {
 		return nil, fmt.Errorf("godicom: AT value too short: %d bytes", len(b))
 	}
@@ -349,7 +349,7 @@ func convertATValue(b []byte, le bool) (interface{}, error) {
 	return NewMultiValue(tags), nil
 }
 
-func convertFloats(b []byte, le bool, size int) (interface{}, error) {
+func convertFloats(b []byte, le bool, size int) (any, error) {
 	var order binary.ByteOrder = binary.LittleEndian
 	if !le {
 		order = binary.BigEndian
@@ -371,7 +371,7 @@ func convertFloats(b []byte, le bool, size int) (interface{}, error) {
 	return NewMultiValue(vals), nil
 }
 
-func convertInts(b []byte, le bool, size int, signed bool) (interface{}, error) {
+func convertInts(b []byte, le bool, size int, signed bool) (any, error) {
 	if len(b)%size != 0 {
 		return nil, fmt.Errorf(
 			"expected total bytes to be an even multiple of bytes per value",

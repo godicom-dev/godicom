@@ -16,22 +16,22 @@ func TestPersonNameComponentRoundtrip(t *testing.T) {
 		want string
 	}{
 		{godicom.MustTag("PatientName"), godicom.ParsePersonName("Yamada^Tarou=山田^太郎=やまだ^たろう"), "Yamada^Tarou=山田^太郎=やまだ^たろう"},
-		{godicom.MustTag(0x0009, 0x1001), godicom.ParsePersonName("Yamada^Tarou"), "Yamada^Tarou"},
-		{godicom.MustTag(0x0009, 0x1002), godicom.ParsePersonName("Yamada^Tarou=="), "Yamada^Tarou"},
-		{godicom.MustTag(0x0009, 0x1003), godicom.ParsePersonName("=山田^太郎=やまだ^たろう"), "=山田^太郎=やまだ^たろう"},
-		{godicom.MustTag(0x0009, 0x1004), godicom.ParsePersonName("Yamada^Tarou==やまだ^たろう"), "Yamada^Tarou==やまだ^たろう"},
-		{godicom.MustTag(0x0009, 0x1005), godicom.ParsePersonName("==やまだ^たろう"), "==やまだ^たろう"},
-		{godicom.MustTag(0x0009, 0x1006), godicom.ParsePersonName("=山田^太郎"), "=山田^太郎"},
-		{godicom.MustTag(0x0009, 0x1007), godicom.ParsePersonName("Yamada^Tarou=山田^太郎"), "Yamada^Tarou=山田^太郎"},
+		{godicom.NewTag(0x0009, 0x1001), godicom.ParsePersonName("Yamada^Tarou"), "Yamada^Tarou"},
+		{godicom.NewTag(0x0009, 0x1002), godicom.ParsePersonName("Yamada^Tarou=="), "Yamada^Tarou"},
+		{godicom.NewTag(0x0009, 0x1003), godicom.ParsePersonName("=山田^太郎=やまだ^たろう"), "=山田^太郎=やまだ^たろう"},
+		{godicom.NewTag(0x0009, 0x1004), godicom.ParsePersonName("Yamada^Tarou==やまだ^たろう"), "Yamada^Tarou==やまだ^たろう"},
+		{godicom.NewTag(0x0009, 0x1005), godicom.ParsePersonName("==やまだ^たろう"), "==やまだ^たろう"},
+		{godicom.NewTag(0x0009, 0x1006), godicom.ParsePersonName("=山田^太郎"), "=山田^太郎"},
+		{godicom.NewTag(0x0009, 0x1007), godicom.ParsePersonName("Yamada^Tarou=山田^太郎"), "Yamada^Tarou=山田^太郎"},
 	}
 
 	ds := godicom.NewDataset()
 	for _, tc := range cases {
-		ds.Set(godicom.NewDataElement(tc.tag, godicom.VRPN, tc.pn))
+		ds.Set(godicom.NewElement(tc.tag, godicom.VRPN, tc.pn))
 	}
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1008), godicom.VRPN, godicom.PersonName{}))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1009), godicom.VRPN, godicom.ParsePersonName("")))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1010), godicom.VRPN, godicom.NewMultiValue([]godicom.PersonName{})))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1008), godicom.VRPN, godicom.PersonName{}))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1009), godicom.VRPN, godicom.ParsePersonName("")))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1010), godicom.VRPN, godicom.NewMultiValue([]godicom.PersonName{})))
 
 	model, err := DatasetToMap(ds)
 	if err != nil {
@@ -52,7 +52,7 @@ func TestPersonNameComponentRoundtrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range cases {
-		got, ok := parsed.GetString(tc.tag)
+		got, ok := parsed.Text(tc.tag)
 		if !ok || got != tc.want {
 			t.Fatalf("%s = %q, want %q", tc.tag, got, tc.want)
 		}
@@ -79,17 +79,17 @@ func TestPersonNameFromJSONExplicitEmptyComponents(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[godicom.Tag]string{
-		godicom.MustTag("PatientName"):  "Yamada^Tarou=山田^太郎=やまだ^たろう",
-		godicom.MustTag(0x0009, 0x1001): "Yamada^Tarou",
-		godicom.MustTag(0x0009, 0x1002): "Yamada^Tarou",
-		godicom.MustTag(0x0009, 0x1003): "=山田^太郎=やまだ^たろう",
-		godicom.MustTag(0x0009, 0x1004): "Yamada^Tarou==やまだ^たろう",
-		godicom.MustTag(0x0009, 0x1005): "==やまだ^たろう",
-		godicom.MustTag(0x0009, 0x1006): "=山田^太郎",
-		godicom.MustTag(0x0009, 0x1007): "Yamada^Tarou=山田^太郎",
+		godicom.MustTag("PatientName"): "Yamada^Tarou=山田^太郎=やまだ^たろう",
+		godicom.NewTag(0x0009, 0x1001): "Yamada^Tarou",
+		godicom.NewTag(0x0009, 0x1002): "Yamada^Tarou",
+		godicom.NewTag(0x0009, 0x1003): "=山田^太郎=やまだ^たろう",
+		godicom.NewTag(0x0009, 0x1004): "Yamada^Tarou==やまだ^たろう",
+		godicom.NewTag(0x0009, 0x1005): "==やまだ^たろう",
+		godicom.NewTag(0x0009, 0x1006): "=山田^太郎",
+		godicom.NewTag(0x0009, 0x1007): "Yamada^Tarou=山田^太郎",
 	}
 	for tag, expected := range want {
-		got, ok := parsed.GetString(tag)
+		got, ok := parsed.Text(tag)
 		if !ok || got != expected {
 			t.Fatalf("%s = %q, want %q", tag, got, expected)
 		}
@@ -98,28 +98,28 @@ func TestPersonNameFromJSONExplicitEmptyComponents(t *testing.T) {
 
 func TestATMarshalEmptyAndSingle(t *testing.T) {
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1001), godicom.VRAT, godicom.NewMultiValue([]godicom.Tag{
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1001), godicom.VRAT, godicom.NewMultiValue([]godicom.Tag{
 		godicom.MustTag("PatientName"),
 		godicom.MustTag("PatientID"),
 	})))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1002), godicom.VRAT, godicom.MustTag(0x0028, 0x0002)))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1003), godicom.VRAT, godicom.Tag(0x00280002)))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1004), godicom.VRAT, godicom.NewMultiValue([]godicom.Tag{
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1002), godicom.VRAT, godicom.NewTag(0x0028, 0x0002)))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1003), godicom.VRAT, godicom.Tag(0x00280002)))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1004), godicom.VRAT, godicom.NewMultiValue([]godicom.Tag{
 		godicom.Tag(0x00280002),
 		godicom.MustTag("PatientName"),
 	})))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1005), godicom.VRAT, nil))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1006), godicom.VRAT, ""))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1007), godicom.VRAT, godicom.NewMultiValue([]godicom.Tag{})))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1005), godicom.VRAT, nil))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1006), godicom.VRAT, ""))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1007), godicom.VRAT, godicom.NewMultiValue([]godicom.Tag{})))
 
 	model, err := DatasetToMap(ds)
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertJSONValue(t, model, "00091001", []interface{}{"00100010", "00100020"})
-	assertJSONValue(t, model, "00091002", []interface{}{"00280002"})
-	assertJSONValue(t, model, "00091003", []interface{}{"00280002"})
-	assertJSONValue(t, model, "00091004", []interface{}{"00280002", "00100010"})
+	assertJSONValue(t, model, "00091001", []any{"00100010", "00100020"})
+	assertJSONValue(t, model, "00091002", []any{"00280002"})
+	assertJSONValue(t, model, "00091003", []any{"00280002"})
+	assertJSONValue(t, model, "00091004", []any{"00280002", "00100010"})
 	for _, key := range []string{"00091005", "00091006", "00091007"} {
 		if len(model[key].Value) != 0 {
 			t.Fatalf("%s should omit Value", key)
@@ -130,7 +130,7 @@ func TestATMarshalEmptyAndSingle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem, ok := parsed.Get(godicom.MustTag(0x0009, 0x1001))
+	elem, ok := parsed.Get(godicom.NewTag(0x0009, 0x1001))
 	if !ok {
 		t.Fatal("missing element")
 	}
@@ -148,11 +148,11 @@ func TestATInvalidValueIgnored(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem, ok := parsed.Get(godicom.MustTag(0x0009, 0x1001))
+	elem, ok := parsed.Get(godicom.NewTag(0x0009, 0x1001))
 	if !ok || elem.Value != nil {
 		t.Fatalf("invalid AT should be nil, got %#v", elem.Value)
 	}
-	valid, ok := parsed.Get(godicom.MustTag(0x0009, 0x1002))
+	valid, ok := parsed.Get(godicom.NewTag(0x0009, 0x1002))
 	if !ok {
 		t.Fatal("missing valid AT")
 	}
@@ -163,40 +163,40 @@ func TestATInvalidValueIgnored(t *testing.T) {
 
 func TestNumericMarshalAndEmptyUS(t *testing.T) {
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x100B), godicom.VRUL, uint32(3000000000)))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x100C), godicom.VRSL, int32(-2000000000)))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x100D), godicom.VRUS, uint16(40000)))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x100E), godicom.VRSS, int16(-22222)))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x100F), godicom.VRFL, float32(3.14)))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1010), godicom.VRFD, 3.14159265))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1014), godicom.VRIS, "42"))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1015), godicom.VRDS, "3.14159265"))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1102), godicom.VRUS, uint16(2)))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1103), godicom.VRUS, nil))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1104), godicom.VRUS, uint16(0)))
-	ds.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1105), godicom.VRUS, godicom.NewMultiValue([]uint16{})))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x100B), godicom.VRUL, uint32(3000000000)))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x100C), godicom.VRSL, int32(-2000000000)))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x100D), godicom.VRUS, uint16(40000)))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x100E), godicom.VRSS, int16(-22222)))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x100F), godicom.VRFL, float32(3.14)))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1010), godicom.VRFD, 3.14159265))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1014), godicom.VRIS, "42"))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1015), godicom.VRDS, "3.14159265"))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1102), godicom.VRUS, uint16(2)))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1103), godicom.VRUS, nil))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1104), godicom.VRUS, uint16(0)))
+	ds.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1105), godicom.VRUS, godicom.NewMultiValue([]uint16{})))
 
 	model, err := DatasetToMap(ds)
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertJSONValue(t, model, "0009100B", []interface{}{float64(3000000000)})
-	assertJSONValue(t, model, "0009100C", []interface{}{float64(-2000000000)})
-	assertJSONValue(t, model, "0009100D", []interface{}{float64(40000)})
-	assertJSONValue(t, model, "0009100E", []interface{}{float64(-22222)})
-	assertJSONValue(t, model, "0009100F", []interface{}{3.14})
-	assertJSONValue(t, model, "00091010", []interface{}{3.14159265})
-	assertJSONValue(t, model, "00091014", []interface{}{float64(42)})
-	assertJSONValue(t, model, "00091015", []interface{}{3.14159265})
-	assertJSONValue(t, model, "00091102", []interface{}{float64(2)})
-	assertJSONValue(t, model, "00091104", []interface{}{float64(0)})
+	assertJSONValue(t, model, "0009100B", []any{float64(3000000000)})
+	assertJSONValue(t, model, "0009100C", []any{float64(-2000000000)})
+	assertJSONValue(t, model, "0009100D", []any{float64(40000)})
+	assertJSONValue(t, model, "0009100E", []any{float64(-22222)})
+	assertJSONValue(t, model, "0009100F", []any{3.14})
+	assertJSONValue(t, model, "00091010", []any{3.14159265})
+	assertJSONValue(t, model, "00091014", []any{float64(42)})
+	assertJSONValue(t, model, "00091015", []any{3.14159265})
+	assertJSONValue(t, model, "00091102", []any{float64(2)})
+	assertJSONValue(t, model, "00091104", []any{float64(0)})
 	for _, key := range []string{"00091103", "00091105"} {
 		if len(model[key].Value) != 0 {
 			t.Fatalf("%s should omit Value", key)
 		}
 	}
 
-	var raw map[string]map[string]interface{}
+	var raw map[string]map[string]any
 	data, err := MarshalDataset(ds)
 	if err != nil {
 		t.Fatal(err)
@@ -205,13 +205,13 @@ func TestNumericMarshalAndEmptyUS(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, key := range []string{"0009100B", "0009100C", "0009100D", "0009100E", "00091014", "00091102"} {
-		v := raw[key]["Value"].([]interface{})[0]
+		v := raw[key]["Value"].([]any)[0]
 		if _, ok := v.(float64); !ok {
 			t.Fatalf("%s value type = %T, want number in JSON", key, v)
 		}
 	}
 	for _, key := range []string{"0009100F", "00091010", "00091015"} {
-		v := raw[key]["Value"].([]interface{})[0]
+		v := raw[key]["Value"].([]any)[0]
 		if _, ok := v.(float64); !ok {
 			t.Fatalf("%s value type = %T, want float64", key, v)
 		}
@@ -229,11 +229,11 @@ func TestNestedSequenceRoundtripWithoutPixelData(t *testing.T) {
 	}
 	ds.Delete(godicom.MustTag("PixelData"))
 
-	wantMatrix, ok := ds.Get(godicom.MustTag(0x0018, 0x1310))
+	wantMatrix, ok := ds.Get(godicom.NewTag(0x0018, 0x1310))
 	if !ok {
 		t.Fatal("AcquisitionMatrix missing")
 	}
-	mv, ok := wantMatrix.Value.(*godicom.MultiValue[interface{}])
+	mv, ok := wantMatrix.Value.(*godicom.MultiValue[any])
 	if !ok || mv.Len() != 5 {
 		t.Fatalf("AcquisitionMatrix = %#v", wantMatrix.Value)
 	}
@@ -253,7 +253,7 @@ func TestNestedSequenceRoundtripWithoutPixelData(t *testing.T) {
 
 func TestEmptyPersonNameMarshal(t *testing.T) {
 	ds := godicom.NewDataset()
-	ds.Set(godicom.NewDataElement(godicom.MustTag("PatientName"), godicom.VRPN, godicom.ParsePersonName("")))
+	ds.Set(godicom.NewElement(godicom.MustTag("PatientName"), godicom.VRPN, godicom.ParsePersonName("")))
 	model, err := DatasetToMap(ds)
 	if err != nil {
 		t.Fatal(err)
@@ -272,10 +272,10 @@ func TestEmptyJSONIncludesLT(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tag := range []godicom.Tag{
-		godicom.MustTag(0x0009, 0x1004),
-		godicom.MustTag(0x0009, 0x1005),
+		godicom.NewTag(0x0009, 0x1004),
+		godicom.NewTag(0x0009, 0x1005),
 	} {
-		got, ok := parsed.GetString(tag)
+		got, ok := parsed.Text(tag)
 		if !ok || got != "" {
 			t.Fatalf("%s = %q, want empty string", tag, got)
 		}
@@ -284,7 +284,7 @@ func TestEmptyJSONIncludesLT(t *testing.T) {
 
 func TestInlineBinaryRoundtrip(t *testing.T) {
 	original := godicom.NewDataset()
-	original.Set(godicom.NewDataElement(godicom.MustTag(0x0009, 0x1002), godicom.VROB, []byte("BinaryContent")))
+	original.Set(godicom.NewElement(godicom.NewTag(0x0009, 0x1002), godicom.VROB, []byte("BinaryContent")))
 
 	model, err := DatasetToMap(original)
 	if err != nil {
@@ -319,7 +319,7 @@ func TestBulkDataURIReaderArity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, ok := parsed.GetBytes(godicom.MustTag(0x0009, 0x1002))
+	got, ok := parsed.Bytes(godicom.NewTag(0x0009, 0x1002))
 	if !ok || !bytes.Equal(got, []byte("xyzzy")) {
 		t.Fatalf("value = %q, %t", got, ok)
 	}

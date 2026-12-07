@@ -126,7 +126,7 @@ func (fd *FileDataset) colorLUTForFrame(frameIndex int) (pixels.ColorLUT, error)
 		if item == nil {
 			continue
 		}
-		if uid, ok := item.GetString(tag.PaletteColorLookupTableUID); ok && strings.TrimSpace(uid) == want {
+		if uid, ok := item.Text(tag.PaletteColorLookupTableUID); ok && strings.TrimSpace(uid) == want {
 			return colorLUTFromDataset(fd, item)
 		}
 	}
@@ -185,7 +185,7 @@ func colorLUTFromDataset(fd *FileDataset, d *Dataset) (pixels.ColorLUT, error) {
 	if fd == nil || d == nil {
 		return pixels.ColorLUT{}, fmt.Errorf("godicom: either a dataset or a palette is required")
 	}
-	if pres, ok := d.GetString(tag.PixelPresentation); ok {
+	if pres, ok := d.Text(tag.PixelPresentation); ok {
 		switch strings.ToUpper(strings.TrimSpace(pres)) {
 		case "MIXED", "COLOR":
 			return pixels.ColorLUT{}, fmt.Errorf("godicom: use of this function with the Supplemental Palette Color Lookup Table Module is not currently supported")
@@ -395,7 +395,7 @@ func sameLUTLength(tables [][]uint16) bool {
 	return true
 }
 
-func intSliceFromValue(v interface{}) ([]int, bool) {
+func intSliceFromValue(v any) ([]int, bool) {
 	switch x := v.(type) {
 	case []int:
 		return x, true

@@ -18,9 +18,9 @@ import (
 func completeFileMeta(t *testing.T) *FileMetaDataset {
 	t.Helper()
 	meta := NewFileMetaDataset()
-	meta.SetString(MustTag("MediaStorageSOPClassUID"), "1.1")
-	meta.SetString(MustTag("MediaStorageSOPInstanceUID"), "1.2")
-	meta.SetString(MustTag("TransferSyntaxUID"), string(ExplicitVRLittleEndian))
+	meta.SetText(MustTag("MediaStorageSOPClassUID"), "1.1")
+	meta.SetText(MustTag("MediaStorageSOPInstanceUID"), "1.2")
+	meta.SetText(MustTag("TransferSyntaxUID"), string(ExplicitVRLittleEndian))
 	return meta
 }
 
@@ -70,13 +70,13 @@ func TestWriteImplementationElementLengths(t *testing.T) {
 		t.Fatalf("ReadBytes() error = %v", err)
 	}
 
-	if v, ok := fd.FileMeta.GetString(MustTag("ImplementationVersionName")); !ok {
+	if v, ok := fd.FileMeta.Text(MustTag("ImplementationVersionName")); !ok {
 		t.Fatal("ImplementationVersionName is missing")
 	} else if len(v) > 16 {
 		t.Errorf("ImplementationVersionName %q is %d characters, over the 16 an SH allows", v, len(v))
 	}
 
-	if v, ok := fd.FileMeta.GetString(MustTag("ImplementationClassUID")); !ok {
+	if v, ok := fd.FileMeta.Text(MustTag("ImplementationClassUID")); !ok {
 		t.Fatal("ImplementationClassUID is missing")
 	} else if len(v) > 64 {
 		t.Errorf("ImplementationClassUID %q is %d characters, over the 64 a UI allows", v, len(v))
@@ -102,7 +102,7 @@ func TestValidateFileMetaRequiredElementsMatrix(t *testing.T) {
 			name: "class_present",
 			build: func() *FileMetaDataset {
 				m := NewFileMetaDataset()
-				m.SetString(MustTag("MediaStorageSOPClassUID"), "1.1")
+				m.SetText(MustTag("MediaStorageSOPClassUID"), "1.1")
 				return m
 			},
 			wantErr:  true,
@@ -112,8 +112,8 @@ func TestValidateFileMetaRequiredElementsMatrix(t *testing.T) {
 			name: "instance_present",
 			build: func() *FileMetaDataset {
 				m := NewFileMetaDataset()
-				m.SetString(MustTag("MediaStorageSOPClassUID"), "1.1")
-				m.SetString(MustTag("MediaStorageSOPInstanceUID"), "1.2")
+				m.SetText(MustTag("MediaStorageSOPClassUID"), "1.1")
+				m.SetText(MustTag("MediaStorageSOPInstanceUID"), "1.2")
 				return m
 			},
 			wantErr:  true,
@@ -153,9 +153,9 @@ func TestValidateFileMetaRequiredElementsMatrix(t *testing.T) {
 // the returned dataset.
 func TestValidateFileMetaFillsDerivedElements(t *testing.T) {
 	meta := NewFileMetaDataset()
-	meta.SetString(MustTag("MediaStorageSOPClassUID"), "1.1")
-	meta.SetString(MustTag("MediaStorageSOPInstanceUID"), "1.2")
-	meta.SetString(MustTag("TransferSyntaxUID"), "1.3")
+	meta.SetText(MustTag("MediaStorageSOPClassUID"), "1.1")
+	meta.SetText(MustTag("MediaStorageSOPInstanceUID"), "1.2")
+	meta.SetText(MustTag("TransferSyntaxUID"), "1.3")
 
 	if err := ValidateFileMeta(meta, true); err != nil {
 		t.Fatalf("ValidateFileMeta() error = %v", err)
@@ -164,10 +164,10 @@ func TestValidateFileMetaFillsDerivedElements(t *testing.T) {
 	if elem, ok := meta.Get(MustTag("FileMetaInformationVersion")); !ok || elem.IsEmpty() {
 		t.Error("FileMetaInformationVersion was not filled in")
 	}
-	if v, _ := meta.GetString(MustTag("ImplementationClassUID")); v != string(GodicomImplementationUID) {
+	if v, _ := meta.Text(MustTag("ImplementationClassUID")); v != string(GodicomImplementationUID) {
 		t.Errorf("ImplementationClassUID = %q, want %q", v, GodicomImplementationUID)
 	}
-	if v, ok := meta.GetString(MustTag("ImplementationVersionName")); !ok || v == "" {
+	if v, ok := meta.Text(MustTag("ImplementationVersionName")); !ok || v == "" {
 		t.Error("ImplementationVersionName was not filled in")
 	}
 
@@ -177,7 +177,7 @@ func TestValidateFileMetaFillsDerivedElements(t *testing.T) {
 		MustTag("MediaStorageSOPInstanceUID"): "1.2",
 		MustTag("TransferSyntaxUID"):          "1.3",
 	} {
-		if v, _ := meta.GetString(tag); v != want {
+		if v, _ := meta.Text(tag); v != want {
 			t.Errorf("%s = %q, want %q", tag, v, want)
 		}
 	}
@@ -188,7 +188,7 @@ func TestValidateFileMetaFillsDerivedElements(t *testing.T) {
 // deliberately writing non-standard.
 func TestValidateFileMetaDoesNotMutateWhenNotEnforcing(t *testing.T) {
 	meta := NewFileMetaDataset()
-	meta.SetString(MustTag("MediaStorageSOPClassUID"), "1.1")
+	meta.SetText(MustTag("MediaStorageSOPClassUID"), "1.1")
 
 	before := meta.Len()
 	if err := ValidateFileMeta(meta, false); err != nil {
@@ -203,7 +203,7 @@ func TestValidateFileMetaDoesNotMutateWhenNotEnforcing(t *testing.T) {
 // reader computes, and no reader expects one there. pydicom: test_bad_elements.
 func TestWriteFileMetaRejectsNonGroup2Element(t *testing.T) {
 	meta := completeFileMeta(t)
-	meta.SetString(MustTag("PatientID"), "12345678") // (0010,0020)
+	meta.SetText(MustTag("PatientID"), "12345678") // (0010,0020)
 
 	if _, err := EncodeFile(&FileDataset{Dataset: NewDataset(), FileMeta: meta},
 		&WriteOptions{EnforceFileFormat: true}); err == nil {
@@ -216,14 +216,14 @@ func TestWriteFileMetaRejectsNonGroup2Element(t *testing.T) {
 // TestDCMWrite_EnforceFileFormat.test_file_meta_sop_class_sop_instance.
 func TestEnforceFileFormatBuildsCompleteFile(t *testing.T) {
 	ds := NewDataset()
-	_ = ds.SetString(MustTag("SOPClassUID"), "1.2.840.10008.5.1.4.1.1.2")
-	_ = ds.SetString(MustTag("SOPInstanceUID"), "1.2.3.4.5")
-	_ = ds.SetString(MustTag("PatientName"), "Doe^John")
+	_ = ds.SetText(MustTag("SOPClassUID"), "1.2.840.10008.5.1.4.1.1.2")
+	_ = ds.SetText(MustTag("SOPInstanceUID"), "1.2.3.4.5")
+	_ = ds.SetText(MustTag("PatientName"), "Doe^John")
 
 	meta := NewFileMetaDataset()
-	meta.SetString(MustTag("MediaStorageSOPClassUID"), "1.2.840.10008.5.1.4.1.1.2")
-	meta.SetString(MustTag("MediaStorageSOPInstanceUID"), "1.2.3.4.5")
-	meta.SetString(MustTag("TransferSyntaxUID"), string(ExplicitVRLittleEndian))
+	meta.SetText(MustTag("MediaStorageSOPClassUID"), "1.2.840.10008.5.1.4.1.1.2")
+	meta.SetText(MustTag("MediaStorageSOPInstanceUID"), "1.2.3.4.5")
+	meta.SetText(MustTag("TransferSyntaxUID"), string(ExplicitVRLittleEndian))
 
 	out := encodeStandardFile(t, ds, meta)
 
@@ -238,10 +238,10 @@ func TestEnforceFileFormatBuildsCompleteFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the file it produced does not read back: %v", err)
 	}
-	if v, _ := fd.FileMeta.GetString(MustTag("TransferSyntaxUID")); v != string(ExplicitVRLittleEndian) {
+	if v, _ := fd.FileMeta.Text(MustTag("TransferSyntaxUID")); v != string(ExplicitVRLittleEndian) {
 		t.Errorf("TransferSyntaxUID = %q, want the one supplied", v)
 	}
-	if v, _ := fd.GetString(MustTag("PatientName")); v != "Doe^John" {
+	if v, _ := fd.Text(MustTag("PatientName")); v != "Doe^John" {
 		t.Errorf("PatientName = %q, want Doe^John", v)
 	}
 	if len(fd.Preamble) != 128 {
@@ -253,7 +253,7 @@ func TestEnforceFileFormatBuildsCompleteFile(t *testing.T) {
 // reader that writes back what it read must not keep adding elements.
 func TestEnforceFileFormatIsIdempotent(t *testing.T) {
 	ds := NewDataset()
-	_ = ds.SetString(MustTag("SOPClassUID"), "1.2.840.10008.5.1.4.1.1.2")
+	_ = ds.SetText(MustTag("SOPClassUID"), "1.2.840.10008.5.1.4.1.1.2")
 
 	first := encodeStandardFile(t, ds, completeFileMeta(t))
 

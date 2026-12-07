@@ -1,10 +1,6 @@
 package godicom
 
 import (
-	"fmt"
-	"strconv"
-	"strings"
-
 	"github.com/godicom-dev/godicom/tag"
 )
 
@@ -24,78 +20,26 @@ const (
 // read path does not repeat the literal at each decision.
 const tagPixelData Tag = tag.PixelData
 
-// ParseTag creates a Tag from various forms:
-//   - ParseTag(0x00100010)
-//   - ParseTag(0x0010, 0x0010)
-//   - ParseTag("PatientName")
-//   - ParseTag("00100010")
-func ParseTag(arg interface{}, arg2 ...int) (Tag, error) {
-	if t, ok := arg.(Tag); ok {
-		return t, nil
-	}
-
-	if len(arg2) > 0 {
-		return NewTag(toInt(arg), arg2[0]), nil
-	}
-
-	switch v := arg.(type) {
-	case int:
-		return Tag(v), nil
-	case uint32:
-		return Tag(v), nil
-	case [2]int:
-		return NewTag(v[0], v[1]), nil
-	case [2]uint32:
-		return NewTag(int(v[0]), int(v[1])), nil
-	case string:
-		if strings.HasPrefix(v, "(") && strings.Contains(v, ",") {
-			v = strings.Trim(v, "()")
-			parts := strings.Split(v, ",")
-			if len(parts) == 2 {
-				g, _ := strconv.ParseInt(strings.TrimSpace(parts[0]), 16, 32)
-				e, _ := strconv.ParseInt(strings.TrimSpace(parts[1]), 16, 32)
-				return NewTag(int(g), int(e)), nil
-			}
-		}
-		// ParseUint, not ParseInt: a tag is an unsigned 32-bit value, and a signed
-		// parse rejects everything from 0x80000000 up -- which includes the item
-		// and delimiter tags, "FFFEE000" among them. pydicom uses int(arg, 16),
-		// which has no width at all, so anything it accepts has to parse here too.
-		if val, err := strconv.ParseUint(v, 16, 32); err == nil {
-			return Tag(val), nil
-		}
-		if tag, ok := tagForKeyword(v); ok {
-			return tag, nil
-		}
-		return 0, fmt.Errorf("godicom: unknown tag keyword %q", v)
-	}
-	return 0, fmt.Errorf("godicom: cannot create tag from %T(%v)", arg, arg)
-}
-
-// MustTag is like ParseTag but panics on error.
-func MustTag(arg interface{}, arg2 ...int) Tag {
-	t, err := ParseTag(arg, arg2...)
-	if err != nil {
-		panic(err)
-	}
-	return t
-}
-
 // NewTag creates a tag from group and element numbers.
 func NewTag(group, element int) Tag {
 	return tag.New(group, element)
 }
 
-func toInt(v interface{}) int {
-	switch n := v.(type) {
-	case int:
-		return n
-	case uint32:
-		return int(n)
-	case uint16:
-		return int(n)
-	case int32:
-		return int(n)
-	}
-	return 0
+// MustTag returns the tag for a keyword ("PatientName"), a hex string
+// ("00100010"), or a tuple string ("(0010,0010)"), and panics when the string
+// names no tag.
+//
+// It is tag.MustParse under the name this package has used since the port. The
+// name stays because "tag" is the obvious variable name for a tag inside this
+// package -- every accessor here takes a parameter called tag, and datasets are
+// walked with `for _, tag := range ...` -- so the qualified form is unavailable
+// at exactly the places a literal is written most often. Outside the package,
+// prefer tag.MustParse and tag.FromKeyword.
+//
+// A numeric tag is a Tag constant: Tag(0x00280103), not a call. That form is a
+// compile-time constant, so it works in const blocks and switch cases and
+// cannot fail at run time. This function used to accept integers as well, and
+// turned a type it did not recognise into group 0 without an error.
+func MustTag(s string) Tag {
+	return tag.MustParse(s)
 }

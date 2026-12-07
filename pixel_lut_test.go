@@ -11,22 +11,22 @@ import (
 // pipeline: a complete pixel descriptor plus a file meta transfer syntax.
 func newLUTDataset() *FileDataset {
 	fd := &FileDataset{Dataset: NewDataset(), FileMeta: NewFileMetaDataset()}
-	fd.FileMeta.Set(NewDataElement(tag.TransferSyntaxUID, VRUI, string(uid.ExplicitVRLittleEndian)))
-	fd.Set(NewDataElement(tag.Rows, VRUS, 2))
-	fd.Set(NewDataElement(tag.Columns, VRUS, 2))
-	fd.Set(NewDataElement(tag.SamplesPerPixel, VRUS, 1))
-	fd.Set(NewDataElement(tag.BitsAllocated, VRUS, 16))
-	fd.Set(NewDataElement(tag.BitsStored, VRUS, 16))
-	fd.Set(NewDataElement(tag.PixelRepresentation, VRUS, 0))
-	fd.Set(NewDataElement(tag.PhotometricInterpretation, VRCS, "MONOCHROME2"))
+	fd.FileMeta.Set(NewElement(tag.TransferSyntaxUID, VRUI, string(uid.ExplicitVRLittleEndian)))
+	fd.Set(NewElement(tag.Rows, VRUS, 2))
+	fd.Set(NewElement(tag.Columns, VRUS, 2))
+	fd.Set(NewElement(tag.SamplesPerPixel, VRUS, 1))
+	fd.Set(NewElement(tag.BitsAllocated, VRUS, 16))
+	fd.Set(NewElement(tag.BitsStored, VRUS, 16))
+	fd.Set(NewElement(tag.PixelRepresentation, VRUS, 0))
+	fd.Set(NewElement(tag.PhotometricInterpretation, VRCS, "MONOCHROME2"))
 	return fd
 }
 
-func lutItem(descriptor interface{}, data interface{}) *Dataset {
+func lutItem(descriptor any, data any) *Dataset {
 	item := NewDataset()
-	item.Set(NewDataElement(tag.LUTDescriptor, VRUS, descriptor))
+	item.Set(NewElement(tag.LUTDescriptor, VRUS, descriptor))
 	if data != nil {
-		item.Set(NewDataElement(tag.LUTData, VROW, data))
+		item.Set(NewElement(tag.LUTData, VROW, data))
 	}
 	return item
 }
@@ -94,7 +94,7 @@ func TestReadLUTFromSequenceMultiValueDescriptor(t *testing.T) {
 
 	mixed := newLUTDataset()
 	mixed.SetSequence(tag.ModalityLUTSequence, NewSequence([]*Dataset{
-		lutItem(NewMultiValue([]interface{}{2, int64(0), uint16(16)}), NewMultiValue([]uint16{1, 2})),
+		lutItem(NewMultiValue([]any{2, int64(0), uint16(16)}), NewMultiValue([]uint16{1, 2})),
 	}))
 	lut, ok, err = mixed.readLUTFromSequence(tag.ModalityLUTSequence, 0)
 	if err != nil {
@@ -112,7 +112,7 @@ func TestReadLUTFromSequenceMissingPieces(t *testing.T) {
 	}{
 		{"no descriptor", func() *Dataset {
 			item := NewDataset()
-			item.Set(NewDataElement(tag.LUTData, VROW, []byte{1, 0}))
+			item.Set(NewElement(tag.LUTData, VROW, []byte{1, 0}))
 			return item
 		}()},
 		{"no data", lutItem([]int{1, 0, 16}, nil)},
@@ -176,13 +176,13 @@ func TestLUTDescriptorParts(t *testing.T) {
 	if n, _, _, ok := lutDescriptorParts(NewMultiValue([]int{4, 5, 16})); !ok || n != 4 {
 		t.Fatalf("MultiValue[int]: %d %v", n, ok)
 	}
-	if n, f, d, ok := lutDescriptorParts(NewMultiValue([]interface{}{4, int64(5), int16(16)})); !ok || n != 4 || f != 5 || d != 16 {
-		t.Fatalf("MultiValue[interface{}]: %d %d %d %v", n, f, d, ok)
+	if n, f, d, ok := lutDescriptorParts(NewMultiValue([]any{4, int64(5), int16(16)})); !ok || n != 4 || f != 5 || d != 16 {
+		t.Fatalf("MultiValue[any]: %d %d %d %v", n, f, d, ok)
 	}
-	for _, bad := range []interface{}{
+	for _, bad := range []any{
 		[]int{4, 5},
 		NewMultiValue([]int{4, 5}),
-		NewMultiValue([]interface{}{4, "x", 16}),
+		NewMultiValue([]any{4, "x", 16}),
 		"nope",
 		nil,
 	} {
@@ -193,12 +193,12 @@ func TestLUTDescriptorParts(t *testing.T) {
 }
 
 func TestAsInt(t *testing.T) {
-	for _, v := range []interface{}{int(1), int64(1), uint16(1), int16(1)} {
+	for _, v := range []any{int(1), int64(1), uint16(1), int16(1)} {
 		if got, ok := asInt(v); !ok || got != 1 {
 			t.Fatalf("%#v -> %d %v", v, got, ok)
 		}
 	}
-	for _, v := range []interface{}{"1", uint32(1), nil, 1.0} {
+	for _, v := range []any{"1", uint32(1), nil, 1.0} {
 		if _, ok := asInt(v); ok {
 			t.Fatalf("%#v should not convert", v)
 		}
@@ -208,7 +208,7 @@ func TestAsInt(t *testing.T) {
 func TestUnpackLUTDataTypes(t *testing.T) {
 	cases := []struct {
 		name  string
-		value interface{}
+		value any
 		want  []uint16
 	}{
 		{"int slice", []int{1, 2}, []uint16{1, 2}},
@@ -219,7 +219,7 @@ func TestUnpackLUTDataTypes(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := unpackLUTData(NewDataElement(tag.LUTData, VROW, tc.value), len(tc.want), true)
+			got, err := unpackLUTData(NewElement(tag.LUTData, VROW, tc.value), len(tc.want), true)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -233,7 +233,7 @@ func TestUnpackLUTDataTypes(t *testing.T) {
 			}
 		})
 	}
-	if _, err := unpackLUTData(NewDataElement(tag.LUTData, VROW, "text"), 1, true); err == nil {
+	if _, err := unpackLUTData(NewElement(tag.LUTData, VROW, "text"), 1, true); err == nil {
 		t.Fatal("expected unsupported type error")
 	}
 }
@@ -261,8 +261,8 @@ func TestLUTEntriesFromOWByteOrders(t *testing.T) {
 
 func TestApplyModalityLUTRescalePath(t *testing.T) {
 	fd := newLUTDataset()
-	fd.Set(NewDataElement(tag.RescaleSlope, VRDS, "2"))
-	fd.Set(NewDataElement(tag.RescaleIntercept, VRDS, "-10"))
+	fd.Set(NewElement(tag.RescaleSlope, VRDS, "2"))
+	fd.Set(NewElement(tag.RescaleIntercept, VRDS, "-10"))
 	out, err := fd.ApplyModalityLUT([]float64{1, 2})
 	if err != nil {
 		t.Fatal(err)
@@ -277,8 +277,8 @@ func TestApplyModalityLUTSequenceWins(t *testing.T) {
 	fd.SetSequence(tag.ModalityLUTSequence, NewSequence([]*Dataset{
 		lutItem([]int{2, 0, 16}, []byte{50, 0, 60, 0}),
 	}))
-	fd.Set(NewDataElement(tag.RescaleSlope, VRDS, "2"))
-	fd.Set(NewDataElement(tag.RescaleIntercept, VRDS, "0"))
+	fd.Set(NewElement(tag.RescaleSlope, VRDS, "2"))
+	fd.Set(NewElement(tag.RescaleIntercept, VRDS, "0"))
 	out, err := fd.ApplyModalityLUT([]float64{0, 1})
 	if err != nil {
 		t.Fatal(err)
@@ -303,8 +303,8 @@ func TestApplyModalityLUTSequenceWins(t *testing.T) {
 
 func TestApplyVOILUTWindowingPath(t *testing.T) {
 	fd := newLUTDataset()
-	fd.Set(NewDataElement(tag.WindowCenter, VRDS, "128"))
-	fd.Set(NewDataElement(tag.WindowWidth, VRDS, "256"))
+	fd.Set(NewElement(tag.WindowCenter, VRDS, "128"))
+	fd.Set(NewElement(tag.WindowWidth, VRDS, "256"))
 	out, err := fd.ApplyVOILUT([]float64{0, 128, 255}, 0, false)
 	if err != nil {
 		t.Fatal(err)
@@ -322,8 +322,8 @@ func TestApplyVOILUTWindowingPath(t *testing.T) {
 
 func TestApplyVOILUTWindowIndexOutOfRange(t *testing.T) {
 	fd := newLUTDataset()
-	fd.Set(NewDataElement(tag.WindowCenter, VRDS, "128"))
-	fd.Set(NewDataElement(tag.WindowWidth, VRDS, "256"))
+	fd.Set(NewElement(tag.WindowCenter, VRDS, "128"))
+	fd.Set(NewElement(tag.WindowWidth, VRDS, "256"))
 	if _, err := fd.ApplyVOILUT([]float64{0}, 1, false); err == nil {
 		t.Fatal("expected window index out of range error")
 	}
@@ -345,9 +345,9 @@ func TestApplyVOILUTSequencePath(t *testing.T) {
 
 func TestApplyVOILUTFunctionFromDataset(t *testing.T) {
 	fd := newLUTDataset()
-	fd.Set(NewDataElement(tag.WindowCenter, VRDS, "128"))
-	fd.Set(NewDataElement(tag.WindowWidth, VRDS, "256"))
-	fd.Set(NewDataElement(tag.VOILUTFunction, VRCS, "SIGMOID"))
+	fd.Set(NewElement(tag.WindowCenter, VRDS, "128"))
+	fd.Set(NewElement(tag.WindowWidth, VRDS, "256"))
+	fd.Set(NewElement(tag.VOILUTFunction, VRCS, "SIGMOID"))
 	out, err := fd.ApplyVOILUT([]float64{128}, 0, false)
 	if err != nil {
 		t.Fatal(err)
@@ -367,7 +367,7 @@ func TestApplyPresentationLUTShapeFromDataset(t *testing.T) {
 	if out[0] != 1 || out[1] != 2 {
 		t.Fatalf("absent shape should copy, got %v", out)
 	}
-	fd.Set(NewDataElement(tag.PresentationLUTShape, VRCS, "INVERSE"))
+	fd.Set(NewElement(tag.PresentationLUTShape, VRCS, "INVERSE"))
 	out, err = fd.ApplyPresentationLUTShape([]float64{1, 5})
 	if err != nil {
 		t.Fatal(err)

@@ -30,11 +30,11 @@ func readPixelData(t *testing.T, filename string) (*godicom.FileDataset, []byte,
 	if err != nil {
 		t.Fatal(err)
 	}
-	pixelData, ok := ds.GetBytes(tag.PixelData)
+	pixelData, ok := ds.Bytes(tag.PixelData)
 	if !ok {
 		t.Fatal("PixelData missing")
 	}
-	nf, ok := ds.GetInt(tag.NumberOfFrames)
+	nf, ok := ds.Int(tag.NumberOfFrames)
 	if !ok || nf <= 0 {
 		nf = 1
 	}

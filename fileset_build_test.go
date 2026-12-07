@@ -88,7 +88,7 @@ func TestNewFileSetAddAndSave(t *testing.T) {
 			t.Fatalf("Load: %v", err)
 		}
 		sop, _ := inst.SOPInstanceUID()
-		loadedSOP, _ := loaded.GetString(tag.SOPInstanceUID)
+		loadedSOP, _ := loaded.Text(tag.SOPInstanceUID)
 		if sop != loadedSOP {
 			t.Fatalf("instance %s loads %s", sop, loadedSOP)
 		}
@@ -153,8 +153,8 @@ func TestAddInstancesOfOneSeriesShareTheirRecords(t *testing.T) {
 	// The same instance under a new SOP Instance UID: the patient, study and
 	// series are the same, so only the leaf is new.
 	second := mustRead(t, instancePath("CT_small.dcm"))
-	second.Set(godicom.NewDataElement(tag.SOPInstanceUID, godicom.VRUI, "1.2.3.4.5.6.7.8.9"))
-	second.Set(godicom.NewDataElement(tag.InstanceNumber, godicom.VRIS, "2"))
+	second.Set(godicom.NewElement(tag.SOPInstanceUID, godicom.VRUI, "1.2.3.4.5.6.7.8.9"))
+	second.Set(godicom.NewElement(tag.InstanceNumber, godicom.VRIS, "2"))
 	if _, err := fs.Add(second); err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +170,7 @@ func TestAddInstancesOfOneSeriesShareTheirRecords(t *testing.T) {
 	if len(series.Children) != 2 {
 		t.Fatalf("image records = %d, want 2", len(series.Children))
 	}
-	if got, _ := series.Children[1].Record.GetString(tag.ReferencedFileID); got != "" {
+	if got, _ := series.Children[1].Record.Text(tag.ReferencedFileID); got != "" {
 		t.Fatalf("a new record already has a Referenced File ID: %q", got)
 	}
 }
@@ -283,19 +283,19 @@ func TestSaveExistingLayoutKeepsTheFiles(t *testing.T) {
 // hierarchy pydicom's add_custom() example uses.
 func privateChain(t *testing.T, ds *godicom.FileDataset) *godicom.RecordNode {
 	t.Helper()
-	patientID, ok := ds.GetString(tag.PatientID)
+	patientID, ok := ds.Text(tag.PatientID)
 	if !ok {
 		t.Fatal("the instance has no Patient ID")
 	}
 
 	topRecord := godicom.NewDataset()
-	topRecord.Set(godicom.NewDataElement(tag.DirectoryRecordType, godicom.VRCS, "PATIENT"))
-	topRecord.Set(godicom.NewDataElement(tag.PatientID, godicom.VRLO, patientID))
+	topRecord.Set(godicom.NewElement(tag.DirectoryRecordType, godicom.VRCS, "PATIENT"))
+	topRecord.Set(godicom.NewElement(tag.PatientID, godicom.VRLO, patientID))
 	top := &godicom.RecordNode{Record: topRecord}
 
 	leafRecord := godicom.NewDataset()
-	leafRecord.Set(godicom.NewDataElement(tag.DirectoryRecordType, godicom.VRCS, "PRIVATE"))
-	leafRecord.Set(godicom.NewDataElement(tag.PrivateRecordUID, godicom.VRUI, "1.2.826.0.1.3680043.8.498.1"))
+	leafRecord.Set(godicom.NewElement(tag.DirectoryRecordType, godicom.VRCS, "PRIVATE"))
+	leafRecord.Set(godicom.NewElement(tag.PrivateRecordUID, godicom.VRUI, "1.2.826.0.1.3680043.8.498.1"))
 	leaf := &godicom.RecordNode{Record: leafRecord}
 
 	leaf.Parent = top
@@ -372,8 +372,8 @@ func TestAddCustomRefusesADeepChain(t *testing.T) {
 	parent := leaf
 	for i := 0; i < 7; i++ {
 		record := godicom.NewDataset()
-		record.Set(godicom.NewDataElement(tag.DirectoryRecordType, godicom.VRCS, "PRIVATE"))
-		record.Set(godicom.NewDataElement(tag.PrivateRecordUID, godicom.VRUI, fmt.Sprintf("1.2.826.0.1.3680043.8.498.%d", 100+i)))
+		record.Set(godicom.NewElement(tag.DirectoryRecordType, godicom.VRCS, "PRIVATE"))
+		record.Set(godicom.NewElement(tag.PrivateRecordUID, godicom.VRUI, fmt.Sprintf("1.2.826.0.1.3680043.8.498.%d", 100+i)))
 		node := &godicom.RecordNode{Record: record, Parent: parent}
 		parent.Children = []*godicom.RecordNode{node}
 		parent = node
@@ -439,7 +439,7 @@ func TestCopyTo(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Load: %v", err)
 		}
-		if sop, _ := loaded.GetString(tag.SOPInstanceUID); sop != mustSOP(t, inst) {
+		if sop, _ := loaded.Text(tag.SOPInstanceUID); sop != mustSOP(t, inst) {
 			t.Fatalf("the copy holds %s, want %s", sop, mustSOP(t, inst))
 		}
 	}
@@ -512,12 +512,12 @@ func TestSaveAFileSetWithOrphans(t *testing.T) {
 	path := filepath.Join(root, "DICOMDIR")
 
 	ds := mustRead(t, path)
-	seq, ok := ds.GetSequence(tag.DirectoryRecordSequence)
+	seq, ok := ds.Sequence(tag.DirectoryRecordSequence)
 	if !ok || seq.Len() == 0 {
 		t.Fatal("the fixture has no directory records")
 	}
 	top := seq.Get(0)
-	top.Set(godicom.NewDataElement(tag.OffsetOfReferencedLowerLevelDirectoryEntity, godicom.VRUL, uint64(0)))
+	top.Set(godicom.NewElement(tag.OffsetOfReferencedLowerLevelDirectoryEntity, godicom.VRUL, uint64(0)))
 
 	fs, err := godicom.LoadFileSet(ds, nil)
 	if err != nil {

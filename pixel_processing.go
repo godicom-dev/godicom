@@ -251,7 +251,7 @@ func readLUTFromItem(h *Dataset, seqTag tag.Tag, index int, littleEndian bool) (
 	if h == nil {
 		return pixels.LUT{}, false, nil
 	}
-	seq, ok := h.GetSequence(seqTag)
+	seq, ok := h.Sequence(seqTag)
 	if !ok || seq == nil || seq.Len() == 0 {
 		return pixels.LUT{}, false, nil
 	}
@@ -288,7 +288,7 @@ func readLUTFromItem(h *Dataset, seqTag tag.Tag, index int, littleEndian bool) (
 	}, true, nil
 }
 
-func lutDescriptorParts(v interface{}) (nrEntries, firstMap, depth int, ok bool) {
+func lutDescriptorParts(v any) (nrEntries, firstMap, depth int, ok bool) {
 	switch x := v.(type) {
 	case []int:
 		if len(x) < 3 {
@@ -300,7 +300,7 @@ func lutDescriptorParts(v interface{}) (nrEntries, firstMap, depth int, ok bool)
 			return 0, 0, 0, false
 		}
 		return x.Get(0), x.Get(1), x.Get(2), true
-	case *MultiValue[interface{}]:
+	case *MultiValue[any]:
 		if x.Len() < 3 {
 			return 0, 0, 0, false
 		}
@@ -313,7 +313,7 @@ func lutDescriptorParts(v interface{}) (nrEntries, firstMap, depth int, ok bool)
 	}
 }
 
-func asInt(v interface{}) (int, bool) {
+func asInt(v any) (int, bool) {
 	switch x := v.(type) {
 	case int:
 		return x, true

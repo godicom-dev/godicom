@@ -16,8 +16,8 @@ import (
 func mismatchedVRFile(t *testing.T, tag Tag, encodeAs VR, value any) []byte {
 	t.Helper()
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag("StudyDate"), VRDA, "20260824"))
-	ds.Set(NewDataElement(tag, encodeAs, value))
+	ds.Set(NewElement(MustTag("StudyDate"), VRDA, "20260824"))
+	ds.Set(NewElement(tag, encodeAs, value))
 	data, err := EncodeDataset(ds, ExplicitVRLittleEndian)
 	if err != nil {
 		t.Fatal(err)
@@ -121,8 +121,8 @@ func TestReadVRMismatchSilentWithoutHook(t *testing.T) {
 func TestReadVRMismatchNotRaisedForImplicitVR(t *testing.T) {
 	t.Parallel()
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag("PatientName"), VRPN, "Doe^Jane"))
-	ds.Set(NewDataElement(MustTag("SliceThickness"), VRDS, "1.5"))
+	ds.Set(NewElement(MustTag("PatientName"), VRPN, "Doe^Jane"))
+	ds.Set(NewElement(MustTag("SliceThickness"), VRDS, "1.5"))
 	data, err := EncodeDataset(ds, ImplicitVRLittleEndian)
 	if err != nil {
 		t.Fatal(err)
@@ -153,9 +153,9 @@ func TestVRDisagreesWithDictionary(t *testing.T) {
 		{"UN standing in for a known VR", MustTag("PatientName"), VRUN, VRPN},
 		{"the dictionary VR itself", MustTag("PatientName"), VRPN, ""},
 		// PixelData is "OB or OW" and both spellings appear in real files.
-		{"PixelData as OB", MustTag(0x7FE00010), VROB, ""},
-		{"PixelData as OW", MustTag(0x7FE00010), VROW, ""},
-		{"PixelData as something else", MustTag(0x7FE00010), VRUN, VR("OB or OW")},
+		{"PixelData as OB", Tag(0x7FE00010), VROB, ""},
+		{"PixelData as OW", Tag(0x7FE00010), VROW, ""},
+		{"PixelData as something else", Tag(0x7FE00010), VRUN, VR("OB or OW")},
 		{"US or SS taken as US", MustTag("SmallestImagePixelValue"), VRUS, ""},
 		{"US or SS taken as SS", MustTag("SmallestImagePixelValue"), VRSS, ""},
 		// A private tag has no dictionary VR without its creator, and the

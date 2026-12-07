@@ -73,7 +73,7 @@ func TestParseCharacterSetsCheckedNormalizes(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name  string
-		value interface{}
+		value any
 		want  string
 	}{
 		{"absent", nil, "ISO_IR 6"},
@@ -114,7 +114,7 @@ func TestParseCharacterSetsCheckedReportsUnknown(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name      string
-		value     interface{}
+		value     any
 		wantNames []string
 		wantFirst string
 	}{
@@ -409,9 +409,9 @@ func TestUnknownCharacterSetAcrossReadPaths(t *testing.T) {
 func TestUnknownCharacterSetInNestedSequence(t *testing.T) {
 	t.Parallel()
 	item := NewDataset()
-	item.Set(NewDataElement(TagCharset, VRCS, "ACME_PRIVATE"))
+	item.Set(NewElement(TagCharset, VRCS, "ACME_PRIVATE"))
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag("ReferencedStudySequence"), VRSQ, NewSequence([]*Dataset{item})))
+	ds.Set(NewElement(MustTag("ReferencedStudySequence"), VRSQ, NewSequence([]*Dataset{item})))
 	data, err := EncodeDataset(ds, ExplicitVRLittleEndian)
 	if err != nil {
 		t.Fatal(err)

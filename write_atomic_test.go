@@ -18,8 +18,8 @@ import (
 func failingDataset(t *testing.T) *FileDataset {
 	t.Helper()
 	ds := NewDataset()
-	_ = ds.SetString(MustTag("PatientName"), "Doe^John")
-	ds.Set(NewDataElement(MustTag("SliceThickness"), VRDS, math.NaN()))
+	_ = ds.SetText(MustTag("PatientName"), "Doe^John")
+	ds.Set(NewElement(MustTag("SliceThickness"), VRDS, math.NaN()))
 	return samplePart10With(t, ds, ExplicitVRLittleEndian)
 }
 
@@ -28,8 +28,8 @@ func failingDataset(t *testing.T) *FileDataset {
 func hookedDataset(t *testing.T) *FileDataset {
 	t.Helper()
 	ds := NewDataset()
-	_ = ds.SetString(MustTag("PatientName"), "Doe^John")
-	ds.Set(NewDataElement(MustTag("EchoNumbers"), VRIS, 1.5))
+	_ = ds.SetText(MustTag("PatientName"), "Doe^John")
+	ds.Set(NewElement(MustTag("EchoNumbers"), VRIS, 1.5))
 	return samplePart10With(t, ds, ExplicitVRLittleEndian)
 }
 
@@ -44,8 +44,8 @@ func strictHook() *WriteOptions {
 func goodDataset(t *testing.T, name string) *FileDataset {
 	t.Helper()
 	ds := NewDataset()
-	_ = ds.SetString(MustTag("PatientName"), name)
-	_ = ds.SetString(MustTag("PatientID"), "ID-"+name)
+	_ = ds.SetText(MustTag("PatientName"), name)
+	_ = ds.SetText(MustTag("PatientID"), "ID-"+name)
 	return samplePart10With(t, ds, ExplicitVRLittleEndian)
 }
 
@@ -93,7 +93,7 @@ func TestSaveAsFailureKeepsTheExistingFile(t *testing.T) {
 			if err != nil {
 				t.Fatalf("the surviving file does not read back: %v", err)
 			}
-			if v, _ := back.GetString(MustTag("PatientName")); v != "Doe^John" {
+			if v, _ := back.Text(MustTag("PatientName")); v != "Doe^John" {
 				t.Errorf("PatientName = %q, want the value from the earlier write", v)
 			}
 		})
@@ -226,7 +226,7 @@ func TestSaveAsFollowsASymlink(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the link's target does not read back as a DICOM file: %v", err)
 	}
-	if v, _ := back.GetString(MustTag("PatientName")); v != "New^Name" {
+	if v, _ := back.Text(MustTag("PatientName")); v != "New^Name" {
 		t.Errorf("PatientName = %q, want the value written through the link", v)
 	}
 	// The in-place path has no temporary file to leave behind, so the directory
@@ -276,7 +276,7 @@ func TestSaveAsCreatesTheTargetOfADanglingSymlink(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the write did not create the link's target: %v", err)
 	}
-	if v, _ := back.GetString(MustTag("PatientName")); v != "Doe^John" {
+	if v, _ := back.Text(MustTag("PatientName")); v != "Doe^John" {
 		t.Errorf("PatientName = %q, want Doe^John", v)
 	}
 }

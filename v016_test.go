@@ -6,18 +6,18 @@ import (
 )
 
 // pydicom.tests.test_dataset.TestDataset.test_formatted_lines
-func TestDatasetFormattedLines(t *testing.T) {
+func TestDatasetLines(t *testing.T) {
 	ds := NewDataset()
-	if lines := ds.FormattedLines(nil); len(lines) != 0 {
-		t.Fatalf("empty FormattedLines = %v", lines)
+	if lines := ds.Lines(nil); len(lines) != 0 {
+		t.Fatalf("empty Lines = %v", lines)
 	}
 
-	ds.Set(NewDataElement(MustTag("PatientName"), VRPN, "CITIZEN^Jan"))
+	ds.Set(NewElement(MustTag("PatientName"), VRPN, "CITIZEN^Jan"))
 	item := NewDataset()
-	item.Set(NewDataElement(MustTag("PatientID"), VRLO, "JAN^Citizen"))
-	ds.Set(NewDataElement(MustTag("BeamSequence"), VRSQ, NewSequence([]*Dataset{item})))
+	item.Set(NewElement(MustTag("PatientID"), VRLO, "JAN^Citizen"))
+	ds.Set(NewElement(MustTag("BeamSequence"), VRSQ, NewSequence([]*Dataset{item})))
 
-	lines := ds.FormattedLines(&FormatLinesOptions{
+	lines := ds.Lines(&FormatLinesOptions{
 		ElementFormat:         "%(tag)s",
 		SequenceElementFormat: "%(name)s %(tag)s",
 	})
@@ -27,11 +27,11 @@ func TestDatasetFormattedLines(t *testing.T) {
 		"(0010,0020)",
 	}
 	if len(lines) != len(want) {
-		t.Fatalf("FormattedLines = %v, want %v", lines, want)
+		t.Fatalf("Lines = %v, want %v", lines, want)
 	}
 	for i := range want {
 		if lines[i] != want[i] {
-			t.Fatalf("FormattedLines[%d] = %q, want %q", i, lines[i], want[i])
+			t.Fatalf("Lines[%d] = %q, want %q", i, lines[i], want[i])
 		}
 	}
 }
@@ -39,39 +39,40 @@ func TestDatasetFormattedLines(t *testing.T) {
 // pydicom.tests.test_dataset.TestDataset.test_formatted_lines_known_uid
 func TestDatasetStringKnownUID(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, "1.2.840.10008.1.2"))
+	ds.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, "1.2.840.10008.1.2"))
 	got := ds.String()
 	if !strings.Contains(got, "Implicit VR Little Endian") {
 		t.Fatalf("String = %q, want known UID name", got)
 	}
 }
 
-// pydicom.tests.test_dataset.TestDataset.test_top
-func TestDatasetTop(t *testing.T) {
+// The formatter, not pydicom's test_top: pydicom's .top is the parent
+// dataset of a sequence item.
+func TestDatasetSummary(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag("PatientName"), VRPN, "CITIZEN^Jan"))
+	ds.Set(NewElement(MustTag("PatientName"), VRPN, "CITIZEN^Jan"))
 	item := NewDataset()
-	item.Set(NewDataElement(MustTag("PatientID"), VRLO, "JAN^Citizen"))
-	ds.Set(NewDataElement(MustTag("BeamSequence"), VRSQ, NewSequence([]*Dataset{item})))
+	item.Set(NewElement(MustTag("PatientID"), VRLO, "JAN^Citizen"))
+	ds.Set(NewElement(MustTag("BeamSequence"), VRSQ, NewSequence([]*Dataset{item})))
 
-	top := ds.Top()
-	if !strings.Contains(top, "Patient's Name") {
-		t.Fatalf("Top missing Patient's Name:\n%s", top)
+	summary := ds.Summary()
+	if !strings.Contains(summary, "Patient's Name") {
+		t.Fatalf("Summary missing Patient's Name:\n%s", summary)
 	}
-	if strings.Contains(top, "Patient ID") {
-		t.Fatalf("Top should not include nested Patient ID:\n%s", top)
+	if strings.Contains(summary, "Patient ID") {
+		t.Fatalf("Summary should not include nested Patient ID:\n%s", summary)
 	}
-	if !strings.Contains(top, "Beam Sequence") || !strings.Contains(top, "1 item(s) ----") {
-		t.Fatalf("Top missing sequence summary:\n%s", top)
+	if !strings.Contains(summary, "Beam Sequence") || !strings.Contains(summary, "1 item(s) ----") {
+		t.Fatalf("Summary missing sequence line:\n%s", summary)
 	}
 }
 
 func TestDatasetStringNestedSequence(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag("PatientName"), VRPN, "CITIZEN^Jan"))
+	ds.Set(NewElement(MustTag("PatientName"), VRPN, "CITIZEN^Jan"))
 	item := NewDataset()
-	item.Set(NewDataElement(MustTag("PatientID"), VRLO, "JAN^Citizen"))
-	ds.Set(NewDataElement(MustTag("BeamSequence"), VRSQ, NewSequence([]*Dataset{item})))
+	item.Set(NewElement(MustTag("PatientID"), VRLO, "JAN^Citizen"))
+	ds.Set(NewElement(MustTag("BeamSequence"), VRSQ, NewSequence([]*Dataset{item})))
 
 	got := ds.String()
 	if !strings.Contains(got, "Patient's Name") {
@@ -85,10 +86,10 @@ func TestDatasetStringNestedSequence(t *testing.T) {
 	}
 }
 
-func TestDatasetFormattedLinesDefault(t *testing.T) {
+func TestDatasetLinesDefault(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag("PatientName"), VRPN, "CITIZEN^Jan"))
-	lines := ds.FormattedLines(nil)
+	ds.Set(NewElement(MustTag("PatientName"), VRPN, "CITIZEN^Jan"))
+	lines := ds.Lines(nil)
 	if len(lines) != 1 {
 		t.Fatalf("len = %d", len(lines))
 	}
@@ -97,9 +98,9 @@ func TestDatasetFormattedLinesDefault(t *testing.T) {
 	}
 }
 
-func TestElementReprValueUIString(t *testing.T) {
-	elem := NewDataElement(MustTag("TransferSyntaxUID"), VRUI, "1.2.840.10008.1.2")
-	if got := elem.ReprValue(); got != "Implicit VR Little Endian" {
-		t.Fatalf("ReprValue = %q", got)
+func TestElementDisplayValueUIString(t *testing.T) {
+	elem := NewElement(MustTag("TransferSyntaxUID"), VRUI, "1.2.840.10008.1.2")
+	if got := elem.DisplayValue(); got != "Implicit VR Little Endian" {
+		t.Fatalf("DisplayValue = %q", got)
 	}
 }

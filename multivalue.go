@@ -51,7 +51,7 @@ func (mv *MultiValue[T]) Slice() []T {
 // carry type parameters, so Len() alone cannot be reached through a type
 // assertion; code that has to ask "how many values does this element hold",
 // "what are they" or "give me a copy" -- Element.VM, Element.Equal,
-// Dataset.GetFloats, cloneElementValue -- asks this interface instead of
+// Dataset.Floats, cloneElementValue -- asks this interface instead of
 // enumerating every T it knows about.
 //
 // That enumeration is what kept drifting: the decoder produces MultiValue[uint64]
@@ -64,7 +64,7 @@ type multiValue interface {
 	clone() multiValue
 }
 
-// items returns the values as interface{}, for the callers above to inspect one
+// items returns the values as any, for the callers above to inspect one
 // by one. It allocates a slice of T-sized headers per call and is not on the
 // pixel path: an element is only ever a MultiValue when it is not raw bytes.
 func (mv *MultiValue[T]) items() []any {

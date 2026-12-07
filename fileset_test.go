@@ -72,12 +72,12 @@ func TestOpenFileSet(t *testing.T) {
 		t.Fatalf("Transfer Syntax = %s", ts)
 	}
 
-	seq, ok := fs.Dataset.GetSequence(tag.DirectoryRecordSequence)
+	seq, ok := fs.Dataset.Sequence(tag.DirectoryRecordSequence)
 	if !ok || seq.Len() == 0 {
 		t.Fatal("missing directory records")
 	}
 	first := seq.Get(0).ItemOffset
-	got, ok := fs.Dataset.GetInt(tag.OffsetOfTheFirstDirectoryRecordOfTheRootDirectoryEntity)
+	got, ok := fs.Dataset.Int(tag.OffsetOfTheFirstDirectoryRecordOfTheRootDirectoryEntity)
 	if !ok || int64(got) != first {
 		t.Fatalf("first record offset = %d, file says %d", first, got)
 	}
@@ -95,7 +95,7 @@ func TestFileSetSameInstances(t *testing.T) {
 
 func TestFileSetBadSOPClass(t *testing.T) {
 	ds := mustDICOMDIR(t, "DICOMDIR")
-	ds.FileMeta.Set(godicom.NewDataElement(tag.MediaStorageSOPClassUID, godicom.VRUI, "1.2.3"))
+	ds.FileMeta.Set(godicom.NewElement(tag.MediaStorageSOPClassUID, godicom.VRUI, "1.2.3"))
 	_, err := godicom.LoadFileSet(ds, nil)
 	if err == nil || !strings.Contains(err.Error(), "not a 'Media Storage Directory' instance") {
 		t.Fatalf("err = %v", err)
@@ -118,10 +118,10 @@ func TestFileSetBadFilename(t *testing.T) {
 
 func TestFileSetEmptyFileID(t *testing.T) {
 	ds := mustDICOMDIR(t, "DICOMDIR")
-	seq, _ := ds.GetSequence(tag.DirectoryRecordSequence)
+	seq, _ := ds.Sequence(tag.DirectoryRecordSequence)
 	item := seq.Get(5)
-	uidValue, _ := item.GetString(tag.ReferencedSOPInstanceUIDInFile)
-	item.Set(godicom.NewDataElement(tag.ReferencedFileID, godicom.VRCS, ""))
+	uidValue, _ := item.Text(tag.ReferencedSOPInstanceUIDInFile)
+	item.Set(godicom.NewElement(tag.ReferencedFileID, godicom.VRCS, ""))
 	fs, err := godicom.LoadFileSet(ds, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -136,9 +136,9 @@ func TestFileSetEmptyFileID(t *testing.T) {
 
 func TestFileSetMissingFile(t *testing.T) {
 	ds := mustDICOMDIR(t, "DICOMDIR")
-	seq, _ := ds.GetSequence(tag.DirectoryRecordSequence)
+	seq, _ := ds.Sequence(tag.DirectoryRecordSequence)
 	item := seq.Get(5)
-	uidValue, _ := item.GetString(tag.ReferencedSOPInstanceUIDInFile)
+	uidValue, _ := item.Text(tag.ReferencedSOPInstanceUIDInFile)
 	elem, ok := item.Get(tag.ReferencedFileID)
 	if !ok {
 		t.Fatal("missing Referenced File ID")
@@ -149,7 +149,7 @@ func TestFileSetMissingFile(t *testing.T) {
 	}
 	parts := strings.Split(raw, `\`)
 	parts[len(parts)-1] = "MISSING"
-	item.Set(godicom.NewDataElement(tag.ReferencedFileID, godicom.VRCS, strings.Join(parts, `\`)))
+	item.Set(godicom.NewElement(tag.ReferencedFileID, godicom.VRCS, strings.Join(parts, `\`)))
 	fs, err := godicom.LoadFileSet(ds, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -169,7 +169,7 @@ func TestFileSetOrphans(t *testing.T) {
 		t.Fatalf("root child = %s", patient.Type())
 	}
 	dropped := countInstances(patient)
-	patient.Record.Set(godicom.NewDataElement(tag.OffsetOfReferencedLowerLevelDirectoryEntity, godicom.VRUL, uint64(0)))
+	patient.Record.Set(godicom.NewElement(tag.OffsetOfReferencedLowerLevelDirectoryEntity, godicom.VRUL, uint64(0)))
 
 	_, err := godicom.LoadFileSet(fs.Dataset, &godicom.FileSetOptions{RaiseOrphans: true})
 	if err == nil || !strings.Contains(err.Error(), "orphaned directory records") {
@@ -227,8 +227,8 @@ func countInstances(n *godicom.RecordNode) int {
 
 func TestFileSetFileIDEscapesRoot(t *testing.T) {
 	ds := mustDICOMDIR(t, "DICOMDIR")
-	seq, _ := ds.GetSequence(tag.DirectoryRecordSequence)
-	seq.Get(5).Set(godicom.NewDataElement(tag.ReferencedFileID, godicom.VRCS, `..\secret`))
+	seq, _ := ds.Sequence(tag.DirectoryRecordSequence)
+	seq.Get(5).Set(godicom.NewElement(tag.ReferencedFileID, godicom.VRCS, `..\secret`))
 	_, err := godicom.LoadFileSet(ds, nil)
 	if err == nil || !strings.Contains(err.Error(), "must be inside the DICOMDIR root path") {
 		t.Fatalf("err = %v", err)

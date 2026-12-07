@@ -28,7 +28,7 @@ func TestBytesLengthError(t *testing.T) {
 func TestTagError(t *testing.T) {
 	inner := errors.New("invalid value")
 	err := &TagError{
-		Tag: MustTag(0x00100010),
+		Tag: Tag(0x00100010),
 		Err: inner,
 	}
 	expected := "godicom: tag (0010,0010): invalid value"

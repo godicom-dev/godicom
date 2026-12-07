@@ -14,7 +14,7 @@ func isFloatVR(vr godicom.VR) bool {
 	return godicom.FloatVR[vr] || vr == godicom.VRDS
 }
 
-func emptyJSONValue(vr godicom.VR) interface{} {
+func emptyJSONValue(vr godicom.VR) any {
 	if vr == godicom.VRSQ {
 		return godicom.NewSequence(nil)
 	}

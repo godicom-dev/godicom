@@ -18,7 +18,7 @@ func TestWriteReportsLowercaseCS(t *testing.T) {
 	t.Parallel()
 	tg := MustTag("Modality")
 	ds := NewDataset()
-	_ = ds.SetString(tg, "ct") // "CT" is the legal spelling
+	_ = ds.SetText(tg, "ct") // "CT" is the legal spelling
 
 	rec := &diagRecorder{}
 	if _, err := writeWithDiagnostics(t, ds, rec); err != nil {
@@ -40,7 +40,7 @@ func TestWriteReportsLowercaseCS(t *testing.T) {
 func TestWriteRefusesInvalidCSWhenHookRejects(t *testing.T) {
 	t.Parallel()
 	ds := NewDataset()
-	_ = ds.SetString(MustTag("Modality"), "ct")
+	_ = ds.SetText(MustTag("Modality"), "ct")
 
 	rec := &diagRecorder{reject: true}
 	if _, err := writeWithDiagnostics(t, ds, rec); err == nil {
@@ -53,14 +53,14 @@ func TestWriteRefusesInvalidCSWhenHookRejects(t *testing.T) {
 func TestWriteStaysSilentOnValidValues(t *testing.T) {
 	t.Parallel()
 	ds := NewDataset()
-	_ = ds.SetString(MustTag("Modality"), "CT")
-	_ = ds.SetString(MustTag("Manufacturer"), "ACME Medical Systems") // LO, 20 chars
-	_ = ds.SetString(MustTag("StudyDate"), "20240101")
-	_ = ds.SetString(MustTag("StudyDate"), "20240101-20241231")
-	_ = ds.SetString(MustTag("StudyTime"), "0800-1200")
-	_ = ds.SetString(MustTag("SOPInstanceUID"), "1.2.840.10008.5.1.4.1.1.2")
-	_ = ds.SetString(MustTag("InstitutionName"), strings.Repeat("洪", 20)) // 20 chars, 60 bytes
-	_ = ds.SetString(MustTag("ReferringPhysicianName"), "Yamada^Tarou=山田^太郎")
+	_ = ds.SetText(MustTag("Modality"), "CT")
+	_ = ds.SetText(MustTag("Manufacturer"), "ACME Medical Systems") // LO, 20 chars
+	_ = ds.SetText(MustTag("StudyDate"), "20240101")
+	_ = ds.SetText(MustTag("StudyDate"), "20240101-20241231")
+	_ = ds.SetText(MustTag("StudyTime"), "0800-1200")
+	_ = ds.SetText(MustTag("SOPInstanceUID"), "1.2.840.10008.5.1.4.1.1.2")
+	_ = ds.SetText(MustTag("InstitutionName"), strings.Repeat("洪", 20)) // 20 chars, 60 bytes
+	_ = ds.SetText(MustTag("ReferringPhysicianName"), "Yamada^Tarou=山田^太郎")
 
 	rec := &diagRecorder{}
 	if _, err := writeWithDiagnostics(t, ds, rec); err != nil {
@@ -77,7 +77,7 @@ func TestWriteReportsMalformedUID(t *testing.T) {
 	t.Parallel()
 	tg := MustTag("SOPInstanceUID")
 	ds := NewDataset()
-	_ = ds.SetString(tg, "1.2.840.10008.01.2")
+	_ = ds.SetText(tg, "1.2.840.10008.01.2")
 
 	rec := &diagRecorder{}
 	if _, err := writeWithDiagnostics(t, ds, rec); err != nil {
@@ -93,7 +93,7 @@ func TestWriteReportsOversizedDSExactlyOnce(t *testing.T) {
 	t.Parallel()
 	tg := MustTag("PatientWeight")
 	ds := NewDataset()
-	_ = ds.SetString(tg, "0.3333333333333333") // 18 characters
+	_ = ds.SetText(tg, "0.3333333333333333") // 18 characters
 
 	rec := &diagRecorder{}
 	if _, err := writeWithDiagnostics(t, ds, rec); err != nil {
@@ -109,7 +109,7 @@ func TestWriteReportsPNWithTooManyGroups(t *testing.T) {
 	t.Parallel()
 	tg := MustTag("PatientName")
 	ds := NewDataset()
-	_ = ds.SetString(tg, "Jim=John=Jimmy=Jonny")
+	_ = ds.SetText(tg, "Jim=John=Jimmy=Jonny")
 
 	rec := &diagRecorder{}
 	if _, err := writeWithDiagnostics(t, ds, rec); err != nil {
@@ -124,7 +124,7 @@ func TestWriteReportsPerValueOfMultiValuedElement(t *testing.T) {
 	t.Parallel()
 	tg := MustTag("ImageType")
 	ds := NewDataset()
-	_ = ds.SetStrings(tg, "ORIGINAL", "PRIMARY", "AXIAL-3D") // hyphen is not a CS character
+	_ = ds.SetTexts(tg, "ORIGINAL", "PRIMARY", "AXIAL-3D") // hyphen is not a CS character
 
 	rec := &diagRecorder{}
 	if _, err := writeWithDiagnostics(t, ds, rec); err != nil {
@@ -146,7 +146,7 @@ func TestWriteReportsPerValueOfMultiValuedElement(t *testing.T) {
 func TestWriteInvalidValueIsUnchangedWithoutHook(t *testing.T) {
 	t.Parallel()
 	ds := NewDataset()
-	_ = ds.SetString(MustTag("Modality"), "ct")
+	_ = ds.SetText(MustTag("Modality"), "ct")
 
 	without, err := writeWithDiagnostics(t, ds, nil)
 	if err != nil {

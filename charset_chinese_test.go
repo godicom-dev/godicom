@@ -56,7 +56,7 @@ func TestReadGB18030ChinesePatientName(t *testing.T) {
 			if err != nil {
 				t.Fatalf("read: %v", err)
 			}
-			sets, ok := ds.GetString(TagCharset)
+			sets, ok := ds.Text(TagCharset)
 			if !ok || sets != "GB18030" {
 				t.Fatalf("SpecificCharacterSet = %q, %v", sets, ok)
 			}
@@ -179,7 +179,7 @@ func TestGB18030ChineseRewrittenAsUTF8(t *testing.T) {
 	if _, err := ds.ReinterpretCharacterSet("GB18030"); err != nil {
 		t.Fatalf("reinterpret: %v", err)
 	}
-	if err := ds.SetString(TagCharset, "ISO_IR 192"); err != nil {
+	if err := ds.SetText(TagCharset, "ISO_IR 192"); err != nil {
 		t.Fatalf("set charset: %v", err)
 	}
 	out, err := EncodeDataset(ds.Dataset, ExplicitVRLittleEndian)

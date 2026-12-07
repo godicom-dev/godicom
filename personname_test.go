@@ -100,19 +100,19 @@ func TestFromNamedComponents(t *testing.T) {
 
 func TestPersonNameOriginalRoundtripWrite(t *testing.T) {
 	pn := ParsePersonName("Family^Given")
-	elem := NewDataElement(MustTag("PatientName"), VRPN, pn)
+	elem := NewElement(MustTag("PatientName"), VRPN, pn)
 	out := encodeElementExplicitLittle(elem)
 	if !bytesHasSuffix(out, []byte("Family^Given")) {
 		t.Fatalf("encoded = % X", out)
 	}
 }
 
-func TestGetPNFromDataset(t *testing.T) {
+func TestPersonNameFromDataset(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag("PatientName"), VRPN, ParsePersonName("Smith^John")))
-	pn, ok := ds.GetPN(MustTag("PatientName"))
+	ds.Set(NewElement(MustTag("PatientName"), VRPN, ParsePersonName("Smith^John")))
+	pn, ok := ds.PersonName(MustTag("PatientName"))
 	if !ok {
-		t.Fatal("GetPN failed")
+		t.Fatal("PersonName failed")
 	}
 	if pn.FamilyName() != "Smith" || pn.GivenName() != "John" {
 		t.Fatalf("got %q %q", pn.FamilyName(), pn.GivenName())
@@ -124,7 +124,7 @@ func TestPersonNameReadWriteRoundtrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	name, ok := ds.GetString(MustTag("PatientName"))
+	name, ok := ds.Text(MustTag("PatientName"))
 	if !ok || name == "" {
 		t.Fatal("PatientName missing")
 	}
@@ -136,9 +136,9 @@ func TestPersonNameReadWriteRoundtrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pn, ok := reread.GetPN(MustTag("PatientName"))
+	pn, ok := reread.PersonName(MustTag("PatientName"))
 	if !ok {
-		t.Fatal("GetPN on reread failed")
+		t.Fatal("PersonName on reread failed")
 	}
 	if pn.String() != name {
 		t.Fatalf("PN = %q, want %q", pn.String(), name)

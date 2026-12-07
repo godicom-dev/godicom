@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/godicom-dev/godicom"
+	"github.com/godicom-dev/godicom/tag"
 )
 
 type showOptions struct {
@@ -76,11 +77,11 @@ func parseShowTags(keywords []string) (map[godicom.Tag]struct{}, error) {
 	}
 	tags := make(map[godicom.Tag]struct{}, len(keywords))
 	for _, keyword := range keywords {
-		tag, err := godicom.ParseTag(keyword)
+		tg, err := tag.Parse(keyword)
 		if err != nil {
 			return nil, err
 		}
-		tags[tag] = struct{}{}
+		tags[tg] = struct{}{}
 	}
 	return tags, nil
 }
@@ -97,7 +98,7 @@ func writeShow(w io.Writer, ds *godicom.FileDataset, opts showOptions, filterTag
 		} else {
 			printMatchingElements(w, ds.FileMeta.Dataset, filterTags, true)
 		}
-		if ts, ok := ds.FileMeta.GetString(godicom.MustTag("TransferSyntaxUID")); ok && len(filterTags) == 0 {
+		if ts, ok := ds.FileMeta.Text(godicom.MustTag("TransferSyntaxUID")); ok && len(filterTags) == 0 {
 			fmt.Fprintf(w, "Transfer Syntax: %s\n", ts)
 		}
 		fmt.Fprintln(w, "--- Dataset ---")

@@ -21,8 +21,8 @@ import (
 // reading it raises exactly one DiagnosticVRMismatch from inside that item.
 func mismatchInItem(uid string) *Dataset {
 	item := NewDataset()
-	item.Set(NewDataElement(MustTag("ReferencedSOPInstanceUID"), VRUI, uid))
-	item.Set(NewDataElement(MustTag("PatientName"), VRSH, "Doe^Jane"))
+	item.Set(NewElement(MustTag("ReferencedSOPInstanceUID"), VRUI, uid))
+	item.Set(NewElement(MustTag("PatientName"), VRSH, "Doe^Jane"))
 	return item
 }
 
@@ -30,7 +30,7 @@ func mismatchInItem(uid string) *Dataset {
 // the item under test does not sit at index 0.
 func conformantItem(uid string) *Dataset {
 	item := NewDataset()
-	item.Set(NewDataElement(MustTag("ReferencedSOPInstanceUID"), VRUI, uid))
+	item.Set(NewElement(MustTag("ReferencedSOPInstanceUID"), VRUI, uid))
 	return item
 }
 
@@ -101,7 +101,7 @@ func TestDiagnosticPathNamesTheItemAtEveryDepth(t *testing.T) {
 
 	inner := []*Dataset{conformantItem("1.3.1"), mismatchInItem("1.3.2")}
 	middle := NewDataset()
-	middle.Set(NewDataElement(MustTag("ReferencedSOPInstanceUID"), VRUI, "1.2.2"))
+	middle.Set(NewElement(MustTag("ReferencedSOPInstanceUID"), VRUI, "1.2.2"))
 	if err := middle.SetSequence(innerTag, NewSequence(inner)); err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +213,7 @@ func TestWriteDiagnosticPathNamesTheItem(t *testing.T) {
 			// A fractional float in an IS has no integer spelling, so the writer
 			// reports it. Put it in the third item of three.
 			bad := NewDataset()
-			bad.Set(NewDataElement(MustTag("EchoNumbers"), VRIS, 1.5))
+			bad.Set(NewElement(MustTag("EchoNumbers"), VRIS, 1.5))
 			seq := NewSequence([]*Dataset{conformantItem("1.2.1"), conformantItem("1.2.2"), bad})
 			seq.IsUndefinedLength = undefined
 

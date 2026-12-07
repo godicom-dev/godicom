@@ -55,13 +55,13 @@ func (fd *FileDataset) SetEncodedPixelData(encoded *pixels.EncodedPixelData) err
 	if fd == nil || encoded == nil {
 		return fmt.Errorf("godicom: nil dataset or encoded pixel data")
 	}
-	elem := NewDataElement(tag.PixelData, VROB, encoded.PixelData)
+	elem := NewElement(tag.PixelData, VROB, encoded.PixelData)
 	elem.IsUndefinedLength = encoded.IsEncapsulated
 	fd.Set(elem)
 
 	if encoded.IsEncapsulated && len(encoded.ExtendedOffsetTable) > 0 {
-		fd.Set(NewDataElement(tag.ExtendedOffsetTable, VROV, encoded.ExtendedOffsetTable))
-		fd.Set(NewDataElement(tag.ExtendedOffsetTableLengths, VROV, encoded.ExtendedOffsetTableLengths))
+		fd.Set(NewElement(tag.ExtendedOffsetTable, VROV, encoded.ExtendedOffsetTable))
+		fd.Set(NewElement(tag.ExtendedOffsetTableLengths, VROV, encoded.ExtendedOffsetTableLengths))
 	} else {
 		fd.Delete(tag.ExtendedOffsetTable)
 		fd.Delete(tag.ExtendedOffsetTableLengths)
@@ -70,6 +70,6 @@ func (fd *FileDataset) SetEncodedPixelData(encoded *pixels.EncodedPixelData) err
 	if fd.FileMeta == nil {
 		fd.FileMeta = NewFileMetaDataset()
 	}
-	fd.FileMeta.Set(NewDataElement(tag.TransferSyntaxUID, VRUI, string(encoded.TransferSyntaxUID)))
+	fd.FileMeta.Set(NewElement(tag.TransferSyntaxUID, VRUI, string(encoded.TransferSyntaxUID)))
 	return nil
 }

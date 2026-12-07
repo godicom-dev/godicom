@@ -201,9 +201,9 @@ type ReadOptions struct {
 	// resolves an ambiguous VR from the dataset's own values -- Pixel
 	// Representation decides between US and SS -- and never asks the dictionary,
 	// so a WriteOptions field would have nothing to do. The typed setters
-	// (SetString, SetInt, ...) resolve against PS3.6 too: they take the tag alone,
+	// (SetText, SetInt, ...) resolve against PS3.6 too: they take the tag alone,
 	// and a caller with a vendor's element to store passes the VR explicitly
-	// through Set(NewDataElement(tag, vr, value)).
+	// through Set(NewElement(tag, vr, value)).
 	Dictionary Dictionary
 }
 
@@ -511,7 +511,7 @@ func readBytes(ctx context.Context, data []byte, filename string, modTime int64,
 
 		logElementHeader(ctx, pos, data[pos:pos+int64(hdrSize)], currentTag, vr, length)
 
-		elem := NewDataElement(currentTag, vr, nil)
+		elem := NewElement(currentTag, vr, nil)
 
 		if length == 0 {
 			elem.Value = emptyValueForVR(vr)
@@ -729,7 +729,7 @@ func propagateEncoding(ds *Dataset, enc EncodingInfo) {
 
 func determineTransferSyntaxFromElements(elements []*Element) UID {
 	for _, elem := range elements {
-		if elem.Tag == MustTag(0x00020010) {
+		if elem.Tag == Tag(0x00020010) {
 			if uid, ok := elem.Value.(UID); ok {
 				return uid
 			}
@@ -742,7 +742,7 @@ func determineTransferSyntaxFromElements(elements []*Element) UID {
 }
 
 func determineTransferSyntax(fileMeta *FileMetaDataset) UID {
-	if elem, ok := fileMeta.Get(MustTag(0x00020010)); ok {
+	if elem, ok := fileMeta.Get(Tag(0x00020010)); ok {
 		if uid, ok2 := elem.Value.(UID); ok2 {
 			return uid
 		}
@@ -913,7 +913,7 @@ func readDatasetElements(data []byte, offset int64, end int64, ds *Dataset, cc c
 
 		logElementHeader(ctx.logCtx(), pos, data[pos:pos+int64(hdrSize)], currentTag, vr, length)
 
-		elem := NewDataElement(currentTag, vr, nil)
+		elem := NewElement(currentTag, vr, nil)
 
 		if length == 0 {
 			elem.Value = emptyValueForVR(vr)

@@ -7,33 +7,33 @@ import (
 // Ambiguous VR correction follows pydicom.filewriter.correct_ambiguous_vr.
 
 var ambiguousUsSsTags = map[Tag]bool{
-	MustTag(0x00189810): true,
-	MustTag(0x00221452): true,
-	MustTag(0x00280104): true,
-	MustTag(0x00280105): true,
-	MustTag(0x00280106): true,
-	MustTag(0x00280107): true,
-	MustTag(0x00280108): true,
-	MustTag(0x00280109): true,
-	MustTag(0x00280110): true,
-	MustTag(0x00280111): true,
-	MustTag(0x00280120): true,
-	MustTag(0x00280121): true,
-	MustTag(0x00281101): true,
-	MustTag(0x00281102): true,
-	MustTag(0x00281103): true,
-	MustTag(0x00283002): true,
-	MustTag(0x00409211): true,
-	MustTag(0x00409216): true,
-	MustTag(0x00603004): true,
-	MustTag(0x00603006): true,
+	Tag(0x00189810): true,
+	Tag(0x00221452): true,
+	Tag(0x00280104): true,
+	Tag(0x00280105): true,
+	Tag(0x00280106): true,
+	Tag(0x00280107): true,
+	Tag(0x00280108): true,
+	Tag(0x00280109): true,
+	Tag(0x00280110): true,
+	Tag(0x00280111): true,
+	Tag(0x00280120): true,
+	Tag(0x00280121): true,
+	Tag(0x00281101): true,
+	Tag(0x00281102): true,
+	Tag(0x00281103): true,
+	Tag(0x00283002): true,
+	Tag(0x00409211): true,
+	Tag(0x00409216): true,
+	Tag(0x00603004): true,
+	Tag(0x00603006): true,
 }
 
 var ambiguousObOwTags = map[Tag]bool{
-	MustTag(0x54000110): true,
-	MustTag(0x54000112): true,
-	MustTag(0x5400100A): true,
-	MustTag(0x54001010): true,
+	Tag(0x54000110): true,
+	Tag(0x54000112): true,
+	Tag(0x5400100A): true,
+	Tag(0x54001010): true,
 }
 
 func isOverlayDataTag(tag Tag) bool {
@@ -43,7 +43,7 @@ func isOverlayDataTag(tag Tag) bool {
 
 func pixelRepresentationFromAncestors(ancestors []*Dataset) (int, bool) {
 	for _, ds := range ancestors {
-		if v, ok := ds.GetInt(MustTag(0x00280103)); ok {
+		if v, ok := ds.Int(Tag(0x00280103)); ok {
 			return v, true
 		}
 	}
@@ -60,7 +60,7 @@ func elementRawBytes(elem *Element) []byte {
 	return nil
 }
 
-func valueIsInt(v interface{}) bool {
+func valueIsInt(v any) bool {
 	switch v.(type) {
 	case int, int16, int32, int64, uint16, uint32, uint64:
 		return true
@@ -79,7 +79,7 @@ func correctAmbiguousVRElement(elem *Element, ds *Dataset, isLittleEndian bool, 
 	}
 
 	switch {
-	case elem.Tag == MustTag(0x7FE00010):
+	case elem.Tag == Tag(0x7FE00010):
 		if elem.IsUndefinedLength {
 			elem.VR = VROB
 			return nil
@@ -88,7 +88,7 @@ func correctAmbiguousVRElement(elem *Element, ds *Dataset, isLittleEndian bool, 
 			elem.VR = VROW
 			return nil
 		}
-		bits, ok := ds.GetInt(MustTag(0x00280100))
+		bits, ok := ds.Int(Tag(0x00280100))
 		if !ok {
 			return fmt.Errorf("failed to resolve ambiguous VR for tag %s: missing 'BitsAllocated'", elem.Tag)
 		}
@@ -101,10 +101,10 @@ func correctAmbiguousVRElement(elem *Element, ds *Dataset, isLittleEndian bool, 
 	case ambiguousUsSsTags[elem.Tag]:
 		pixelRep, hasRep := pixelRepresentationFromAncestors(ancestors)
 		if !hasRep {
-			if ds.Has(MustTag(0x7FE00010)) {
+			if ds.Has(Tag(0x7FE00010)) {
 				return fmt.Errorf("failed to resolve ambiguous VR for tag %s: missing 'PixelRepresentation'", elem.Tag)
 			}
-			if repElem, ok := ds.Get(MustTag(0x00280103)); ok {
+			if repElem, ok := ds.Get(Tag(0x00280103)); ok {
 				if v, ok := repElem.Value.(int); ok && v == 0 {
 					pixelRep = 0
 				} else {
@@ -142,7 +142,7 @@ func correctAmbiguousVRElement(elem *Element, ds *Dataset, isLittleEndian bool, 
 			elem.VR = VROW
 			return nil
 		}
-		bits, ok := ds.GetInt(MustTag("WaveformBitsAllocated"))
+		bits, ok := ds.Int(MustTag("WaveformBitsAllocated"))
 		if !ok {
 			return fmt.Errorf("failed to resolve ambiguous VR for tag %s: missing 'WaveformBitsAllocated'", elem.Tag)
 		}
@@ -152,8 +152,8 @@ func correctAmbiguousVRElement(elem *Element, ds *Dataset, isLittleEndian bool, 
 			elem.VR = VROB
 		}
 
-	case elem.Tag == MustTag(0x00283006):
-		lutDescriptor, ok := ds.Get(MustTag(0x00283002))
+	case elem.Tag == Tag(0x00283006):
+		lutDescriptor, ok := ds.Get(Tag(0x00283002))
 		if !ok {
 			return fmt.Errorf("failed to resolve ambiguous VR for tag %s: missing 'LUTDescriptor'", elem.Tag)
 		}
@@ -211,7 +211,7 @@ func lutDescriptorFirstValue(elem *Element) int {
 		if len(vals) > 0 {
 			return int(vals[0])
 		}
-	case *MultiValue[interface{}]:
+	case *MultiValue[any]:
 		vals := v.Slice()
 		if len(vals) > 0 {
 			if i, ok := vals[0].(int); ok {

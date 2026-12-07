@@ -147,17 +147,17 @@ func TestWriteElementASCIIVRWithPadding(t *testing.T) {
 	}{
 		{
 			name:     "AE odd padded with space",
-			elem:     NewDataElement(MustTag(0x00080054), VRAE, "CONQUESTSRV"),
+			elem:     NewElement(Tag(0x00080054), VRAE, "CONQUESTSRV"),
 			expected: []byte{0x08, 0x00, 0x54, 0x00, 0x0C, 0x00, 0x00, 0x00, 'C', 'O', 'N', 'Q', 'U', 'E', 'S', 'T', 'S', 'R', 'V', ' '},
 		},
 		{
 			name:     "UI odd padded with NUL",
-			elem:     NewDataElement(MustTag(0x00080062), VRUI, "1.2.3"),
+			elem:     NewElement(Tag(0x00080062), VRUI, "1.2.3"),
 			expected: []byte{0x08, 0x00, 0x62, 0x00, 0x06, 0x00, 0x00, 0x00, '1', '.', '2', '.', '3', 0x00},
 		},
 		{
 			name:     "CS odd padded with space",
-			elem:     NewDataElement(MustTag(0x00080060), VRCS, "REG"),
+			elem:     NewElement(Tag(0x00080060), VRCS, "REG"),
 			expected: []byte{0x08, 0x00, 0x60, 0x00, 0x04, 0x00, 0x00, 0x00, 'R', 'E', 'G', ' '},
 		},
 	}
@@ -174,7 +174,7 @@ func TestWriteElementASCIIVRWithPadding(t *testing.T) {
 
 func TestWriteElementOBOdd(t *testing.T) {
 	value := []byte{0x00, 0x01, 0x02}
-	elem := NewDataElement(MustTag(0x7FE00010), VROB, value)
+	elem := NewElement(Tag(0x7FE00010), VROB, value)
 	got := encodeElementImplicitLittle(elem)
 	expected := append([]byte{0xE0, 0x7F, 0x10, 0x00, 0x04, 0x00, 0x00, 0x00}, value...)
 	expected = append(expected, 0x00)
@@ -192,7 +192,7 @@ func TestWriteElementOBOdd(t *testing.T) {
 
 func TestWriteElementODExplicitLittle(t *testing.T) {
 	bytestring := []byte{0, 1, 2, 3, 4, 5, 6, 7, 1, 1, 2, 3, 4, 5, 6, 7}
-	elem := NewDataElement(MustTag(0x0070150D), VROD, bytestring)
+	elem := NewElement(Tag(0x0070150D), VROD, bytestring)
 	got := encodeElementExplicitLittle(elem)
 	expected := append([]byte{0x70, 0x00, 0x0D, 0x15, 'O', 'D', 0x00, 0x00, 0x10, 0x00, 0x00, 0x00}, bytestring...)
 	if !bytes.Equal(got, expected) {
@@ -209,7 +209,7 @@ func TestWriteElementODExplicitLittle(t *testing.T) {
 
 func TestWriteElementOLExplicitLittle(t *testing.T) {
 	bytestring := []byte{0, 1, 2, 3, 4, 5, 6, 7, 1, 1, 2, 3}
-	elem := NewDataElement(MustTag(0x00660129), VROL, bytestring)
+	elem := NewElement(Tag(0x00660129), VROL, bytestring)
 	got := encodeElementExplicitLittle(elem)
 	expected := append([]byte{0x66, 0x00, 0x29, 0x01, 'O', 'L', 0x00, 0x00, 0x0C, 0x00, 0x00, 0x00}, bytestring...)
 	if !bytes.Equal(got, expected) {
@@ -218,7 +218,7 @@ func TestWriteElementOLExplicitLittle(t *testing.T) {
 }
 
 func TestWriteElementUCExplicitLittle(t *testing.T) {
-	elem := NewDataElement(MustTag(0x00189908), VRUC, "Test")
+	elem := NewElement(Tag(0x00189908), VRUC, "Test")
 	got := encodeElementExplicitLittle(elem)
 	expected := []byte{0x18, 0x00, 0x08, 0x99, 'U', 'C', 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 'T', 'e', 's', 't'}
 	if !bytes.Equal(got, expected) {
@@ -241,7 +241,7 @@ func TestWriteElementUCExplicitLittle(t *testing.T) {
 }
 
 func TestWriteElementURExplicitLittle(t *testing.T) {
-	elem := NewDataElement(MustTag(0x00080120), VRUR, "ftp://bits")
+	elem := NewElement(Tag(0x00080120), VRUR, "ftp://bits")
 	got := encodeElementExplicitLittle(elem)
 	expected := []byte{
 		0x08, 0x00, 0x20, 0x01, 'U', 'R', 0x00, 0x00, 0x0A, 0x00, 0x00, 0x00,
@@ -263,7 +263,7 @@ func TestWriteElementURExplicitLittle(t *testing.T) {
 }
 
 func TestWriteElementUNExplicitLittle(t *testing.T) {
-	elem := NewDataElement(MustTag(0x00100010), VRUN, []byte{0x01, 0x02})
+	elem := NewElement(Tag(0x00100010), VRUN, []byte{0x01, 0x02})
 	got := encodeElementExplicitLittle(elem)
 	expected := []byte{0x10, 0x00, 0x10, 0x00, 'U', 'N', 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x01, 0x02}
 	if !bytes.Equal(got, expected) {
@@ -414,8 +414,8 @@ func TestWriteFileRemovesGroupLength(t *testing.T) {
 	}
 
 	// Inject a retired group length element (group > 6, element 0).
-	ds.Set(NewDataElement(MustTag(0x00080000), VRUL, uint32(42)))
-	if !ds.Has(MustTag(0x00080000)) {
+	ds.Set(NewElement(Tag(0x00080000), VRUL, uint32(42)))
+	if !ds.Has(Tag(0x00080000)) {
 		t.Fatal("expected injected group length element")
 	}
 
@@ -428,7 +428,7 @@ func TestWriteFileRemovesGroupLength(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reread.Has(MustTag(0x00080000)) {
+	if reread.Has(Tag(0x00080000)) {
 		t.Fatal("retired group length element should not be written")
 	}
 }
@@ -437,7 +437,7 @@ func TestWriteElementRawUndefinedExplicitLongVR(t *testing.T) {
 	var buf bytes.Buffer
 	fp := newDicomWriter(&buf)
 	fp.SetByteOrder(true)
-	elem := NewDataElement(MustTag("PixelData"), VROB, nil)
+	elem := NewElement(MustTag("PixelData"), VROB, nil)
 	elem.RawValue = []byte{0x01, 0x02}
 	elem.IsUndefinedLength = true
 
@@ -460,8 +460,8 @@ func TestWriteElementRawUndefinedExplicitLongVR(t *testing.T) {
 
 func TestWriteFileEnforceFileFormatDefaultsExplicitLittleEndian(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
-	ds.Set(NewDataElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.123")))
+	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
+	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.123")))
 
 	outPath := filepath.Join(t.TempDir(), "enforced.dcm")
 	if err := ds.SaveAs(outPath, &WriteOptions{EnforceFileFormat: true}); err != nil {
@@ -472,7 +472,7 @@ func TestWriteFileEnforceFileFormatDefaultsExplicitLittleEndian(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts, ok := reread.FileMeta.GetString(MustTag("TransferSyntaxUID"))
+	ts, ok := reread.FileMeta.Text(MustTag("TransferSyntaxUID"))
 	if !ok || ts != string(ExplicitVRLittleEndian) {
 		t.Fatalf("TransferSyntaxUID = %q, %t; want ExplicitVRLittleEndian", ts, ok)
 	}
@@ -544,8 +544,8 @@ func TestWriteFileRoundtripValues(t *testing.T) {
 				t.Fatalf("file meta count: original=%d reread=%d", original.FileMeta.Len(), reread.FileMeta.Len())
 			}
 
-			tsOriginal, _ := original.FileMeta.GetString(MustTag("TransferSyntaxUID"))
-			tsReread, ok := reread.FileMeta.GetString(MustTag("TransferSyntaxUID"))
+			tsOriginal, _ := original.FileMeta.Text(MustTag("TransferSyntaxUID"))
+			tsReread, ok := reread.FileMeta.Text(MustTag("TransferSyntaxUID"))
 			if !ok || tsOriginal != tsReread {
 				t.Fatalf("TransferSyntaxUID: original=%q reread=%q", tsOriginal, tsReread)
 			}
@@ -579,26 +579,26 @@ func TestWriteFileRTPlanSequenceRoundtrip(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	beamSeq, ok := plan.GetSequence(MustTag("BeamSequence"))
+	beamSeq, ok := plan.Sequence(MustTag("BeamSequence"))
 	if !ok || beamSeq.Len() != 1 {
 		t.Fatalf("BeamSequence missing or len=%d", beamSeq.Len())
 	}
 	beam := beamSeq.Get(0)
-	machineName, ok := beam.GetString(MustTag("TreatmentMachineName"))
+	machineName, ok := beam.Text(MustTag("TreatmentMachineName"))
 	if !ok || machineName != "unit001" {
 		t.Fatalf("TreatmentMachineName = %q, want unit001", machineName)
 	}
-	cpSeq, ok := beam.GetSequence(MustTag("ControlPointSequence"))
+	cpSeq, ok := beam.Sequence(MustTag("ControlPointSequence"))
 	if !ok || cpSeq.Len() < 2 {
 		t.Fatal("ControlPointSequence missing or too short")
 	}
 	cp1 := cpSeq.Get(1)
-	doseSeq, ok := cp1.GetSequence(MustTag("ReferencedDoseReferenceSequence"))
+	doseSeq, ok := cp1.Sequence(MustTag("ReferencedDoseReferenceSequence"))
 	if !ok || doseSeq.Len() == 0 {
 		t.Fatal("ReferencedDoseReferenceSequence missing")
 	}
 	doseRef := doseSeq.Get(0)
-	coeff, ok := doseRef.GetFloat(MustTag("CumulativeDoseReferenceCoefficient"))
+	coeff, ok := doseRef.Float(MustTag("CumulativeDoseReferenceCoefficient"))
 	if !ok || math.Abs(coeff-0.9990268) > 1e-9 {
 		t.Fatalf("CumulativeDoseReferenceCoefficient = %g, want 0.9990268", coeff)
 	}
@@ -607,11 +607,11 @@ func TestWriteFileRTPlanSequenceRoundtrip(t *testing.T) {
 func TestWriteFileMetaGroupLengthUpdated(t *testing.T) {
 	// pydicom test_filewriter.TestWriteFileMetaInfoNonStandard.test_group_length_updated
 	meta := NewFileMetaDataset()
-	meta.Set(NewDataElement(MustTag("FileMetaInformationGroupLength"), VRUL, uint32(100)))
-	meta.Set(NewDataElement(MustTag("MediaStorageSOPClassUID"), VRUI, "1.1"))
-	meta.Set(NewDataElement(MustTag("MediaStorageSOPInstanceUID"), VRUI, "1.2"))
-	meta.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, "1.3"))
-	meta.Set(NewDataElement(MustTag("ImplementationClassUID"), VRUI, "1.4"))
+	meta.Set(NewElement(MustTag("FileMetaInformationGroupLength"), VRUL, uint32(100)))
+	meta.Set(NewElement(MustTag("MediaStorageSOPClassUID"), VRUI, "1.1"))
+	meta.Set(NewElement(MustTag("MediaStorageSOPInstanceUID"), VRUI, "1.2"))
+	meta.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, "1.3"))
+	meta.Set(NewElement(MustTag("ImplementationClassUID"), VRUI, "1.4"))
 
 	var buf bytes.Buffer
 	fp := newDicomWriter(&buf)
@@ -619,7 +619,7 @@ func TestWriteFileMetaGroupLengthUpdated(t *testing.T) {
 	if err := writeFileMetaInfo(fp, meta, true); err != nil {
 		t.Fatal(err)
 	}
-	if got, ok := meta.GetInt(MustTag("FileMetaInformationGroupLength")); !ok || got != 48 {
+	if got, ok := meta.Int(MustTag("FileMetaInformationGroupLength")); !ok || got != 48 {
 		t.Fatalf("FileMetaInformationGroupLength = %d, want 48", got)
 	}
 }
@@ -637,7 +637,7 @@ func elementsEqual(a, b *Element) error {
 	return valuesEqual(a.Value, b.Value)
 }
 
-func valuesEqual(a, b interface{}) error {
+func valuesEqual(a, b any) error {
 	switch av := a.(type) {
 	case *Sequence:
 		bv, ok := b.(*Sequence)
@@ -680,7 +680,7 @@ func TestWriteFileImplicitVR(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ds.FileMeta.Set(NewDataElement(MustTag("TransferSyntaxUID"), VRUI, ImplicitVRLittleEndian))
+	ds.FileMeta.Set(NewElement(MustTag("TransferSyntaxUID"), VRUI, ImplicitVRLittleEndian))
 
 	implicit := true
 	opts := &WriteOptions{ImplicitVR: &implicit}
@@ -715,9 +715,9 @@ func TestWriteFileEmptyDataset(t *testing.T) {
 func TestWriteFileSequence(t *testing.T) {
 	ds := NewDataset()
 	item := NewDataset()
-	item.Set(NewDataElement(MustTag(0x00100010), VRPN, "SeqPatient"))
+	item.Set(NewElement(Tag(0x00100010), VRPN, "SeqPatient"))
 	seq := NewSequence([]*Dataset{item})
-	ds.Set(NewDataElement(MustTag(0x00321060), VRSQ, seq))
+	ds.Set(NewElement(Tag(0x00321060), VRSQ, seq))
 
 	tmpDir := t.TempDir()
 	outPath := filepath.Join(tmpDir, "seq.dcm")
@@ -729,17 +729,17 @@ func TestWriteFileSequence(t *testing.T) {
 
 func TestWriteFileAllVRTypes(t *testing.T) {
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag(0x00080005), VRCS, "ISO_IR 100"))
-	ds.Set(NewDataElement(MustTag(0x00100010), VRPN, "Test^Patient"))
-	ds.Set(NewDataElement(MustTag(0x00100020), VRLO, "ID123"))
-	ds.Set(NewDataElement(MustTag(0x00100030), VRDA, "20000101"))
-	ds.Set(NewDataElement(MustTag(0x00280010), VRUS, 512))
-	ds.Set(NewDataElement(MustTag(0x00280011), VRUS, 512))
-	ds.Set(NewDataElement(MustTag(0x00280100), VRUS, 8))
-	ds.Set(NewDataElement(MustTag(0x00280101), VRUS, 8))
-	ds.Set(NewDataElement(MustTag(0x00280002), VRUS, 1))
-	ds.Set(NewDataElement(MustTag(0x00280004), VRCS, "MONOCHROME2"))
-	ds.Set(NewDataElement(MustTag(0x7FE00010), VROB, []byte{0, 0, 0, 0}))
+	ds.Set(NewElement(Tag(0x00080005), VRCS, "ISO_IR 100"))
+	ds.Set(NewElement(Tag(0x00100010), VRPN, "Test^Patient"))
+	ds.Set(NewElement(Tag(0x00100020), VRLO, "ID123"))
+	ds.Set(NewElement(Tag(0x00100030), VRDA, "20000101"))
+	ds.Set(NewElement(Tag(0x00280010), VRUS, 512))
+	ds.Set(NewElement(Tag(0x00280011), VRUS, 512))
+	ds.Set(NewElement(Tag(0x00280100), VRUS, 8))
+	ds.Set(NewElement(Tag(0x00280101), VRUS, 8))
+	ds.Set(NewElement(Tag(0x00280002), VRUS, 1))
+	ds.Set(NewElement(Tag(0x00280004), VRCS, "MONOCHROME2"))
+	ds.Set(NewElement(Tag(0x7FE00010), VROB, []byte{0, 0, 0, 0}))
 
 	tmpDir := t.TempDir()
 	outPath := filepath.Join(tmpDir, "all_vr.dcm")

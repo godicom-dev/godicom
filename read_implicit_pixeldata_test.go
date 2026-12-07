@@ -11,7 +11,7 @@ import (
 )
 
 // Regression for https://github.com/godicom-dev/godicom/issues/45
-func TestReadImplicitVR_PixelDataGetBytes(t *testing.T) {
+func TestReadImplicitVR_PixelDataBytes(t *testing.T) {
 	path := filepath.Join("pydicom", "src", "pydicom", "data", "test_files", "MR_small.dcm")
 	ds, err := godicom.ReadFile(path, nil)
 	if err != nil {
@@ -25,7 +25,7 @@ func TestReadImplicitVR_PixelDataGetBytes(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ds.FileMeta.Set(godicom.NewDataElement(godicom.MustTag("TransferSyntaxUID"), godicom.VRUI, godicom.ImplicitVRLittleEndian))
+	ds.FileMeta.Set(godicom.NewElement(godicom.MustTag("TransferSyntaxUID"), godicom.VRUI, godicom.ImplicitVRLittleEndian))
 	outPath := filepath.Join(t.TempDir(), "mr_implicit_pixel.dcm")
 	if err := ds.SaveAs(outPath, &godicom.WriteOptions{EnforceFileFormat: true}); err != nil {
 		t.Fatal(err)
@@ -46,9 +46,9 @@ func TestReadImplicitVR_PixelDataGetBytes(t *testing.T) {
 	if _, ok := el.Value.(string); ok {
 		t.Fatalf("PixelData value type = string, want []byte")
 	}
-	got, ok := reread.GetBytes(tag.PixelData)
+	got, ok := reread.Bytes(tag.PixelData)
 	if !ok || len(got) == 0 {
-		t.Fatalf("GetBytes(PixelData) = %v, %d bytes", ok, len(got))
+		t.Fatalf("Bytes(PixelData) = %v, %d bytes", ok, len(got))
 	}
 	pixelsGot, err := reread.PixelBytes(pixels.WithRaw(true))
 	if err != nil {

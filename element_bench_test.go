@@ -11,7 +11,7 @@ import "testing"
 var benchLUT = NewMultiValue([]uint64{256, 0, 16})
 
 func BenchmarkVMMultiValue(b *testing.B) {
-	e := NewElement(MustTag(0x00283002), VRUS, benchLUT)
+	e := NewElement(Tag(0x00283002), VRUS, benchLUT)
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
 		if e.VM() != 3 {
@@ -21,7 +21,7 @@ func BenchmarkVMMultiValue(b *testing.B) {
 }
 
 func BenchmarkVMPlainSlice(b *testing.B) {
-	e := NewElement(MustTag(0x00283002), VRUS, []uint64{256, 0, 16})
+	e := NewElement(Tag(0x00283002), VRUS, []uint64{256, 0, 16})
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
 		if e.VM() != 3 {
@@ -31,7 +31,7 @@ func BenchmarkVMPlainSlice(b *testing.B) {
 }
 
 func BenchmarkVMString(b *testing.B) {
-	e := NewElement(MustTag(0x00080070), VRLO, "ACME")
+	e := NewElement(Tag(0x00080070), VRLO, "ACME")
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
 		if e.VM() != 1 {
@@ -40,31 +40,31 @@ func BenchmarkVMString(b *testing.B) {
 	}
 }
 
-func BenchmarkGetFloatsMultiValue(b *testing.B) {
+func BenchmarkFloatsMultiValue(b *testing.B) {
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag(0x00283002), VRUS, benchLUT))
+	ds.Set(NewElement(Tag(0x00283002), VRUS, benchLUT))
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
-		if _, ok := ds.GetFloats(MustTag(0x00283002)); !ok {
-			b.Fatal("GetFloats failed")
+		if _, ok := ds.Floats(Tag(0x00283002)); !ok {
+			b.Fatal("Floats failed")
 		}
 	}
 }
 
-func BenchmarkGetStringsMultiValue(b *testing.B) {
+func BenchmarkTextsMultiValue(b *testing.B) {
 	ds := NewDataset()
-	ds.Set(NewDataElement(MustTag(0x00080008), VRCS, NewMultiValue([]string{"ORIGINAL", "PRIMARY"})))
+	ds.Set(NewElement(Tag(0x00080008), VRCS, NewMultiValue([]string{"ORIGINAL", "PRIMARY"})))
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
-		if _, ok := ds.GetStrings(MustTag(0x00080008)); !ok {
-			b.Fatal("GetStrings failed")
+		if _, ok := ds.Texts(Tag(0x00080008)); !ok {
+			b.Fatal("Texts failed")
 		}
 	}
 }
 
 func BenchmarkElementEqualMultiValue(b *testing.B) {
-	a := NewElement(MustTag(0x00283002), VRUS, benchLUT)
-	c := NewElement(MustTag(0x00283002), VRUS, NewMultiValue([]uint64{256, 0, 16}))
+	a := NewElement(Tag(0x00283002), VRUS, benchLUT)
+	c := NewElement(Tag(0x00283002), VRUS, NewMultiValue([]uint64{256, 0, 16}))
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
 		if !a.Equal(c) {

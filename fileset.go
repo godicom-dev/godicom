@@ -95,7 +95,7 @@ func LoadFileSet(ds *FileDataset, opts *FileSetOptions) (*FileSet, error) {
 	if ds == nil || ds.FileMeta == nil {
 		return nil, fmt.Errorf("godicom: unable to load the File-set as the supplied dataset is not a 'Media Storage Directory' instance")
 	}
-	class, _ := ds.FileMeta.GetString(tag.MediaStorageSOPClassUID)
+	class, _ := ds.FileMeta.Text(tag.MediaStorageSOPClassUID)
 	if class != string(uid.MediaStorageDirectoryStorage) {
 		return nil, fmt.Errorf("godicom: unable to load the File-set as the supplied dataset is not a 'Media Storage Directory' instance")
 	}
@@ -118,10 +118,10 @@ func LoadFileSet(ds *FileDataset, opts *FileSetOptions) (*FileSet, error) {
 		RootPath: filepath.Dir(abs),
 		Tree:     &RecordNode{},
 	}
-	if id, ok := ds.GetString(tag.FileSetID); ok {
+	if id, ok := ds.Text(tag.FileSetID); ok {
 		fs.ID = id
 	}
-	if u, ok := ds.FileMeta.GetString(tag.MediaStorageSOPInstanceUID); ok {
+	if u, ok := ds.FileMeta.Text(tag.MediaStorageSOPInstanceUID); ok {
 		fs.UID = UID(u)
 	}
 	if err := fs.parseRecords(opts); err != nil {
@@ -180,7 +180,7 @@ func (n *RecordNode) Type() string {
 	if n == nil || n.Record == nil {
 		return ""
 	}
-	s, _ := n.Record.GetString(tag.DirectoryRecordType)
+	s, _ := n.Record.Text(tag.DirectoryRecordType)
 	return strings.TrimSpace(s)
 }
 
@@ -206,17 +206,17 @@ func (f *FileInstance) FileID() string {
 
 // SOPInstanceUID returns the referenced SOP Instance UID.
 func (f *FileInstance) SOPInstanceUID() (string, bool) {
-	return f.GetString(tag.SOPInstanceUID)
+	return f.Text(tag.SOPInstanceUID)
 }
 
 // SOPClassUID returns the referenced SOP Class UID.
 func (f *FileInstance) SOPClassUID() (string, bool) {
-	return f.GetString(tag.SOPClassUID)
+	return f.Text(tag.SOPClassUID)
 }
 
 // TransferSyntaxUID returns the referenced Transfer Syntax UID.
 func (f *FileInstance) TransferSyntaxUID() (string, bool) {
-	return f.GetString(tag.TransferSyntaxUID)
+	return f.Text(tag.TransferSyntaxUID)
 }
 
 // Get returns the element with tg from this instance's directory records,
@@ -234,8 +234,8 @@ func (f *FileInstance) Get(tg Tag) (*Element, bool) {
 	return nil, false
 }
 
-// GetString returns the string value of the element Get would find.
-func (f *FileInstance) GetString(tg Tag) (string, bool) {
+// Text returns the string value of the element Get would find.
+func (f *FileInstance) Text(tg Tag) (string, bool) {
 	elem, ok := f.Get(tg)
 	if !ok {
 		return "", false
@@ -259,7 +259,7 @@ func (f *FileInstance) Load() (*FileDataset, error) {
 }
 
 func (fs *FileSet) parseRecords(opts *FileSetOptions) error {
-	seq, ok := fs.Dataset.GetSequence(tag.DirectoryRecordSequence)
+	seq, ok := fs.Dataset.Sequence(tag.DirectoryRecordSequence)
 	if !ok || seq == nil || seq.Len() == 0 {
 		return nil
 	}
@@ -341,7 +341,7 @@ func (fs *FileSet) readdOrphans(orphans []*RecordNode) error {
 		}
 		// An instance the File-set already has keeps where it is: the orphan
 		// is a second record for the same instance, not a second instance.
-		sop, _ := ds.GetString(tag.SOPInstanceUID)
+		sop, _ := ds.Text(tag.SOPInstanceUID)
 		if fs.instanceBySOP(sop) != nil {
 			continue
 		}
@@ -359,7 +359,7 @@ func (fs *FileSet) readdOrphans(orphans []*RecordNode) error {
 		// staged dataset is only a copy of what the file already holds.
 		inst.ds = nil
 		inst.rel = rel
-		inst.Node.Record.Set(NewDataElement(tag.ReferencedFileID, VRCS, original))
+		inst.Node.Record.Set(NewElement(tag.ReferencedFileID, VRCS, original))
 	}
 	return nil
 }
@@ -461,7 +461,7 @@ func (f *FileInstance) hasAll(query map[Tag]string) bool {
 
 func (f *FileInstance) matches(query map[Tag]string) bool {
 	for tg, want := range query {
-		got, ok := f.GetString(tg)
+		got, ok := f.Text(tg)
 		if !ok || got != want {
 			return false
 		}

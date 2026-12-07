@@ -46,15 +46,15 @@ func NewFileSet() (*FileSet, error) {
 	}
 
 	ds := NewDataset()
-	ds.Set(NewDataElement(tag.OffsetOfTheFirstDirectoryRecordOfTheRootDirectoryEntity, VRUL, uint32(0)))
-	ds.Set(NewDataElement(tag.OffsetOfTheLastDirectoryRecordOfTheRootDirectoryEntity, VRUL, uint32(0)))
-	ds.Set(NewDataElement(tag.FileSetConsistencyFlag, VRUS, uint16(0)))
-	ds.Set(NewDataElement(tag.DirectoryRecordSequence, VRSQ, NewSequence(nil)))
+	ds.Set(NewElement(tag.OffsetOfTheFirstDirectoryRecordOfTheRootDirectoryEntity, VRUL, uint32(0)))
+	ds.Set(NewElement(tag.OffsetOfTheLastDirectoryRecordOfTheRootDirectoryEntity, VRUL, uint32(0)))
+	ds.Set(NewElement(tag.FileSetConsistencyFlag, VRUS, uint16(0)))
+	ds.Set(NewElement(tag.DirectoryRecordSequence, VRSQ, NewSequence(nil)))
 
 	meta := NewFileMetaDataset()
-	meta.Set(NewDataElement(tag.MediaStorageSOPClassUID, VRUI, uid.MediaStorageDirectoryStorage))
-	meta.Set(NewDataElement(tag.MediaStorageSOPInstanceUID, VRUI, string(u)))
-	meta.Set(NewDataElement(tag.TransferSyntaxUID, VRUI, uid.ExplicitVRLittleEndian))
+	meta.Set(NewElement(tag.MediaStorageSOPClassUID, VRUI, uid.MediaStorageDirectoryStorage))
+	meta.Set(NewElement(tag.MediaStorageSOPInstanceUID, VRUI, string(u)))
+	meta.Set(NewElement(tag.TransferSyntaxUID, VRUI, uid.ExplicitVRLittleEndian))
 
 	return &FileSet{
 		Dataset: &FileDataset{Dataset: ds, FileMeta: meta},
@@ -84,7 +84,7 @@ func (fs *FileSet) Add(ds *FileDataset) (*FileInstance, error) {
 		fs.Tree = &RecordNode{}
 	}
 
-	if sop, ok := ds.GetString(tag.SOPInstanceUID); ok {
+	if sop, ok := ds.Text(tag.SOPInstanceUID); ok {
 		if existing := fs.instanceBySOP(sop); existing != nil {
 			return existing, nil
 		}
@@ -154,7 +154,7 @@ func (fs *FileSet) AddCustom(ds *FileDataset, leaf *RecordNode) (*FileInstance, 
 	if top.Parent != nil {
 		return nil, fmt.Errorf("godicom: unable to add an instance under the %q record: its ancestors are already in a File-set", leaf.Type())
 	}
-	sop, ok := ds.GetString(tag.SOPInstanceUID)
+	sop, ok := ds.Text(tag.SOPInstanceUID)
 	if !ok || sop == "" {
 		return nil, fmt.Errorf("godicom: unable to add an instance without a SOP Instance UID")
 	}
@@ -171,13 +171,13 @@ func (fs *FileSet) AddCustom(ds *FileDataset, leaf *RecordNode) (*FileInstance, 
 		normaliseRecord(n.Record)
 	}
 
-	leaf.Record.Set(NewDataElement(tag.ReferencedFileID, VRCS, nil))
-	leaf.Record.Set(NewDataElement(tag.ReferencedSOPInstanceUIDInFile, VRUI, sop))
-	if class, ok := ds.GetString(tag.SOPClassUID); ok {
-		leaf.Record.Set(NewDataElement(tag.ReferencedSOPClassUIDInFile, VRUI, class))
+	leaf.Record.Set(NewElement(tag.ReferencedFileID, VRCS, nil))
+	leaf.Record.Set(NewElement(tag.ReferencedSOPInstanceUIDInFile, VRUI, sop))
+	if class, ok := ds.Text(tag.SOPClassUID); ok {
+		leaf.Record.Set(NewElement(tag.ReferencedSOPClassUIDInFile, VRUI, class))
 	}
 	if ts, ok := ds.TransferSyntaxUID(); ok {
-		leaf.Record.Set(NewDataElement(tag.ReferencedTransferSyntaxUIDInFile, VRUI, ts))
+		leaf.Record.Set(NewElement(tag.ReferencedTransferSyntaxUIDInFile, VRUI, ts))
 	}
 
 	fs.Tree.insertRecordChain(top)
@@ -205,7 +205,7 @@ func (fs *FileSet) instanceBySOP(sop string) *FileInstance {
 // unique among its siblings. pydicom refuses both, and a File-set written with
 // either missing is not one another reader can file anything into.
 func checkCustomRecord(rec *Dataset) error {
-	recordType, ok := rec.GetString(tag.DirectoryRecordType)
+	recordType, ok := rec.Text(tag.DirectoryRecordType)
 	if !ok || strings.TrimSpace(recordType) == "" {
 		return fmt.Errorf("godicom: unable to add a directory record without a Directory Record Type")
 	}
@@ -234,12 +234,12 @@ func recordKeyName(recordType string) string {
 // normaliseRecord sets the elements every directory record carries and that
 // the writer would otherwise have to invent.
 func normaliseRecord(rec *Dataset) {
-	rec.Set(NewDataElement(tag.RecordInUseFlag, VRUS, uint16(0xFFFF)))
+	rec.Set(NewElement(tag.RecordInUseFlag, VRUS, uint16(0xFFFF)))
 	if _, ok := rec.Get(tag.OffsetOfTheNextDirectoryRecord); !ok {
-		rec.Set(NewDataElement(tag.OffsetOfTheNextDirectoryRecord, VRUL, uint32(0)))
+		rec.Set(NewElement(tag.OffsetOfTheNextDirectoryRecord, VRUL, uint32(0)))
 	}
 	if _, ok := rec.Get(tag.OffsetOfReferencedLowerLevelDirectoryEntity); !ok {
-		rec.Set(NewDataElement(tag.OffsetOfReferencedLowerLevelDirectoryEntity, VRUL, uint32(0)))
+		rec.Set(NewElement(tag.OffsetOfReferencedLowerLevelDirectoryEntity, VRUL, uint32(0)))
 	}
 }
 
@@ -407,7 +407,7 @@ func (fs *FileSet) Save(root string, opts *FileSetWriteOptions) error {
 		if !IsConformantFileID(parts) {
 			return fmt.Errorf("godicom: the File ID %q is not conformant to PS3.10 Section 8.2", inst.rel)
 		}
-		inst.Node.Record.Set(NewDataElement(tag.ReferencedFileID, VRCS, parts))
+		inst.Node.Record.Set(NewElement(tag.ReferencedFileID, VRCS, parts))
 	}
 
 	dicomdirPath := filepath.Join(fs.RootPath, "DICOMDIR")
@@ -530,7 +530,7 @@ func (fs *FileSet) CopyTo(root string, opts *WriteDICOMDIROptions) (*FileSet, er
 			restore()
 			return nil, fmt.Errorf("godicom: the File ID %q is not conformant to PS3.10 Section 8.2", dests[i])
 		}
-		inst.Node.Record.Set(NewDataElement(tag.ReferencedFileID, VRCS, parts))
+		inst.Node.Record.Set(NewElement(tag.ReferencedFileID, VRCS, parts))
 	}
 
 	err = fs.WriteDICOMDIR(dicomdirPath, opts)
@@ -605,25 +605,25 @@ func recordKey(rec *Dataset) string {
 	if rec == nil {
 		return ""
 	}
-	recordType, _ := rec.GetString(tag.DirectoryRecordType)
+	recordType, _ := rec.Text(tag.DirectoryRecordType)
 	switch recordType {
 	case "PATIENT":
-		key, _ := rec.GetString(tag.PatientID)
+		key, _ := rec.Text(tag.PatientID)
 		return key
 	case "STUDY":
-		if key, ok := rec.GetString(tag.StudyInstanceUID); ok && key != "" {
+		if key, ok := rec.Text(tag.StudyInstanceUID); ok && key != "" {
 			return key
 		}
-		key, _ := rec.GetString(tag.ReferencedSOPInstanceUIDInFile)
+		key, _ := rec.Text(tag.ReferencedSOPInstanceUIDInFile)
 		return key
 	case "SERIES":
-		key, _ := rec.GetString(tag.SeriesInstanceUID)
+		key, _ := rec.Text(tag.SeriesInstanceUID)
 		return key
 	case "PRIVATE":
-		key, _ := rec.GetString(tag.PrivateRecordUID)
+		key, _ := rec.Text(tag.PrivateRecordUID)
 		return key
 	default:
-		key, _ := rec.GetString(tag.ReferencedSOPInstanceUIDInFile)
+		key, _ := rec.Text(tag.ReferencedSOPInstanceUIDInFile)
 		return key
 	}
 }
