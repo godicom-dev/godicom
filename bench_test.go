@@ -11,7 +11,11 @@ import (
 func benchDataset() *Dataset {
 	ds := NewDataset()
 	for i := 0; i < 200; i++ {
-		ds.Set(NewElement(Tag(0x00110000+uint32(i)<<16), VRLO, "SHORT VALUE"))
+		// A private tag: group 0x0011, element running from 0x1000. Shifting i
+		// into the group instead -- 0x00110000 + i<<16 -- produces (gggg,0000)
+		// for 200 different groups, which is not an element at all, and pydicom
+		// reads such a file as 14 elements rather than 214.
+		ds.Set(NewElement(Tag(0x00111000+uint32(i)), VRLO, "SHORT VALUE"))
 	}
 	ds.Set(NewElement(MustTag("ImageType"), VRCS, NewMultiValue([]string{"ORIGINAL", "PRIMARY"})))
 	ds.Set(NewElement(MustTag("Rows"), VRUS, uint16(512)))
