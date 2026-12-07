@@ -32,7 +32,7 @@ func TestCorrectAmbiguousVRModalityLUTSequenceImplicitIndex(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			seq, ok := reread.Sequence(MustTag("ModalityLUTSequence"))
+			seq, ok := reread.GetSequence(MustTag("ModalityLUTSequence"))
 			if !ok || seq.Len() != 1 {
 				t.Fatal("ModalityLUTSequence missing")
 			}
@@ -47,7 +47,7 @@ func TestCorrectAmbiguousVRModalityLUTSequenceImplicitIndex(t *testing.T) {
 // pydicom.tests.test_filewriter.TestCorrectAmbiguousVR.test_ambiguous_element_sequence_implicit_nearest
 func TestCorrectAmbiguousVRModalityLUTSequenceImplicitNearest(t *testing.T) {
 	ds := datasetWithModalityLUTSequence(0)
-	seq, _ := ds.Sequence(MustTag("ModalityLUTSequence"))
+	seq, _ := ds.GetSequence(MustTag("ModalityLUTSequence"))
 	seq.Get(0).Set(NewElement(MustTag("PixelRepresentation"), VRUS, 1))
 
 	implicit := true
@@ -62,7 +62,7 @@ func TestCorrectAmbiguousVRModalityLUTSequenceImplicitNearest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rseq, ok := reread.Sequence(MustTag("ModalityLUTSequence"))
+	rseq, ok := reread.GetSequence(MustTag("ModalityLUTSequence"))
 	if !ok || rseq.Len() != 1 {
 		t.Fatal("ModalityLUTSequence missing")
 	}
@@ -72,7 +72,7 @@ func TestCorrectAmbiguousVRModalityLUTSequenceImplicitNearest(t *testing.T) {
 	}
 
 	ds = datasetWithModalityLUTSequence(1)
-	seq, _ = ds.Sequence(MustTag("ModalityLUTSequence"))
+	seq, _ = ds.GetSequence(MustTag("ModalityLUTSequence"))
 	seq.Get(0).Set(NewElement(MustTag("PixelRepresentation"), VRUS, 0))
 	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
 	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.42")))
@@ -85,7 +85,7 @@ func TestCorrectAmbiguousVRModalityLUTSequenceImplicitNearest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rseq, ok = reread.Sequence(MustTag("ModalityLUTSequence"))
+	rseq, ok = reread.GetSequence(MustTag("ModalityLUTSequence"))
 	if !ok || rseq.Len() != 1 {
 		t.Fatal("ModalityLUTSequence missing")
 	}
@@ -134,18 +134,18 @@ func TestCorrectAmbiguousVRParentChangeImplicit(t *testing.T) {
 		t.Fatal(err)
 	}
 	ds1.Set(NewElement(MustTag("PixelRepresentation"), VRUS, 1))
-	beamSeq, ok := reread.Sequence(MustTag("BeamSequence"))
+	beamSeq, ok := reread.GetSequence(MustTag("BeamSequence"))
 	if !ok {
 		t.Fatal("BeamSequence missing from source")
 	}
 	ds1.Set(NewElement(MustTag("BeamSequence"), VRSQ, beamSeq))
 
-	modSeq, ok := ds1.Sequence(MustTag("BeamSequence"))
+	modSeq, ok := ds1.GetSequence(MustTag("BeamSequence"))
 	if !ok || modSeq.Len() != 1 {
 		t.Fatal("BeamSequence missing on target")
 	}
 	beamItem := modSeq.Get(0)
-	mlutSeq, ok := beamItem.Sequence(MustTag("ModalityLUTSequence"))
+	mlutSeq, ok := beamItem.GetSequence(MustTag("ModalityLUTSequence"))
 	if !ok || mlutSeq.Len() != 1 {
 		t.Fatal("ModalityLUTSequence missing")
 	}

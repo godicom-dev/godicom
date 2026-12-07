@@ -244,7 +244,7 @@ func TestReinterpretCharacterSetSkipsASCIIOnlyElements(t *testing.T) {
 
 func TestReinterpretCharacterSetLeavesReplacedValuesAlone(t *testing.T) {
 	fd := readBare(t, charsetBareFile(t, "ISO_IR 6", gb18030Bytes(t, "王^小东")))
-	if err := fd.SetText(MustTag("PatientName"), "Wang^XiaoDong"); err != nil {
+	if err := fd.SetString(MustTag("PatientName"), "Wang^XiaoDong"); err != nil {
 		t.Fatalf("set name: %v", err)
 	}
 	n, err := fd.ReinterpretCharacterSet("GB18030")
@@ -261,7 +261,7 @@ func TestReinterpretCharacterSetLeavesReplacedValuesAlone(t *testing.T) {
 
 func TestReinterpretCharacterSetAfterReplacedValueWritesNewName(t *testing.T) {
 	fd := readBare(t, charsetBareFile(t, "ISO_IR 6", gb18030Bytes(t, "王^小东")))
-	if err := fd.SetText(MustTag("PatientName"), "Wang^XiaoDong"); err != nil {
+	if err := fd.SetString(MustTag("PatientName"), "Wang^XiaoDong"); err != nil {
 		t.Fatalf("set name: %v", err)
 	}
 	if _, err := fd.ReinterpretCharacterSet("GB18030"); err != nil {
@@ -326,10 +326,10 @@ func TestReinterpretCharacterSetRecoversMisdeclaredLatin1(t *testing.T) {
 
 func TestReinterpretCharacterSetRejectsDatasetNotReadFromSource(t *testing.T) {
 	ds := NewDataset()
-	if err := ds.SetText(TagCharset, "ISO_IR 6"); err != nil {
+	if err := ds.SetString(TagCharset, "ISO_IR 6"); err != nil {
 		t.Fatal(err)
 	}
-	if err := ds.SetText(MustTag("PatientName"), "王^小东"); err != nil {
+	if err := ds.SetString(MustTag("PatientName"), "王^小东"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := ds.ReinterpretCharacterSet("GB18030"); err == nil {
@@ -392,7 +392,7 @@ func TestReinterpretCharacterSetIsAtomic(t *testing.T) {
 
 func TestWriteRefusesCharsetChangeOnUndecodedText(t *testing.T) {
 	fd := readBare(t, charsetBareFile(t, "ISO_IR 6", gb18030Bytes(t, "王^小东")))
-	if err := fd.SetText(TagCharset, "GB18030"); err != nil {
+	if err := fd.SetString(TagCharset, "GB18030"); err != nil {
 		t.Fatalf("set charset: %v", err)
 	}
 
@@ -412,10 +412,10 @@ func TestWriteRefusesCharsetChangeOnUndecodedTextThroughSaveAs(t *testing.T) {
 	// Round trip through a real Part 10 file first, so SaveAs has a File Meta to
 	// write and the guard is exercised on the path a caller actually uses.
 	fd := readBare(t, charsetBareFile(t, "ISO_IR 6", gb18030Bytes(t, "王^小东")))
-	if err := fd.SetText(MustTag("SOPClassUID"), string(uid.CTImageStorage)); err != nil {
+	if err := fd.SetString(MustTag("SOPClassUID"), string(uid.CTImageStorage)); err != nil {
 		t.Fatal(err)
 	}
-	if err := fd.SetText(MustTag("SOPInstanceUID"), "1.2.826.0.1.3680043.10.1337.42"); err != nil {
+	if err := fd.SetString(MustTag("SOPInstanceUID"), "1.2.826.0.1.3680043.10.1337.42"); err != nil {
 		t.Fatal(err)
 	}
 	fd.FileMeta = NewFileMetaDataset()
@@ -427,7 +427,7 @@ func TestWriteRefusesCharsetChangeOnUndecodedTextThroughSaveAs(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "corrupt.dcm")
 	again := readBare(t, part10)
 	again.Filename = path
-	if err := again.SetText(TagCharset, "GB18030"); err != nil {
+	if err := again.SetString(TagCharset, "GB18030"); err != nil {
 		t.Fatalf("set charset: %v", err)
 	}
 	err = again.SaveAs(path, &WriteOptions{EnforceFileFormat: true})
@@ -442,7 +442,7 @@ func TestWriteRefusesCharsetChangeInsideSequenceItem(t *testing.T) {
 	data = append(data, charsetBareElement(t, TagCharset, VRCS, []byte("ISO_IR 6"))...)
 	data = append(data, charsetBareSequence(t, MustTag("ReferencedSeriesSequence"), item)...)
 	fd := readBare(t, data)
-	if err := fd.SetText(TagCharset, "GB18030"); err != nil {
+	if err := fd.SetString(TagCharset, "GB18030"); err != nil {
 		t.Fatalf("set charset: %v", err)
 	}
 	if _, err := EncodeDataset(fd.Dataset, ExplicitVRLittleEndian); !errors.Is(err, ErrCharsetChangeLosesText) {
@@ -452,7 +452,7 @@ func TestWriteRefusesCharsetChangeInsideSequenceItem(t *testing.T) {
 
 func TestWriteAllowsCharsetChangeWhenTextIsASCII(t *testing.T) {
 	fd := readBare(t, charsetBareFile(t, "ISO_IR 6", []byte("Doe^John")))
-	if err := fd.SetText(TagCharset, "ISO_IR 192"); err != nil {
+	if err := fd.SetString(TagCharset, "ISO_IR 192"); err != nil {
 		t.Fatalf("set charset: %v", err)
 	}
 	out, err := EncodeDataset(fd.Dataset, ExplicitVRLittleEndian)
@@ -480,10 +480,10 @@ func TestWriteAllowsCharsetChangeAfterReinterpret(t *testing.T) {
 
 func TestWriteAllowsCharsetChangeWhenValueWasReplaced(t *testing.T) {
 	fd := readBare(t, charsetBareFile(t, "ISO_IR 6", gb18030Bytes(t, "王^小东")))
-	if err := fd.SetText(MustTag("PatientName"), "Wang^XiaoDong"); err != nil {
+	if err := fd.SetString(MustTag("PatientName"), "Wang^XiaoDong"); err != nil {
 		t.Fatalf("set name: %v", err)
 	}
-	if err := fd.SetText(TagCharset, "GB18030"); err != nil {
+	if err := fd.SetString(TagCharset, "GB18030"); err != nil {
 		t.Fatalf("set charset: %v", err)
 	}
 	out, err := EncodeDataset(fd.Dataset, ExplicitVRLittleEndian)
@@ -500,7 +500,7 @@ func TestWriteAllowsDecodedCharsetChange(t *testing.T) {
 	// the documented behaviour (pydicom test_changed_character_set) and the guard
 	// must not fire.
 	fd := readBare(t, charsetBareFile(t, "ISO_IR 100", []byte("Buc^J\xe9r\xf4me")))
-	if err := fd.SetText(TagCharset, "ISO_IR 192"); err != nil {
+	if err := fd.SetString(TagCharset, "ISO_IR 192"); err != nil {
 		t.Fatalf("set charset: %v", err)
 	}
 	out, err := EncodeDataset(fd.Dataset, ExplicitVRLittleEndian)
@@ -521,7 +521,7 @@ func TestWriteGuardIgnoresBinaryValues(t *testing.T) {
 	data = append(data, charsetBareElement(t, MustTag("PatientName"), VRPN, []byte("Doe^John"))...)
 	data = append(data, charsetBareElement(t, MustTag("BitsAllocated"), VRUS, []byte{0xFF, 0xFE})...)
 	fd := readBare(t, data)
-	if err := fd.SetText(TagCharset, "ISO_IR 192"); err != nil {
+	if err := fd.SetString(TagCharset, "ISO_IR 192"); err != nil {
 		t.Fatalf("set charset: %v", err)
 	}
 	if _, err := EncodeDataset(fd.Dataset, ExplicitVRLittleEndian); err != nil {
@@ -551,7 +551,7 @@ func TestWriteRefusesCharsetChangeOnDeferredText(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
-	if err := fd.SetText(TagCharset, "GB18030"); err != nil {
+	if err := fd.SetString(TagCharset, "GB18030"); err != nil {
 		t.Fatalf("set charset: %v", err)
 	}
 	if _, err := EncodeDataset(fd.Dataset, ExplicitVRLittleEndian); !errors.Is(err, ErrCharsetChangeLosesText) {
@@ -588,7 +588,7 @@ func TestReinterpretCharacterSetDecodesDeferredValue(t *testing.T) {
 
 func TestWriteRefusalLeavesTheOutputStreamUntouched(t *testing.T) {
 	fd := readBare(t, charsetBareFile(t, "ISO_IR 6", gb18030Bytes(t, "王^小东")))
-	if err := fd.SetText(TagCharset, "GB18030"); err != nil {
+	if err := fd.SetString(TagCharset, "GB18030"); err != nil {
 		t.Fatalf("set charset: %v", err)
 	}
 	var buf bytes.Buffer
@@ -602,7 +602,7 @@ func TestWriteRefusalLeavesTheOutputStreamUntouched(t *testing.T) {
 
 func TestWriteRefusalDoesNotTruncateAnExistingFile(t *testing.T) {
 	fd := readBare(t, charsetBareFile(t, "ISO_IR 6", gb18030Bytes(t, "王^小东")))
-	if err := fd.SetText(TagCharset, "GB18030"); err != nil {
+	if err := fd.SetString(TagCharset, "GB18030"); err != nil {
 		t.Fatalf("set charset: %v", err)
 	}
 	path := filepath.Join(t.TempDir(), "existing.dcm")

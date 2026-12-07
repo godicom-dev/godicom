@@ -50,11 +50,11 @@ func TestDecimalStringFromDataset(t *testing.T) {
 	ds := NewDataset()
 	ds.Set(NewElement(MustTag("PixelSpacing"), VRDS, "0.5\\0.5"))
 
-	if _, ok := ds.DecimalString(MustTag("PixelSpacing")); ok {
+	if _, ok := ds.GetDS(MustTag("PixelSpacing")); ok {
 		t.Fatal("expected single-value DecimalString to fail on multi-value")
 	}
-	if _, ok := ds.Float(MustTag("PixelSpacing")); ok {
-		t.Fatal("Float should not match multi-value DS")
+	if _, ok := ds.GetFloat(MustTag("PixelSpacing")); ok {
+		t.Fatal("GetFloat should not match multi-value DS")
 	}
 }
 

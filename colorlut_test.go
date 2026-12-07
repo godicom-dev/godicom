@@ -101,7 +101,7 @@ func TestApplyColorLUTUint08_16(t *testing.T) {
 	t.Parallel()
 	ds := mustPalette(t, "OT-PAL-8-face.dcm")
 	ensureImplicitLE(t, ds)
-	if got, _ := ds.Int(tag.BitsStored); got != 8 {
+	if got, _ := ds.GetInt(tag.BitsStored); got != 8 {
 		t.Fatalf("BitsStored = %d, want 8", got)
 	}
 	desc := mustDescriptor(t, ds)
@@ -465,7 +465,7 @@ func BenchmarkApplyColorLUT(b *testing.B) {
 		if ds.FileMeta == nil {
 			ds.FileMeta = godicom.NewFileMetaDataset()
 		}
-		if err := ds.FileMeta.SetText(tag.TransferSyntaxUID, "1.2.840.10008.1.2"); err != nil {
+		if err := ds.FileMeta.SetString(tag.TransferSyntaxUID, "1.2.840.10008.1.2"); err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -484,7 +484,7 @@ func BenchmarkApplyColorLUT(b *testing.B) {
 
 func checkALOKA(t *testing.T, ds *godicom.FileDataset, arr []float64) {
 	t.Helper()
-	if got, _ := ds.Int(tag.BitsStored); got != 16 {
+	if got, _ := ds.GetInt(tag.BitsStored); got != 16 {
 		t.Fatalf("BitsStored = %d, want 16", got)
 	}
 	desc := mustDescriptor(t, ds)
@@ -515,7 +515,7 @@ func ensureImplicitLE(t *testing.T, ds *godicom.FileDataset) {
 	if ds.FileMeta == nil {
 		ds.FileMeta = godicom.NewFileMetaDataset()
 	}
-	if err := ds.FileMeta.SetText(tag.TransferSyntaxUID, "1.2.840.10008.1.2"); err != nil {
+	if err := ds.FileMeta.SetString(tag.TransferSyntaxUID, "1.2.840.10008.1.2"); err != nil {
 		t.Fatal(err)
 	}
 }

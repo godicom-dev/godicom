@@ -86,7 +86,7 @@ func TestCorrectAmbiguousVRRawDataElement(t *testing.T) {
 	if elem.VR != VRUS {
 		t.Fatalf("VR = %s, want US", elem.VR)
 	}
-	v, ok := ds.Int(Tag(0x00280120))
+	v, ok := ds.GetInt(Tag(0x00280120))
 	if !ok || v != 0xFFFE {
 		t.Fatalf("PixelPaddingValue = %d, want 65534", v)
 	}
@@ -139,7 +139,7 @@ func TestCorrectAmbiguousVRModalityLUTSequenceExplicitIndex(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			seq, ok := reread.Sequence(Tag(0x00283000))
+			seq, ok := reread.GetSequence(Tag(0x00283000))
 			if !ok || seq.Len() != 1 {
 				t.Fatal("ModalityLUTSequence missing")
 			}
@@ -177,7 +177,7 @@ func TestCorrectAmbiguousVRModalityLUTSequenceImplicitTagIndex(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			seq, ok := reread.Sequence(Tag(0x00283000))
+			seq, ok := reread.GetSequence(Tag(0x00283000))
 			if !ok || seq.Len() != 1 {
 				t.Fatal("ModalityLUTSequence missing")
 			}

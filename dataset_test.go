@@ -41,7 +41,7 @@ func TestDatasetHas(t *testing.T) {
 func TestDatasetText(t *testing.T) {
 	ds := NewDataset()
 	ds.Set(NewElement(Tag(0x00100010), VRPN, "Test^Name"))
-	s, ok := ds.Text(Tag(0x00100010))
+	s, ok := ds.GetString(Tag(0x00100010))
 	if !ok || s != "Test^Name" {
 		t.Errorf("got %q, %v", s, ok)
 	}
@@ -50,7 +50,7 @@ func TestDatasetText(t *testing.T) {
 func TestDatasetInt(t *testing.T) {
 	ds := NewDataset()
 	ds.Set(NewElement(Tag(0x00280010), VRUS, 512))
-	v, ok := ds.Int(Tag(0x00280010))
+	v, ok := ds.GetInt(Tag(0x00280010))
 	if !ok || v != 512 {
 		t.Errorf("got %d, %v", v, ok)
 	}
@@ -59,7 +59,7 @@ func TestDatasetInt(t *testing.T) {
 func TestDatasetFloat(t *testing.T) {
 	ds := NewDataset()
 	ds.Set(NewElement(Tag(0x00186050), VRDS, 3.14))
-	v, ok := ds.Float(Tag(0x00186050))
+	v, ok := ds.GetFloat(Tag(0x00186050))
 	if !ok || v != 3.14 {
 		t.Errorf("got %f, %v", v, ok)
 	}
@@ -68,7 +68,7 @@ func TestDatasetFloat(t *testing.T) {
 func TestDatasetBytes(t *testing.T) {
 	ds := NewDataset()
 	ds.Set(NewElement(Tag(0x7FE00010), VROB, []byte{1, 2, 3}))
-	v, ok := ds.Bytes(Tag(0x7FE00010))
+	v, ok := ds.GetBytes(Tag(0x7FE00010))
 	if !ok || len(v) != 3 || v[0] != 1 {
 		t.Errorf("got %v, %v", v, ok)
 	}
@@ -146,24 +146,24 @@ func TestDatasetSequence(t *testing.T) {
 	seq := NewSequence([]*Dataset{NewDataset(), NewDataset()})
 	ds.Set(NewElement(seqTag, VRSQ, seq))
 
-	got, ok := ds.Sequence(seqTag)
+	got, ok := ds.GetSequence(seqTag)
 	if !ok {
-		t.Fatal("Sequence ok = false")
+		t.Fatal("GetSequence ok = false")
 	}
 	if got != seq {
-		t.Fatal("Sequence returned wrong sequence")
+		t.Fatal("GetSequence returned wrong sequence")
 	}
 }
 
 func TestDatasetSequenceMissingOrWrongType(t *testing.T) {
 	ds := NewDataset()
-	if got, ok := ds.Sequence(Tag(0x300A00B0)); ok || got != nil {
+	if got, ok := ds.GetSequence(Tag(0x300A00B0)); ok || got != nil {
 		t.Fatalf("missing Sequence = %v, %t, want nil false", got, ok)
 	}
 
 	tag := Tag(0x300A00B0)
 	ds.Set(NewElement(tag, VRLO, "not sequence"))
-	if got, ok := ds.Sequence(tag); ok || got != nil {
+	if got, ok := ds.GetSequence(tag); ok || got != nil {
 		t.Fatalf("wrong type Sequence = %v, %t, want nil false", got, ok)
 	}
 }
@@ -235,11 +235,11 @@ func TestDatasetCloneDeepSequence(t *testing.T) {
 	clone := ds.Clone()
 	item.Set(NewElement(Tag(0x00100010), VRPN, "Changed"))
 
-	seq, ok := clone.Sequence(Tag(0x00321060))
+	seq, ok := clone.GetSequence(Tag(0x00321060))
 	if !ok {
 		t.Fatal("sequence missing on clone")
 	}
-	name, ok := seq.Get(0).Text(Tag(0x00100010))
+	name, ok := seq.Get(0).GetString(Tag(0x00100010))
 	if !ok || name != "Nested" {
 		t.Fatalf("cloned nested name = %q, want Nested", name)
 	}

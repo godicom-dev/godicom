@@ -207,7 +207,7 @@ func TestDataElementEquality(t *testing.T) {
 
 func datasetWithTag(t Tag, value string) *Dataset {
 	ds := NewDataset()
-	ds.SetText(t, value)
+	ds.SetString(t, value)
 	return ds
 }
 

@@ -57,7 +57,7 @@ func TestParseDatasetsArrayAndSingle(t *testing.T) {
 	if len(datasets) != 2 {
 		t.Fatalf("got %d datasets", len(datasets))
 	}
-	if name, ok := datasets[1].Text(godicom.MustTag("PatientName")); !ok || name != "CITIZEN^Feb" {
+	if name, ok := datasets[1].GetString(godicom.MustTag("PatientName")); !ok || name != "CITIZEN^Feb" {
 		t.Fatalf("second dataset name = %q", name)
 	}
 
@@ -104,7 +104,7 @@ func TestMarshalDatasets(t *testing.T) {
 	if len(back) != 2 {
 		t.Fatalf("got %d datasets", len(back))
 	}
-	if id, _ := back[1].Text(godicom.MustTag("PatientID")); id != "B" {
+	if id, _ := back[1].GetString(godicom.MustTag("PatientID")); id != "B" {
 		t.Fatalf("second id = %q", id)
 	}
 
@@ -122,7 +122,7 @@ func TestParseInlineBinaryUNResolvesKnownVR(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v, ok := ds.Int(godicom.MustTag("Rows")); !ok || v != 512 {
+	if v, ok := ds.GetInt(godicom.MustTag("Rows")); !ok || v != 512 {
 		t.Fatalf("Rows = %d %v", v, ok)
 	}
 
@@ -133,7 +133,7 @@ func TestParseInlineBinaryUNResolvesKnownVR(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v, ok := ds.Float(godicom.MustTag("ExaminedBodyThickness")); !ok || v != 1.5 {
+	if v, ok := ds.GetFloat(godicom.MustTag("ExaminedBodyThickness")); !ok || v != 1.5 {
 		t.Fatalf("ExaminedBodyThickness = %v %v", v, ok)
 	}
 }
@@ -169,11 +169,11 @@ func TestParseInlineBinaryUNSequenceWithUndefinedLengths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	seq, ok := ds.Sequence(godicom.MustTag("ReferencedSeriesSequence"))
+	seq, ok := ds.GetSequence(godicom.MustTag("ReferencedSeriesSequence"))
 	if !ok || seq.Len() != 1 {
 		t.Fatalf("sequence = %v %v", seq, ok)
 	}
-	if v, ok := seq.Get(0).Text(godicom.MustTag("CodeValue")); !ok || v != "ABC" {
+	if v, ok := seq.Get(0).GetString(godicom.MustTag("CodeValue")); !ok || v != "ABC" {
 		t.Fatalf("item value = %q", v)
 	}
 }
@@ -190,11 +190,11 @@ func TestParseInlineBinaryUNSequenceDefinedLength(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	seq, ok := ds.Sequence(godicom.MustTag("ReferencedSeriesSequence"))
+	seq, ok := ds.GetSequence(godicom.MustTag("ReferencedSeriesSequence"))
 	if !ok || seq.Len() != 1 {
 		t.Fatalf("sequence = %v %v", seq, ok)
 	}
-	if v, _ := seq.Get(0).Text(godicom.MustTag("CodeValue")); v != "XYZ" {
+	if v, _ := seq.Get(0).GetString(godicom.MustTag("CodeValue")); v != "XYZ" {
 		t.Fatalf("item value = %q", v)
 	}
 }
@@ -224,15 +224,15 @@ func TestParseInlineBinaryUNSequenceNestedDefinedLength(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	outer, ok := ds.Sequence(godicom.MustTag("ReferencedSeriesSequence"))
+	outer, ok := ds.GetSequence(godicom.MustTag("ReferencedSeriesSequence"))
 	if !ok || outer.Len() != 1 {
 		t.Fatalf("outer sequence = %v %v", outer, ok)
 	}
-	nested, ok := outer.Get(0).Sequence(godicom.MustTag("ReferencedSeriesSequence"))
+	nested, ok := outer.Get(0).GetSequence(godicom.MustTag("ReferencedSeriesSequence"))
 	if !ok || nested.Len() != 1 {
 		t.Fatalf("inner sequence = %v %v", nested, ok)
 	}
-	if v, _ := nested.Get(0).Text(godicom.MustTag("CodeValue")); v != "IN" {
+	if v, _ := nested.Get(0).GetString(godicom.MustTag("CodeValue")); v != "IN" {
 		t.Fatalf("nested value = %q", v)
 	}
 }
@@ -332,7 +332,7 @@ func TestParseJSONNumericStrings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v, ok := ds.Int(godicom.MustTag("Rows")); !ok || v != 512 {
+	if v, ok := ds.GetInt(godicom.MustTag("Rows")); !ok || v != 512 {
 		t.Fatalf("Rows = %d %v", v, ok)
 	}
 
@@ -340,7 +340,7 @@ func TestParseJSONNumericStrings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v, ok := ds.Float(godicom.MustTag("RescaleIntercept")); !ok || v != 1.5 {
+	if v, ok := ds.GetFloat(godicom.MustTag("RescaleIntercept")); !ok || v != 1.5 {
 		t.Fatalf("RescaleIntercept = %v %v", v, ok)
 	}
 
@@ -353,7 +353,7 @@ func TestParseJSONNumericStrings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := ds.Int(godicom.MustTag("Rows")); ok {
+	if _, ok := ds.GetInt(godicom.MustTag("Rows")); ok {
 		t.Fatal("empty integer string should not produce a value")
 	}
 }

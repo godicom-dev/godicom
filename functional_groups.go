@@ -39,13 +39,13 @@ func (fd *FileDataset) functionalGroupsFor(frameIndex int) (*functionalGroups, e
 		return g, nil
 	}
 	g.top = fd.Dataset
-	if seq, ok := fd.Sequence(tag.SharedFunctionalGroupsSequence); ok && seq != nil && seq.Len() > 0 {
+	if seq, ok := fd.GetSequence(tag.SharedFunctionalGroupsSequence); ok && seq != nil && seq.Len() > 0 {
 		g.shared = seq.Get(0)
 	}
 	if frameIndex < 0 {
 		return g, nil
 	}
-	seq, ok := fd.Sequence(tag.PerFrameFunctionalGroupsSequence)
+	seq, ok := fd.GetSequence(tag.PerFrameFunctionalGroupsSequence)
 	if !ok || seq == nil || seq.Len() == 0 {
 		return g, nil
 	}
@@ -66,7 +66,7 @@ func (fd *FileDataset) FunctionalGroupFrameCount() int {
 	if fd == nil || fd.Dataset == nil {
 		return 0
 	}
-	if seq, ok := fd.Sequence(tag.PerFrameFunctionalGroupsSequence); ok && seq != nil {
+	if seq, ok := fd.GetSequence(tag.PerFrameFunctionalGroupsSequence); ok && seq != nil {
 		return seq.Len()
 	}
 	return 0
@@ -88,7 +88,7 @@ func (g *functionalGroups) sources(macroTag tag.Tag) []*Dataset {
 			continue
 		}
 		if macroTag != 0 {
-			if seq, ok := group.Sequence(macroTag); ok && seq != nil && seq.Len() > 0 {
+			if seq, ok := group.GetSequence(macroTag); ok && seq != nil && seq.Len() > 0 {
 				if item := seq.Get(0); item != nil {
 					out = append(out, item)
 				}
@@ -110,7 +110,7 @@ func (g *functionalGroups) macros(macroTag tag.Tag) []*Dataset {
 		if group == nil {
 			continue
 		}
-		if seq, ok := group.Sequence(macroTag); ok && seq != nil && seq.Len() > 0 {
+		if seq, ok := group.GetSequence(macroTag); ok && seq != nil && seq.Len() > 0 {
 			if item := seq.Get(0); item != nil {
 				out = append(out, item)
 			}
@@ -122,7 +122,7 @@ func (g *functionalGroups) macros(macroTag tag.Tag) []*Dataset {
 // float returns elem as found in the first source that carries it.
 func (g *functionalGroups) float(macroTag, elem tag.Tag) (float64, bool) {
 	for _, d := range g.sources(macroTag) {
-		if v, ok := d.Float(elem); ok {
+		if v, ok := d.GetFloat(elem); ok {
 			return v, true
 		}
 	}
@@ -132,7 +132,7 @@ func (g *functionalGroups) float(macroTag, elem tag.Tag) (float64, bool) {
 // floats returns the multi-valued elem from the first source that carries it.
 func (g *functionalGroups) floats(macroTag, elem tag.Tag) ([]float64, bool) {
 	for _, d := range g.sources(macroTag) {
-		if v, ok := d.Floats(elem); ok && len(v) > 0 {
+		if v, ok := d.GetFloats(elem); ok && len(v) > 0 {
 			return v, true
 		}
 	}
@@ -142,7 +142,7 @@ func (g *functionalGroups) floats(macroTag, elem tag.Tag) ([]float64, bool) {
 // str returns a string elem from the first source that carries it.
 func (g *functionalGroups) str(macroTag, elem tag.Tag) (string, bool) {
 	for _, d := range g.sources(macroTag) {
-		if v, ok := d.Text(elem); ok && strings.TrimSpace(v) != "" {
+		if v, ok := d.GetString(elem); ok && strings.TrimSpace(v) != "" {
 			return v, true
 		}
 	}
@@ -159,7 +159,7 @@ func (g *functionalGroups) paletteUID() (string, bool) {
 // looked up in the frame's functional groups before the top level.
 func (g *functionalGroups) enhancedPalette() (*Sequence, bool) {
 	for _, d := range g.sources(0) {
-		if seq, ok := d.Sequence(tag.EnhancedPaletteColorLookupTableSequence); ok && seq != nil && seq.Len() > 0 {
+		if seq, ok := d.GetSequence(tag.EnhancedPaletteColorLookupTableSequence); ok && seq != nil && seq.Len() > 0 {
 			return seq, true
 		}
 	}

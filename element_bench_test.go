@@ -45,8 +45,8 @@ func BenchmarkFloatsMultiValue(b *testing.B) {
 	ds.Set(NewElement(Tag(0x00283002), VRUS, benchLUT))
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
-		if _, ok := ds.Floats(Tag(0x00283002)); !ok {
-			b.Fatal("Floats failed")
+		if _, ok := ds.GetFloats(Tag(0x00283002)); !ok {
+			b.Fatal("GetFloats failed")
 		}
 	}
 }
@@ -56,8 +56,8 @@ func BenchmarkTextsMultiValue(b *testing.B) {
 	ds.Set(NewElement(Tag(0x00080008), VRCS, NewMultiValue([]string{"ORIGINAL", "PRIMARY"})))
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
-		if _, ok := ds.Texts(Tag(0x00080008)); !ok {
-			b.Fatal("Texts failed")
+		if _, ok := ds.GetStrings(Tag(0x00080008)); !ok {
+			b.Fatal("GetStrings failed")
 		}
 	}
 }

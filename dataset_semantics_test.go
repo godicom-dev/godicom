@@ -11,8 +11,8 @@ import (
 
 func newSemanticsDataset() *Dataset {
 	ds := NewDataset()
-	_ = ds.SetText(Tag(0x00100010), "Doe^John")
-	_ = ds.SetText(Tag(0x00100020), "ID123")
+	_ = ds.SetString(Tag(0x00100010), "Doe^John")
+	_ = ds.SetString(Tag(0x00100020), "ID123")
 	_ = ds.SetInt(Tag(0x00280010), 512)
 	return ds
 }
@@ -57,13 +57,13 @@ func TestDatasetGetSetHasDelete(t *testing.T) {
 func TestDatasetSetReplacesExistingElement(t *testing.T) {
 	// pydicom: TestDataset::test_set_existing_replaces
 	ds := newSemanticsDataset()
-	_ = ds.SetText(Tag(0x00100010), "Roe^Jane")
+	_ = ds.SetString(Tag(0x00100010), "Roe^Jane")
 	if got := ds.Len(); got != 3 {
 		t.Fatalf("Len() = %d after replacing a value, want 3", got)
 	}
-	got, ok := ds.Text(Tag(0x00100010))
+	got, ok := ds.GetString(Tag(0x00100010))
 	if !ok || got != "Roe^Jane" {
-		t.Fatalf("Text(PatientName) = %q, %v, want Roe^Jane", got, ok)
+		t.Fatalf("GetString(PatientName) = %q, %v, want Roe^Jane", got, ok)
 	}
 }
 
@@ -86,8 +86,8 @@ func TestDatasetIterIsInTagOrder(t *testing.T) {
 	// pydicom: TestDataset::test_iter_order -- insertion order must not leak
 	ds := NewDataset()
 	_ = ds.SetInt(Tag(0x00280010), 512)
-	_ = ds.SetText(Tag(0x00100010), "Doe^John")
-	_ = ds.SetText(Tag(0x00080016), "1.2.3")
+	_ = ds.SetString(Tag(0x00100010), "Doe^John")
+	_ = ds.SetString(Tag(0x00080016), "1.2.3")
 
 	var got []Tag
 	for _, elem := range ds.Iter() {
@@ -110,7 +110,7 @@ func TestDatasetAllElementsIsDepthFirst(t *testing.T) {
 	inner := newSemanticsDataset()
 	seq := NewSequence([]*Dataset{inner})
 	outer := NewDataset()
-	_ = outer.SetText(Tag(0x00080016), "1.2.3")
+	_ = outer.SetString(Tag(0x00080016), "1.2.3")
 	_ = outer.SetSequence(Tag(0x0040A730), seq)
 
 	var order []Tag
@@ -131,7 +131,7 @@ func TestDatasetAllElementsIsDepthFirst(t *testing.T) {
 func TestDatasetWalkRecursiveAndFlat(t *testing.T) {
 	// pydicom: TestDataset::test_walk, test_walk_recursive
 	inner := NewDataset()
-	_ = inner.SetText(Tag(0x00100010), "Doe^John")
+	_ = inner.SetString(Tag(0x00100010), "Doe^John")
 	outer := NewDataset()
 	_ = outer.SetValue(Tag(0x0040A730), NewSequence([]*Dataset{inner}))
 
@@ -151,9 +151,9 @@ func TestDatasetWalkRecursiveAndFlat(t *testing.T) {
 func TestDatasetGroupElementsSemantics(t *testing.T) {
 	// pydicom: TestDataset::test_group_dataset
 	ds := NewDataset()
-	_ = ds.SetText(Tag(0x00100010), "Doe^John")
-	_ = ds.SetText(Tag(0x00100020), "ID123")
-	_ = ds.SetText(Tag(0x00080016), "1.2.3")
+	_ = ds.SetString(Tag(0x00100010), "Doe^John")
+	_ = ds.SetString(Tag(0x00100020), "ID123")
+	_ = ds.SetString(Tag(0x00080016), "1.2.3")
 
 	group := ds.GroupElements(0x0010)
 	if got := group.Len(); got != 2 {
@@ -165,8 +165,8 @@ func TestDatasetGroupElementsSemantics(t *testing.T) {
 
 	// pydicom: test_group_dataset_returns_copy -- mutating the group must not
 	// reach back into the source dataset.
-	_ = group.SetText(Tag(0x00100010), "Roe^Jane")
-	if v, _ := ds.Text(Tag(0x00100010)); v != "Doe^John" {
+	_ = group.SetString(Tag(0x00100010), "Roe^Jane")
+	if v, _ := ds.GetString(Tag(0x00100010)); v != "Doe^John" {
 		t.Fatalf("source dataset changed through the group copy: %q", v)
 	}
 }
@@ -175,12 +175,12 @@ func TestDatasetRemovePrivateTagsSemantics(t *testing.T) {
 	// pydicom: TestDataset::test_remove_private_tags,
 	// test_remove_private_tags_in_sequence
 	inner := NewDataset()
-	_ = inner.SetText(Tag(0x00100010), "Doe^John")
-	_ = inner.SetText(Tag(0x00091001), "private")
+	_ = inner.SetString(Tag(0x00100010), "Doe^John")
+	_ = inner.SetString(Tag(0x00091001), "private")
 
 	ds := NewDataset()
-	_ = ds.SetText(Tag(0x00100010), "Doe^John")
-	_ = ds.SetText(Tag(0x00090010), "ACME 1.0")
+	_ = ds.SetString(Tag(0x00100010), "Doe^John")
+	_ = ds.SetString(Tag(0x00090010), "ACME 1.0")
 	_ = ds.SetSequence(Tag(0x0040A730), NewSequence([]*Dataset{inner}))
 
 	ds.RemovePrivateTags()
@@ -191,7 +191,7 @@ func TestDatasetRemovePrivateTagsSemantics(t *testing.T) {
 	if !ds.Has(Tag(0x00100010)) {
 		t.Fatal("public element was removed")
 	}
-	seq, _ := ds.Sequence(Tag(0x0040A730))
+	seq, _ := ds.GetSequence(Tag(0x0040A730))
 	item := seq.Get(0)
 	if item.Has(Tag(0x00091001)) {
 		t.Fatal("nested private element survived RemovePrivateTags")
@@ -210,13 +210,13 @@ func TestDatasetEqualSemantics(t *testing.T) {
 	}
 
 	c := newSemanticsDataset()
-	_ = c.SetText(Tag(0x00100010), "Roe^Jane")
+	_ = c.SetString(Tag(0x00100010), "Roe^Jane")
 	if a.Equal(c) {
 		t.Fatal("Equal() = true for datasets with different values")
 	}
 
 	d := NewDataset()
-	_ = d.SetText(Tag(0x00100010), "Doe^John")
+	_ = d.SetString(Tag(0x00100010), "Doe^John")
 	if a.Equal(d) {
 		t.Fatal("Equal() = true for datasets with different element counts")
 	}
@@ -233,8 +233,8 @@ func TestDatasetCloneIsIndependent(t *testing.T) {
 		t.Fatal("Clone() is not equal to its source")
 	}
 
-	_ = clone.SetText(Tag(0x00100010), "Roe^Jane")
-	if v, _ := src.Text(Tag(0x00100010)); v != "Doe^John" {
+	_ = clone.SetString(Tag(0x00100010), "Roe^Jane")
+	if v, _ := src.GetString(Tag(0x00100010)); v != "Doe^John" {
 		t.Fatalf("source changed through the clone: %q", v)
 	}
 }
@@ -243,9 +243,9 @@ func TestDatasetSummaryOmitsSequenceItems(t *testing.T) {
 	// Not pydicom TestDataset::test_top, which checks the parent dataset, not
 	// formatting. This pins the property Summary exists for: no sequence items.
 	inner := NewDataset()
-	_ = inner.SetText(Tag(0x00100010), "Nested^Name")
+	_ = inner.SetString(Tag(0x00100010), "Nested^Name")
 	ds := NewDataset()
-	_ = ds.SetText(Tag(0x00100010), "Doe^John")
+	_ = ds.SetString(Tag(0x00100010), "Doe^John")
 	_ = ds.SetSequence(Tag(0x0040A730), NewSequence([]*Dataset{inner}))
 
 	summary := ds.Summary()
@@ -260,9 +260,9 @@ func TestDatasetSummaryOmitsSequenceItems(t *testing.T) {
 func TestDatasetLinesIncludesSequenceItems(t *testing.T) {
 	// pydicom: TestDataset::test_formatted_lines
 	inner := NewDataset()
-	_ = inner.SetText(Tag(0x00100020), "ID123")
+	_ = inner.SetString(Tag(0x00100020), "ID123")
 	ds := NewDataset()
-	_ = ds.SetText(Tag(0x00100010), "Doe^John")
+	_ = ds.SetString(Tag(0x00100010), "Doe^John")
 	_ = ds.SetSequence(Tag(0x0040A730), NewSequence([]*Dataset{inner}))
 
 	lines := ds.Lines(nil)

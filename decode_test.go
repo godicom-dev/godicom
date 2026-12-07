@@ -19,11 +19,11 @@ func TestDecodeDatasetRoundtripImplicit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	name, ok := got.Text(MustTag("PatientName"))
+	name, ok := got.GetString(MustTag("PatientName"))
 	if !ok || name != "Tube^HeNe" {
 		t.Fatalf("PatientName=%q ok=%v", name, ok)
 	}
-	id, ok := got.Text(MustTag("PatientID"))
+	id, ok := got.GetString(MustTag("PatientID"))
 	if !ok || id != "Test1101" {
 		t.Fatalf("PatientID=%q ok=%v", id, ok)
 	}
@@ -42,7 +42,7 @@ func TestDecodeDatasetRoundtripExplicit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sop, _ := got.Text(MustTag("SOPClassUID"))
+	sop, _ := got.GetString(MustTag("SOPClassUID"))
 	if sop != "1.2.840.10008.5.1.4.1.1.7" {
 		t.Fatalf("SOPClassUID=%q", sop)
 	}
@@ -58,11 +58,11 @@ func TestDecodeDatasetMatchesPynetdicomFindIdentifier(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	level, _ := ds.Text(MustTag("QueryRetrieveLevel"))
+	level, _ := ds.GetString(MustTag("QueryRetrieveLevel"))
 	if level != "PATIENT" {
 		t.Fatalf("QueryRetrieveLevel=%q", level)
 	}
-	pid, _ := ds.Text(MustTag("PatientID"))
+	pid, _ := ds.GetString(MustTag("PatientID"))
 	if pid != "*" {
 		t.Fatalf("PatientID=%q", pid)
 	}
@@ -179,7 +179,7 @@ func TestDecodeDatasetStrictAcceptsCompleteDataset(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	uid, ok := got.Text(MustTag("SOPInstanceUID"))
+	uid, ok := got.GetString(MustTag("SOPInstanceUID"))
 	if !ok || uid != "1.2.3.4.5" {
 		t.Fatalf("SOPInstanceUID=%q ok=%v", uid, ok)
 	}
@@ -221,7 +221,7 @@ func TestDecodeDatasetStrictLeavesOtherDiagnosticsAlone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("VR mismatch rejected by a strict decode: %v", err)
 	}
-	if v, ok := got.Text(MustTag("PatientName")); !ok || v != "ab" {
+	if v, ok := got.GetString(MustTag("PatientName")); !ok || v != "ab" {
 		t.Fatalf("PatientName=%q ok=%v", v, ok)
 	}
 }

@@ -46,7 +46,7 @@ func TestReadImplicitVR_PixelDataBytes(t *testing.T) {
 	if _, ok := el.Value.(string); ok {
 		t.Fatalf("PixelData value type = string, want []byte")
 	}
-	got, ok := reread.Bytes(tag.PixelData)
+	got, ok := reread.GetBytes(tag.PixelData)
 	if !ok || len(got) == 0 {
 		t.Fatalf("Bytes(PixelData) = %v, %d bytes", ok, len(got))
 	}

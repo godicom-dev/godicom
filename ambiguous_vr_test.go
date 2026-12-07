@@ -19,7 +19,7 @@ func TestCorrectAmbiguousVRPixelRepresentationVMOne(t *testing.T) {
 	if !ok || elem.VR != VRUS {
 		t.Fatalf("VR = %s, want US", elem.VR)
 	}
-	v, ok := ds.Int(Tag(0x00280104))
+	v, ok := ds.GetInt(Tag(0x00280104))
 	if !ok || v != 256 {
 		t.Fatalf("value = %d, want 256", v)
 	}
@@ -34,7 +34,7 @@ func TestCorrectAmbiguousVRPixelRepresentationVMOne(t *testing.T) {
 	if !ok || elem.VR != VRSS {
 		t.Fatalf("VR = %s, want SS", elem.VR)
 	}
-	v, ok = ds.Int(Tag(0x00280104))
+	v, ok = ds.GetInt(Tag(0x00280104))
 	if !ok || v != 1 {
 		t.Fatalf("value = %d, want 1", v)
 	}

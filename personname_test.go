@@ -110,9 +110,9 @@ func TestPersonNameOriginalRoundtripWrite(t *testing.T) {
 func TestPersonNameFromDataset(t *testing.T) {
 	ds := NewDataset()
 	ds.Set(NewElement(MustTag("PatientName"), VRPN, ParsePersonName("Smith^John")))
-	pn, ok := ds.PersonName(MustTag("PatientName"))
+	pn, ok := ds.GetPN(MustTag("PatientName"))
 	if !ok {
-		t.Fatal("PersonName failed")
+		t.Fatal("GetPN failed")
 	}
 	if pn.FamilyName() != "Smith" || pn.GivenName() != "John" {
 		t.Fatalf("got %q %q", pn.FamilyName(), pn.GivenName())
@@ -124,7 +124,7 @@ func TestPersonNameReadWriteRoundtrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	name, ok := ds.Text(MustTag("PatientName"))
+	name, ok := ds.GetString(MustTag("PatientName"))
 	if !ok || name == "" {
 		t.Fatal("PatientName missing")
 	}
@@ -136,9 +136,9 @@ func TestPersonNameReadWriteRoundtrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pn, ok := reread.PersonName(MustTag("PatientName"))
+	pn, ok := reread.GetPN(MustTag("PatientName"))
 	if !ok {
-		t.Fatal("PersonName on reread failed")
+		t.Fatal("GetPN on reread failed")
 	}
 	if pn.String() != name {
 		t.Fatalf("PN = %q, want %q", pn.String(), name)

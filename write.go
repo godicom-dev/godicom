@@ -325,13 +325,13 @@ func writeTo(ctx context.Context, w io.Writer, source writeSource, opts *WriteOp
 			}
 		}
 
-		if sopClass, ok := source.dataset.Text(MustTag("SOPClassUID")); ok {
-			if metaClass, ok := fileMeta.Text(MustTag("MediaStorageSOPClassUID")); !ok || metaClass == "" || metaClass != sopClass {
+		if sopClass, ok := source.dataset.GetString(MustTag("SOPClassUID")); ok {
+			if metaClass, ok := fileMeta.GetString(MustTag("MediaStorageSOPClassUID")); !ok || metaClass == "" || metaClass != sopClass {
 				fileMeta.Set(NewElement(MustTag("MediaStorageSOPClassUID"), VRUI, UID(sopClass)))
 			}
 		}
-		if sopInstance, ok := source.dataset.Text(MustTag("SOPInstanceUID")); ok {
-			if metaInstance, ok := fileMeta.Text(MustTag("MediaStorageSOPInstanceUID")); !ok || metaInstance == "" || metaInstance != sopInstance {
+		if sopInstance, ok := source.dataset.GetString(MustTag("SOPInstanceUID")); ok {
+			if metaInstance, ok := fileMeta.GetString(MustTag("MediaStorageSOPInstanceUID")); !ok || metaInstance == "" || metaInstance != sopInstance {
 				fileMeta.Set(NewElement(MustTag("MediaStorageSOPInstanceUID"), VRUI, UID(sopInstance)))
 			}
 		}
@@ -484,7 +484,7 @@ func transferSyntaxUID(fileMeta *FileMetaDataset) (UID, bool) {
 	if fileMeta == nil {
 		return "", false
 	}
-	s, ok := fileMeta.Text(MustTag("TransferSyntaxUID"))
+	s, ok := fileMeta.GetString(MustTag("TransferSyntaxUID"))
 	return UID(s), ok
 }
 

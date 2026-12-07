@@ -101,16 +101,16 @@ func TestDateFromDataset(t *testing.T) {
 	ds := NewDataset()
 	ds.Set(NewElement(MustTag("PatientBirthDate"), VRDA, "20000101"))
 
-	da, ok := ds.Date(MustTag("PatientBirthDate"))
+	da, ok := ds.GetDA(MustTag("PatientBirthDate"))
 	if !ok {
-		t.Fatal("Date failed")
+		t.Fatal("GetDA failed")
 	}
 	if da.String() != "20000101" {
 		t.Fatalf("got %q", da.String())
 	}
-	s, ok := ds.Text(MustTag("PatientBirthDate"))
+	s, ok := ds.GetString(MustTag("PatientBirthDate"))
 	if !ok || s != "20000101" {
-		t.Fatalf("Text = %q, %v", s, ok)
+		t.Fatalf("GetString = %q, %v", s, ok)
 	}
 }
 

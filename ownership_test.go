@@ -88,7 +88,7 @@ func TestSetCopyIsolatesElement(t *testing.T) {
 		item.Set(NewElement(Tag(0x00100020), VRLO, "CHANGED"))
 
 		stored, _ := ds.Get(Tag(0x00081110))
-		got, _ := stored.Value.(*Sequence).Get(0).Text(Tag(0x00100020))
+		got, _ := stored.Value.(*Sequence).Get(0).GetString(Tag(0x00100020))
 		if got != "ID" {
 			t.Fatalf("stored item followed the original: %q", got)
 		}

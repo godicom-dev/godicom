@@ -279,7 +279,7 @@ func vendorDictionary(t *testing.T) Dictionary {
 func vendorDataset(t *testing.T, value any) []byte {
 	t.Helper()
 	ds := NewDataset()
-	if err := ds.SetText(MustTag("PatientID"), "ABCD1234"); err != nil {
+	if err := ds.SetString(MustTag("PatientID"), "ABCD1234"); err != nil {
 		t.Fatal(err)
 	}
 	ds.Set(NewElement(Tag(vendorBlockTag), VRLO, vendorCreator))
@@ -328,7 +328,7 @@ func TestReadOptionsDictionaryResolvesAPrivateVR(t *testing.T) {
 	}
 
 	// Composing rather than replacing: the standard elements still resolve.
-	if id, ok := withVendor.Dataset.Text(MustTag("PatientID")); !ok || id != "ABCD1234" {
+	if id, ok := withVendor.Dataset.GetString(MustTag("PatientID")); !ok || id != "ABCD1234" {
 		t.Errorf("PatientID = %q, %v; the standard half of the composition broke", id, ok)
 	}
 }

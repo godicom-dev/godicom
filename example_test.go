@@ -23,10 +23,10 @@ import (
 // are not godicom's ceremony: PS3.10 requires File Meta to name them, and
 // EnforceFileFormat fills the File Meta from the dataset.
 func partTen(ds *godicom.Dataset) []byte {
-	if err := ds.SetText(tag.SOPClassUID, string(uid.CTImageStorage)); err != nil {
+	if err := ds.SetString(tag.SOPClassUID, string(uid.CTImageStorage)); err != nil {
 		log.Fatal(err)
 	}
-	if err := ds.SetText(tag.SOPInstanceUID, "1.2.826.0.1.3680043.10.1337.1"); err != nil {
+	if err := ds.SetString(tag.SOPInstanceUID, "1.2.826.0.1.3680043.10.1337.1"); err != nil {
 		log.Fatal(err)
 	}
 	fd := &godicom.FileDataset{Dataset: ds, FileMeta: godicom.NewFileMetaDataset()}
@@ -40,10 +40,10 @@ func partTen(ds *godicom.Dataset) []byte {
 // Set a value and read it back out of the encoded bytes.
 func Example() {
 	ds := godicom.NewDataset()
-	if err := ds.SetText(tag.PatientID, "12345678"); err != nil {
+	if err := ds.SetString(tag.PatientID, "12345678"); err != nil {
 		log.Fatal(err)
 	}
-	if err := ds.SetText(tag.PatientName, "Doe^Jane"); err != nil {
+	if err := ds.SetString(tag.PatientName, "Doe^Jane"); err != nil {
 		log.Fatal(err)
 	}
 
@@ -51,8 +51,8 @@ func Example() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	id, _ := reread.Text(tag.PatientID)
-	name, _ := reread.Text(tag.PatientName)
+	id, _ := reread.GetString(tag.PatientID)
+	name, _ := reread.GetString(tag.PatientName)
 	fmt.Println(id, name)
 	// Output: 12345678 Doe^Jane
 }
@@ -205,10 +205,10 @@ func ExampleDataset_NewPrivateBlock() {
 // the hook decides to parse is kept whole: len(path) > 0 is already inside it.
 func ExampleReadOptions_OnElement() {
 	ds := godicom.NewDataset()
-	if err := ds.SetText(tag.PatientID, "12345678"); err != nil {
+	if err := ds.SetString(tag.PatientID, "12345678"); err != nil {
 		log.Fatal(err)
 	}
-	if err := ds.SetText(tag.PatientName, "Doe^Jane"); err != nil {
+	if err := ds.SetString(tag.PatientName, "Doe^Jane"); err != nil {
 		log.Fatal(err)
 	}
 	data := partTen(ds)
@@ -225,8 +225,8 @@ func ExampleReadOptions_OnElement() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	id, _ := reread.Text(tag.PatientID)
-	_, nameOK := reread.Text(tag.PatientName)
+	id, _ := reread.GetString(tag.PatientID)
+	_, nameOK := reread.GetString(tag.PatientName)
 	fmt.Println(id, nameOK)
 	// Output: 12345678 false
 }
@@ -236,7 +236,7 @@ func ExampleReadOptions_OnElement() {
 // find out that it did.
 func ExampleReadOptions() {
 	ds := godicom.NewDataset()
-	if err := ds.SetText(tag.PatientName, "Doe^Jane"); err != nil {
+	if err := ds.SetString(tag.PatientName, "Doe^Jane"); err != nil {
 		log.Fatal(err)
 	}
 	data := partTen(ds)
@@ -252,7 +252,7 @@ func ExampleReadOptions() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	_, ok := reread.Text(tag.PatientName)
+	_, ok := reread.GetString(tag.PatientName)
 	fmt.Println("PatientName present:", ok)
 	// Output:
 	// truncated_value at (0010,0010): need 8, have 4
@@ -269,7 +269,7 @@ func ExampleReadOptions() {
 // nothing to demonstrate.
 func ExampleWriteOptions() {
 	ds := godicom.NewDataset()
-	if err := ds.SetText(tag.EchoNumbers, "3000000000"); err != nil {
+	if err := ds.SetString(tag.EchoNumbers, "3000000000"); err != nil {
 		log.Fatal(err)
 	}
 
@@ -284,7 +284,7 @@ func ExampleWriteOptions() {
 // Meta, which is what a DIMSE or multipart payload carries.
 func ExampleDataset_Encode() {
 	ds := godicom.NewDataset()
-	if err := ds.SetText(tag.Modality, "CT"); err != nil {
+	if err := ds.SetString(tag.Modality, "CT"); err != nil {
 		log.Fatal(err)
 	}
 
@@ -296,7 +296,7 @@ func ExampleDataset_Encode() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	modality, _ := parsed.Text(tag.Modality)
+	modality, _ := parsed.GetString(tag.Modality)
 	fmt.Printf("%d bytes, Modality %s\n", len(data), modality)
 	// Output: 10 bytes, Modality CT
 }

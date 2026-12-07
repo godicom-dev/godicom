@@ -73,7 +73,7 @@ func (d *Dataset) ReinterpretCharacterSet(charset string) (int, error) {
 	for _, edit := range edits {
 		edit.elem.Value = edit.value
 	}
-	if err := d.SetText(TagCharset, canonical); err != nil {
+	if err := d.SetString(TagCharset, canonical); err != nil {
 		return 0, err
 	}
 	// The text now matches the declaration, so a later write must treat this as

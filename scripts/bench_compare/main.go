@@ -119,8 +119,8 @@ func loadCStorePayload(path string) (sopClass, sopInst string, ts uid.UID, datas
 	if !ok {
 		ts = uid.ExplicitVRLittleEndian
 	}
-	sopClass, _ = fd.Text(godicom.MustTag("SOPClassUID"))
-	sopInst, _ = fd.Text(godicom.MustTag("SOPInstanceUID"))
+	sopClass, _ = fd.GetString(godicom.MustTag("SOPClassUID"))
+	sopInst, _ = fd.GetString(godicom.MustTag("SOPInstanceUID"))
 	dataset, err = fd.Dataset.Encode(ts)
 	return sopClass, sopInst, ts, dataset, err
 }

@@ -42,7 +42,7 @@ func (e *Element) String() string {
 // DisplayValue renders the value the way the dump prints it: one line,
 // truncated, with a sequence counted rather than expanded and a multi-valued
 // element shown as its values. It is for display only; the value a caller
-// reads comes from Text, Get, or the typed getters.
+// reads comes from GetString, Get, or the typed getters.
 func (e *Element) DisplayValue() string {
 	if e.Value == nil {
 		return ""

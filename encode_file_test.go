@@ -26,8 +26,8 @@ func TestEncodeFileReadBytesRoundtrip(t *testing.T) {
 	if got.Len() != src.Len() {
 		t.Fatalf("element count: got %d want %d", got.Len(), src.Len())
 	}
-	sop, _ := src.Text(MustTag("SOPInstanceUID"))
-	gotSOP, ok := got.Text(MustTag("SOPInstanceUID"))
+	sop, _ := src.GetString(MustTag("SOPInstanceUID"))
+	gotSOP, ok := got.GetString(MustTag("SOPInstanceUID"))
 	if !ok || gotSOP != sop {
 		t.Fatalf("SOPInstanceUID=%q want %q", gotSOP, sop)
 	}

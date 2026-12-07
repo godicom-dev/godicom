@@ -52,7 +52,7 @@ func TestPersonNameComponentRoundtrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range cases {
-		got, ok := parsed.Text(tc.tag)
+		got, ok := parsed.GetString(tc.tag)
 		if !ok || got != tc.want {
 			t.Fatalf("%s = %q, want %q", tc.tag, got, tc.want)
 		}
@@ -89,7 +89,7 @@ func TestPersonNameFromJSONExplicitEmptyComponents(t *testing.T) {
 		godicom.NewTag(0x0009, 0x1007): "Yamada^Tarou=山田^太郎",
 	}
 	for tag, expected := range want {
-		got, ok := parsed.Text(tag)
+		got, ok := parsed.GetString(tag)
 		if !ok || got != expected {
 			t.Fatalf("%s = %q, want %q", tag, got, expected)
 		}
@@ -275,7 +275,7 @@ func TestEmptyJSONIncludesLT(t *testing.T) {
 		godicom.NewTag(0x0009, 0x1004),
 		godicom.NewTag(0x0009, 0x1005),
 	} {
-		got, ok := parsed.Text(tag)
+		got, ok := parsed.GetString(tag)
 		if !ok || got != "" {
 			t.Fatalf("%s = %q, want empty string", tag, got)
 		}
@@ -319,7 +319,7 @@ func TestBulkDataURIReaderArity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, ok := parsed.Bytes(godicom.NewTag(0x0009, 0x1002))
+	got, ok := parsed.GetBytes(godicom.NewTag(0x0009, 0x1002))
 	if !ok || !bytes.Equal(got, []byte("xyzzy")) {
 		t.Fatalf("value = %q, %t", got, ok)
 	}

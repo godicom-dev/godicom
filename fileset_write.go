@@ -267,7 +267,7 @@ func resolveRecordTypes(byKeyword map[string]string) map[uid.UID]string {
 // SOP Class is treated as a PATIENT, which is what puts it under the four-level
 // hierarchy.
 func singleLevelRecordType(ds *Dataset) string {
-	if sopClass, ok := ds.Text(tag.SOPClassUID); ok {
+	if sopClass, ok := ds.GetString(tag.SOPClassUID); ok {
 		if recordType, ok := singleLevelRecordTypes[uid.UID(sopClass)]; ok {
 			return recordType
 		}
@@ -283,7 +283,7 @@ func singleLevelRecordType(ds *Dataset) string {
 // recognisable from the instance itself even when its SOP Class is a plain
 // secondary capture.
 func fourLevelRecordType(ds *Dataset) string {
-	if modality, ok := ds.Text(tag.Modality); ok {
+	if modality, ok := ds.GetString(tag.Modality); ok {
 		switch modality {
 		case "RTINTENT", "RTSEGANN", "RTRAD":
 			return "RADIOTHERAPY"
@@ -297,7 +297,7 @@ func fourLevelRecordType(ds *Dataset) string {
 	if _, ok := ds.Get(tag.RTPlanLabel); ok {
 		return "RT PLAN"
 	}
-	if sopClass, ok := ds.Text(tag.SOPClassUID); ok {
+	if sopClass, ok := ds.GetString(tag.SOPClassUID); ok {
 		if recordType, ok := fourLevelRecordTypes[uid.UID(sopClass)]; ok {
 			return recordType
 		}
@@ -415,14 +415,14 @@ func newDirectoryRecord(recordType string, ds *Dataset) (*Dataset, error) {
 // points at, and an empty Referenced File ID for the writer to fill in.
 func setReferencedInstance(record *Dataset, ds *FileDataset) {
 	record.Set(NewElement(tag.ReferencedFileID, VRCS, nil))
-	if sopClass, ok := ds.Text(tag.SOPClassUID); ok {
+	if sopClass, ok := ds.GetString(tag.SOPClassUID); ok {
 		record.Set(NewElement(tag.ReferencedSOPClassUIDInFile, VRUI, sopClass))
 	}
-	if sopInstance, ok := ds.Text(tag.SOPInstanceUID); ok {
+	if sopInstance, ok := ds.GetString(tag.SOPInstanceUID); ok {
 		record.Set(NewElement(tag.ReferencedSOPInstanceUIDInFile, VRUI, sopInstance))
 	}
 	if ds.FileMeta != nil {
-		if syntax, ok := ds.FileMeta.Text(tag.TransferSyntaxUID); ok {
+		if syntax, ok := ds.FileMeta.GetString(tag.TransferSyntaxUID); ok {
 			record.Set(NewElement(tag.ReferencedTransferSyntaxUIDInFile, VRUI, syntax))
 		}
 	}

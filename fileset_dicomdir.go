@@ -92,7 +92,7 @@ func (fs *FileSet) EncodeDICOMDIR(opts *WriteDICOMDIROptions) ([]byte, error) {
 		if len(fs.ID) > 16 {
 			return nil, fmt.Errorf("godicom: the File-set ID must be at most 16 characters, got %d", len(fs.ID))
 		}
-		if current, ok := ds.Text(tag.FileSetID); !ok || current != fs.ID {
+		if current, ok := ds.GetString(tag.FileSetID); !ok || current != fs.ID {
 			ds.Set(NewElement(tag.FileSetID, VRCS, fs.ID))
 		}
 	}

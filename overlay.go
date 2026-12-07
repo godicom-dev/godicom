@@ -45,18 +45,18 @@ func (d *Dataset) OverlayArray(group int) (Overlay, error) {
 	dataTag := overlayTag(group, 0x3000)
 
 	var missing []string
-	data, hasData := d.Bytes(dataTag)
+	data, hasData := d.GetBytes(dataTag)
 	if !hasData {
 		missing = append(missing, "OverlayData")
 	}
-	if _, ok := d.Int(bitsTag); !ok {
+	if _, ok := d.GetInt(bitsTag); !ok {
 		missing = append(missing, "OverlayBitsAllocated")
 	}
-	rows, hasRows := d.Int(rowsTag)
+	rows, hasRows := d.GetInt(rowsTag)
 	if !hasRows {
 		missing = append(missing, "OverlayRows")
 	}
-	cols, hasCols := d.Int(colsTag)
+	cols, hasCols := d.GetInt(colsTag)
 	if !hasCols {
 		missing = append(missing, "OverlayColumns")
 	}
@@ -65,7 +65,7 @@ func (d *Dataset) OverlayArray(group int) (Overlay, error) {
 	}
 
 	frames := 1
-	if n, ok := d.Int(framesTag); ok {
+	if n, ok := d.GetInt(framesTag); ok {
 		frames = n
 	}
 	if frames < 1 {

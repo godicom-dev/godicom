@@ -39,12 +39,12 @@ func TestCorrectAmbiguousVRNestedBeamSequence(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	beamSeq, ok := ds.Sequence(MustTag("BeamSequence"))
+	beamSeq, ok := ds.GetSequence(MustTag("BeamSequence"))
 	if !ok || beamSeq.Len() != 1 {
 		t.Fatal("BeamSequence missing")
 	}
 	beamItem := beamSeq.Get(0)
-	v, ok := beamItem.Int(MustTag("SmallestValidPixelValue"))
+	v, ok := beamItem.GetInt(MustTag("SmallestValidPixelValue"))
 	if !ok || v != 256 {
 		t.Fatalf("beam SmallestValidPixelValue = %d, want 256", v)
 	}
@@ -53,12 +53,12 @@ func TestCorrectAmbiguousVRNestedBeamSequence(t *testing.T) {
 		t.Fatalf("beam VR = %s, want US", elem.VR)
 	}
 
-	nestedSeq, ok := beamItem.Sequence(MustTag("BeamSequence"))
+	nestedSeq, ok := beamItem.GetSequence(MustTag("BeamSequence"))
 	if !ok || nestedSeq.Len() != 1 {
 		t.Fatal("nested BeamSequence missing")
 	}
 	nested := nestedSeq.Get(0)
-	v, ok = nested.Int(MustTag("SmallestValidPixelValue"))
+	v, ok = nested.GetInt(MustTag("SmallestValidPixelValue"))
 	if !ok || v != 256 {
 		t.Fatalf("nested SmallestValidPixelValue = %d, want 256", v)
 	}
@@ -95,7 +95,7 @@ func TestCorrectAmbiguousVRModalityLUTSequenceExplicit(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			seq, ok := reread.Sequence(MustTag("ModalityLUTSequence"))
+			seq, ok := reread.GetSequence(MustTag("ModalityLUTSequence"))
 			if !ok || seq.Len() != 1 {
 				t.Fatal("ModalityLUTSequence missing")
 			}
@@ -110,7 +110,7 @@ func TestCorrectAmbiguousVRModalityLUTSequenceExplicit(t *testing.T) {
 func TestCorrectAmbiguousVRModalityLUTSequenceNearest(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestCorrectAmbiguousVR.test_ambiguous_element_sequence_explicit_nearest
 	ds := datasetWithModalityLUTSequence(0)
-	seq, _ := ds.Sequence(MustTag("ModalityLUTSequence"))
+	seq, _ := ds.GetSequence(MustTag("ModalityLUTSequence"))
 	seq.Get(0).Set(NewElement(MustTag("PixelRepresentation"), VRUS, 1))
 
 	implicit := false
@@ -125,7 +125,7 @@ func TestCorrectAmbiguousVRModalityLUTSequenceNearest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rseq, ok := reread.Sequence(MustTag("ModalityLUTSequence"))
+	rseq, ok := reread.GetSequence(MustTag("ModalityLUTSequence"))
 	if !ok || rseq.Len() != 1 {
 		t.Fatal("ModalityLUTSequence missing")
 	}
@@ -135,7 +135,7 @@ func TestCorrectAmbiguousVRModalityLUTSequenceNearest(t *testing.T) {
 	}
 
 	ds = datasetWithModalityLUTSequence(1)
-	seq, _ = ds.Sequence(MustTag("ModalityLUTSequence"))
+	seq, _ = ds.GetSequence(MustTag("ModalityLUTSequence"))
 	seq.Get(0).Set(NewElement(MustTag("PixelRepresentation"), VRUS, 0))
 	ds.Set(NewElement(MustTag("SOPClassUID"), VRUI, CTImageStorage))
 	ds.Set(NewElement(MustTag("SOPInstanceUID"), VRUI, UID("1.2.826.0.1.3680043.8.498.22")))
@@ -148,7 +148,7 @@ func TestCorrectAmbiguousVRModalityLUTSequenceNearest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rseq, ok = reread.Sequence(MustTag("ModalityLUTSequence"))
+	rseq, ok = reread.GetSequence(MustTag("ModalityLUTSequence"))
 	if !ok || rseq.Len() != 1 {
 		t.Fatal("ModalityLUTSequence missing")
 	}

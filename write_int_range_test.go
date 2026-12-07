@@ -202,7 +202,7 @@ func TestWriteKeepsEmptyBinaryValuesEmpty(t *testing.T) {
 // The refusal has to survive the path a caller actually uses, not just Encode.
 func TestSaveAsRefusesOutOfRangeValue(t *testing.T) {
 	ds := NewDataset()
-	_ = ds.SetText(MustTag("PatientName"), "Doe^John")
+	_ = ds.SetString(MustTag("PatientName"), "Doe^John")
 	ds.Set(NewElement(Tag(0x00280106), VRUS, 70000))
 
 	path := filepath.Join(t.TempDir(), "out.dcm")

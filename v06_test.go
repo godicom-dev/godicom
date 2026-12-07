@@ -190,7 +190,7 @@ func TestReadUNSequenceSemantic(t *testing.T) {
 		t.Fatalf("sequence = %#v, want 1 item", elem.Value)
 	}
 	item := seq.Get(0)
-	nested, ok := item.Sequence(MustTag("ReferencedSeriesSequence"))
+	nested, ok := item.GetSequence(MustTag("ReferencedSeriesSequence"))
 	if !ok || nested.Len() != 1 {
 		t.Fatal("ReferencedSeriesSequence missing or empty")
 	}
@@ -219,7 +219,7 @@ func TestReadCorrectAmbiguousVRImplicit(t *testing.T) {
 	if !ok || elem.VR != VRUS {
 		t.Fatalf("SmallestPixelValueInSeries VR = %s, want US", elem.VR)
 	}
-	v, ok := reread.Int(Tag(0x00280108))
+	v, ok := reread.GetInt(Tag(0x00280108))
 	if !ok || v != 10 {
 		t.Fatalf("SmallestPixelValueInSeries = %d, want 10", v)
 	}
@@ -316,7 +316,7 @@ func TestWriteFileMetaGroupLengthComputed(t *testing.T) {
 	if err := writeFileMetaInfo(fp, meta, true); err != nil {
 		t.Fatal(err)
 	}
-	got, ok := meta.Int(MustTag("FileMetaInformationGroupLength"))
+	got, ok := meta.GetInt(MustTag("FileMetaInformationGroupLength"))
 	if !ok {
 		t.Fatal("FileMetaInformationGroupLength missing")
 	}

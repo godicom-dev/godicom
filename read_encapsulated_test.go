@@ -297,7 +297,7 @@ func TestReadDegradedPixelDataEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if name, ok := ds.Text(tag.PatientName); !ok || name != "TEST^A" {
+	if name, ok := ds.GetString(tag.PatientName); !ok || name != "TEST^A" {
 		t.Fatalf("Patient Name = %q", name)
 	}
 }

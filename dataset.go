@@ -319,19 +319,19 @@ func (d *Dataset) Iter() []*Element {
 
 // --- Convenience getters ---
 
-// Text returns the element's value as a string, and false when the value
+// GetString returns the element's value as a string, and false when the value
 // has no single string form this method can report honestly.
 //
 // It accepts the text VRs' Go types, and renders a single numeric or boolean
 // value in its DICOM spelling ("512" for a US, not the address of a struct).
 // Everything else is refused: a multi-valued element, raw bytes, a sequence and
-// any other composite have no single string, and the method this replaced
-// formatted them with %v -- a US element holding three values came back as
-// "&{[1 2 3]}", which is a Go print format, not DICOM data.
+// any other composite have no single string, and the earlier version of this
+// method formatted them with %v -- a US element holding three values came back
+// as "&{[1 2 3]}", which is a Go print format, not DICOM data.
 //
 // A multi-valued element is not an error, it is just not one value: use
-// Texts to read all of them, or Get for the value's own type.
-func (d *Dataset) Text(tag Tag) (string, bool) {
+// GetStrings to read all of them, or Get for the value's own type.
+func (d *Dataset) GetString(tag Tag) (string, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return "", false
 	}
@@ -342,19 +342,19 @@ func (d *Dataset) Text(tag Tag) (string, bool) {
 	return stringFromValue(e.Value)
 }
 
-// Texts returns every value of a multi-valued element in its string form,
+// GetStrings returns every value of a multi-valued element in its string form,
 // and false when any of them has no string form this method can report
 // honestly.
 //
-// It is the plural of Text, which is what a caller reading ImageType
-// (CS, VM 2) needs: that element holds "ORIGINAL" and "PRIMARY", and Text
+// It is the plural of GetString, which is what a caller reading ImageType
+// (CS, VM 2) needs: that element holds "ORIGINAL" and "PRIMARY", and GetString
 // correctly refuses to invent a single string out of them. A single-valued
 // element comes back as a one-element slice, so callers that do not want to
-// branch on VM can use this everywhere Text was used for reading text.
+// branch on VM can use this everywhere GetString was used for reading text.
 //
 // Raw bytes and sequences are refused rather than rendered: they have no string
 // form, and Bytes/Sequence are the methods for them.
-func (d *Dataset) Texts(tag Tag) ([]string, bool) {
+func (d *Dataset) GetStrings(tag Tag) ([]string, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return nil, false
 	}
@@ -391,7 +391,7 @@ func (d *Dataset) Texts(tag Tag) ([]string, bool) {
 }
 
 // stringFromValue renders one DICOM value in its string form. It is the single
-// place that knows which Go types have one, so Text and Texts cannot
+// place that knows which Go types have one, so GetString and GetStrings cannot
 // disagree about what is readable.
 func stringFromValue(value any) (string, bool) {
 	switch v := value.(type) {
@@ -450,7 +450,7 @@ func stringFromScalar(value any) (string, bool) {
 	return "", false
 }
 
-func (d *Dataset) Int(tag Tag) (int, bool) {
+func (d *Dataset) GetInt(tag Tag) (int, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return 0, false
 	}
@@ -485,7 +485,7 @@ func (d *Dataset) Int(tag Tag) (int, bool) {
 	return 0, false
 }
 
-func (d *Dataset) Date(tag Tag) (DA, bool) {
+func (d *Dataset) GetDA(tag Tag) (DA, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return DA{}, false
 	}
@@ -506,7 +506,7 @@ func (d *Dataset) Date(tag Tag) (DA, bool) {
 	return DA{}, false
 }
 
-func (d *Dataset) Time(tag Tag) (TM, bool) {
+func (d *Dataset) GetTM(tag Tag) (TM, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return TM{}, false
 	}
@@ -527,7 +527,7 @@ func (d *Dataset) Time(tag Tag) (TM, bool) {
 	return TM{}, false
 }
 
-func (d *Dataset) DateTime(tag Tag) (DT, bool) {
+func (d *Dataset) GetDT(tag Tag) (DT, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return DT{}, false
 	}
@@ -548,7 +548,7 @@ func (d *Dataset) DateTime(tag Tag) (DT, bool) {
 	return DT{}, false
 }
 
-func (d *Dataset) PersonName(tag Tag) (PersonName, bool) {
+func (d *Dataset) GetPN(tag Tag) (PersonName, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return PersonName{}, false
 	}
@@ -565,7 +565,7 @@ func (d *Dataset) PersonName(tag Tag) (PersonName, bool) {
 	return PersonName{}, false
 }
 
-func (d *Dataset) DecimalString(tag Tag) (DS, bool) {
+func (d *Dataset) GetDS(tag Tag) (DS, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return DS{}, false
 	}
@@ -588,7 +588,7 @@ func (d *Dataset) DecimalString(tag Tag) (DS, bool) {
 	return DS{}, false
 }
 
-func (d *Dataset) IntegerString(tag Tag) (IS, bool) {
+func (d *Dataset) GetIS(tag Tag) (IS, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return IS{}, false
 	}
@@ -613,20 +613,20 @@ func (d *Dataset) IntegerString(tag Tag) (IS, bool) {
 	return IS{}, false
 }
 
-func (d *Dataset) Float(tag Tag) (float64, bool) {
-	vals, ok := d.Floats(tag)
+func (d *Dataset) GetFloat(tag Tag) (float64, bool) {
+	vals, ok := d.GetFloats(tag)
 	if !ok || len(vals) == 0 {
 		return 0, false
 	}
 	return vals[0], true
 }
 
-// Floats returns all floating values for a DS/FD/FL multi-valued element.
+// GetFloats returns all floating values for a DS/FD/FL multi-valued element.
 //
 // A multi-valued element is walked through the multiValue interface, so every
 // MultiValue[T] the decoder can produce is covered -- including
 // MultiValue[uint64], which the per-type cases here did not list.
-func (d *Dataset) Floats(tag Tag) ([]float64, bool) {
+func (d *Dataset) GetFloats(tag Tag) ([]float64, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return nil, false
 	}
@@ -708,7 +708,7 @@ func floatFromValue(v any) (float64, bool) {
 	}
 }
 
-func (d *Dataset) Bytes(tag Tag) ([]byte, bool) {
+func (d *Dataset) GetBytes(tag Tag) ([]byte, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return nil, false
 	}
@@ -720,7 +720,7 @@ func (d *Dataset) Bytes(tag Tag) ([]byte, bool) {
 	return b, ok
 }
 
-func (d *Dataset) Sequence(tag Tag) (*Sequence, bool) {
+func (d *Dataset) GetSequence(tag Tag) (*Sequence, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return nil, false
 	}
@@ -805,12 +805,12 @@ func setsBytes(vr VR) bool {
 	return IsBinaryVR(vr) || vr == VRObOw || vr == VRUsOw || vr == VRUsSsOw
 }
 
-func (d *Dataset) SetText(tag Tag, value string) error {
+func (d *Dataset) SetString(tag Tag, value string) error {
 	return d.setDictionary(tag, value, "string", setsString)
 }
 
-// SetTexts stores a multi-valued string element (backslash-separated on write).
-func (d *Dataset) SetTexts(tag Tag, values ...string) error {
+// SetStrings stores a multi-valued string element (backslash-separated on write).
+func (d *Dataset) SetStrings(tag Tag, values ...string) error {
 	return d.setDictionary(tag, NewMultiValue(values), "string", setsString)
 }
 
@@ -840,27 +840,27 @@ func (d *Dataset) SetSequence(tag Tag, seq *Sequence) error {
 	return d.setDictionary(tag, seq, "sequence", func(vr VR) bool { return vr == VRSQ })
 }
 
-func (d *Dataset) SetDate(tag Tag, value DA) error {
+func (d *Dataset) SetDA(tag Tag, value DA) error {
 	return d.setDictionary(tag, value, "date", func(vr VR) bool { return vr == VRDA })
 }
 
-func (d *Dataset) SetTime(tag Tag, value TM) error {
+func (d *Dataset) SetTM(tag Tag, value TM) error {
 	return d.setDictionary(tag, value, "time", func(vr VR) bool { return vr == VRTM })
 }
 
-func (d *Dataset) SetDateTime(tag Tag, value DT) error {
+func (d *Dataset) SetDT(tag Tag, value DT) error {
 	return d.setDictionary(tag, value, "date-time", func(vr VR) bool { return vr == VRDT })
 }
 
-func (d *Dataset) SetPersonName(tag Tag, value PersonName) error {
+func (d *Dataset) SetPN(tag Tag, value PersonName) error {
 	return d.setDictionary(tag, value, "person name", func(vr VR) bool { return vr == VRPN })
 }
 
-func (d *Dataset) SetDecimalString(tag Tag, value DS) error {
+func (d *Dataset) SetDS(tag Tag, value DS) error {
 	return d.setDictionary(tag, value, "decimal string", func(vr VR) bool { return vr == VRDS })
 }
 
-func (d *Dataset) SetIntegerString(tag Tag, value IS) error {
+func (d *Dataset) SetIS(tag Tag, value IS) error {
 	return d.setDictionary(tag, value, "integer string", func(vr VR) bool { return vr == VRIS })
 }
 

@@ -44,7 +44,7 @@ func TestWriteNonStandardFileMetaDataset(t *testing.T) {
 	if _, ok := reread.FileMeta.Get(MustTag("ImplementationClassUID")); !ok {
 		t.Fatal("ImplementationClassUID missing from file meta")
 	}
-	if _, ok := reread.Text(MustTag("PatientID")); !ok {
+	if _, ok := reread.GetString(MustTag("PatientID")); !ok {
 		t.Fatal("PatientID missing from dataset")
 	}
 }
@@ -56,7 +56,7 @@ func TestWriteNonStandardPreambleFileMetaRoundtrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantPreamble := append([]byte(nil), ds.Preamble...)
-	wantTS, _ := ds.FileMeta.Text(MustTag("TransferSyntaxUID"))
+	wantTS, _ := ds.FileMeta.GetString(MustTag("TransferSyntaxUID"))
 
 	outPath := filepath.Join(t.TempDir(), "preamble_filemeta.dcm")
 	if err := ds.SaveAs(outPath, nil); err != nil {
@@ -70,11 +70,11 @@ func TestWriteNonStandardPreambleFileMetaRoundtrip(t *testing.T) {
 	if !bytes.Equal(reread.Preamble, wantPreamble) {
 		t.Fatal("preamble mismatch after roundtrip")
 	}
-	gotTS, ok := reread.FileMeta.Text(MustTag("TransferSyntaxUID"))
+	gotTS, ok := reread.FileMeta.GetString(MustTag("TransferSyntaxUID"))
 	if !ok || gotTS != wantTS {
 		t.Fatalf("TransferSyntaxUID = %q, want %q", gotTS, wantTS)
 	}
-	if _, ok := reread.Text(MustTag("PatientID")); !ok {
+	if _, ok := reread.GetString(MustTag("PatientID")); !ok {
 		t.Fatal("PatientID missing")
 	}
 }

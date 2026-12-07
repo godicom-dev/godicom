@@ -120,7 +120,7 @@ func TestEncodeEncapsulatedPixelDataKeepsFragments(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fragments, ok := fd.Bytes(MustTag("PixelData"))
+	fragments, ok := fd.GetBytes(MustTag("PixelData"))
 	if !ok || len(fragments) == 0 {
 		t.Fatal("fixture has no encapsulated pixel data")
 	}

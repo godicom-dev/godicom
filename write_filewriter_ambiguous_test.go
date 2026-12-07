@@ -44,7 +44,7 @@ func TestWriteExplicitVRLittleEndianAmbiguous(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, ok := reread.Int(MustTag("SmallestValidPixelValue"))
+	v, ok := reread.GetInt(MustTag("SmallestValidPixelValue"))
 	if !ok || v != 256 {
 		t.Fatalf("SmallestValidPixelValue = %d, %t; want 256", v, ok)
 	}
@@ -77,7 +77,7 @@ func TestWriteExplicitVRBigEndianAmbiguous(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, ok := reread.Int(MustTag("SmallestValidPixelValue"))
+	v, ok := reread.GetInt(MustTag("SmallestValidPixelValue"))
 	if !ok || v != 1 {
 		t.Fatalf("SmallestValidPixelValue = %d, %t; want 1", v, ok)
 	}
@@ -98,7 +98,7 @@ func TestCorrectAmbiguousVRPixelPaddingValue(t *testing.T) {
 	if !ok || elem.VR != VRUS {
 		t.Fatalf("VR = %s, want US", elem.VR)
 	}
-	v, ok := ds.Int(MustTag("PixelPaddingValue"))
+	v, ok := ds.GetInt(MustTag("PixelPaddingValue"))
 	if !ok || v != 0xFFFE {
 		t.Fatalf("PixelPaddingValue = %d, want 65534", v)
 	}
@@ -117,7 +117,7 @@ func TestCorrectAmbiguousVRPixelPaddingValue(t *testing.T) {
 	if !ok || elem.VR != VRUS {
 		t.Fatalf("VR = %s, want US", elem.VR)
 	}
-	v, ok = ds.Int(MustTag("PixelPaddingValue"))
+	v, ok = ds.GetInt(MustTag("PixelPaddingValue"))
 	if !ok || v != 0xFFFE {
 		t.Fatalf("PixelPaddingValue = %d, want 65534", v)
 	}

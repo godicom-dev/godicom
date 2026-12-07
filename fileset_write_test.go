@@ -233,14 +233,14 @@ func instanceWith(t *testing.T, sopClassKeyword string, build func(*Dataset)) *F
 	if !ok {
 		t.Fatalf("unknown SOP Class keyword %q", sopClassKeyword)
 	}
-	if err := ds.SetText(tag.SOPClassUID, string(sopClass)); err != nil {
+	if err := ds.SetString(tag.SOPClassUID, string(sopClass)); err != nil {
 		t.Fatal(err)
 	}
-	if err := ds.SetText(tag.SOPInstanceUID, "1.2.3.4"); err != nil {
+	if err := ds.SetString(tag.SOPInstanceUID, "1.2.3.4"); err != nil {
 		t.Fatal(err)
 	}
 	meta := NewFileMetaDataset()
-	if err := meta.SetText(tag.TransferSyntaxUID, string(ExplicitVRLittleEndian)); err != nil {
+	if err := meta.SetString(tag.TransferSyntaxUID, string(ExplicitVRLittleEndian)); err != nil {
 		t.Fatal(err)
 	}
 	return &FileDataset{Dataset: ds, FileMeta: meta}
@@ -250,7 +250,7 @@ func instanceWith(t *testing.T, sopClassKeyword string, build func(*Dataset)) *F
 func setStrings(t *testing.T, ds *Dataset, values map[string]string) {
 	t.Helper()
 	for keyword, value := range values {
-		if err := ds.SetText(MustTag(keyword), value); err != nil {
+		if err := ds.SetString(MustTag(keyword), value); err != nil {
 			t.Fatalf("%s: %v", keyword, err)
 		}
 	}
@@ -280,7 +280,7 @@ func ctInstance(t *testing.T) *FileDataset {
 func recordTypesOf(records []*Dataset) []string {
 	types := make([]string, len(records))
 	for i, record := range records {
-		types[i], _ = record.Text(tag.DirectoryRecordType)
+		types[i], _ = record.GetString(tag.DirectoryRecordType)
 	}
 	return types
 }
@@ -315,14 +315,14 @@ func TestDirectoryRecordsFourLevel(t *testing.T) {
 		{3, "InstanceNumber", "3"},
 	}
 	for _, v := range values {
-		got, ok := records[v.index].Text(MustTag(v.keyword))
+		got, ok := records[v.index].GetString(MustTag(v.keyword))
 		if !ok || got != v.want {
 			t.Errorf("%s record %s = %q (present %v), want %q", recordTypesOf(records)[v.index], v.keyword, got, ok, v.want)
 		}
 	}
 
 	for i, record := range records {
-		flag, ok := record.Int(tag.RecordInUseFlag)
+		flag, ok := record.GetInt(tag.RecordInUseFlag)
 		if !ok || flag != 0xFFFF {
 			t.Errorf("record %d RecordInUseFlag = %d (present %v), want 65535", i, flag, ok)
 		}
@@ -330,7 +330,7 @@ func TestDirectoryRecordsFourLevel(t *testing.T) {
 			tag.OffsetOfTheNextDirectoryRecord,
 			tag.OffsetOfReferencedLowerLevelDirectoryEntity,
 		} {
-			if value, ok := record.Int(offset); !ok || value != 0 {
+			if value, ok := record.GetInt(offset); !ok || value != 0 {
 				t.Errorf("record %d %s = %d (present %v), want 0", i, offset, value, ok)
 			}
 		}
@@ -348,13 +348,13 @@ func TestDirectoryRecordsFourLevel(t *testing.T) {
 	} else if elem, _ := leaf.Get(tag.ReferencedFileID); elem.VM() != 0 {
 		t.Errorf("the leaf's Referenced File ID is not empty: %v", elem.Value)
 	}
-	if got, _ := leaf.Text(tag.ReferencedSOPInstanceUIDInFile); got != "1.2.3.4" {
+	if got, _ := leaf.GetString(tag.ReferencedSOPInstanceUIDInFile); got != "1.2.3.4" {
 		t.Errorf("Referenced SOP Instance UID = %q, want 1.2.3.4", got)
 	}
-	if got, _ := leaf.Text(tag.ReferencedTransferSyntaxUIDInFile); got != string(ExplicitVRLittleEndian) {
+	if got, _ := leaf.GetString(tag.ReferencedTransferSyntaxUIDInFile); got != string(ExplicitVRLittleEndian) {
 		t.Errorf("Referenced Transfer Syntax UID = %q, want %s", got, ExplicitVRLittleEndian)
 	}
-	if got, _ := leaf.Text(tag.ReferencedSOPClassUIDInFile); !strings.Contains(got, "1.2.840.10008.5.1.4.1.1.2") {
+	if got, _ := leaf.GetString(tag.ReferencedSOPClassUIDInFile); !strings.Contains(got, "1.2.840.10008.5.1.4.1.1.2") {
 		t.Errorf("Referenced SOP Class UID = %q, want the instance's SOP Class", got)
 	}
 }
@@ -381,7 +381,7 @@ func TestDirectoryRecordsCarryTheCharacterSet(t *testing.T) {
 		t.Fatalf("DirectoryRecords() error = %v", err)
 	}
 	for i, record := range records {
-		got, ok := record.Text(tag.SpecificCharacterSet)
+		got, ok := record.GetString(tag.SpecificCharacterSet)
 		if !ok || got != "ISO_IR 192" {
 			t.Errorf("record %d SpecificCharacterSet = %q (present %v), want ISO_IR 192", i, got, ok)
 		}
@@ -449,7 +449,7 @@ func TestDirectoryRecordsSingleLevel(t *testing.T) {
 	if got := recordTypesOf(records)[0]; got != "PALETTE" {
 		t.Errorf("record type = %q, want PALETTE", got)
 	}
-	if got, _ := records[0].Text(tag.ContentLabel); got != "PALETTE" {
+	if got, _ := records[0].GetString(tag.ContentLabel); got != "PALETTE" {
 		t.Errorf("ContentLabel = %q, want PALETTE", got)
 	}
 	if _, ok := records[0].Get(tag.ReferencedFileID); !ok {
@@ -655,7 +655,7 @@ func TestDirectoryRecordsMatchPyDicomOnAnInstance(t *testing.T) {
 		{3, "ReferencedSOPInstanceUIDInFile", "1.3.6.1.4.1.5962.1.1.1.1.1.20040119072730.12322"},
 		{3, "ReferencedTransferSyntaxUIDInFile", "1.2.840.10008.1.2.1"},
 	} {
-		got, ok := records[tc.index].Text(MustTag(tc.keyword))
+		got, ok := records[tc.index].GetString(MustTag(tc.keyword))
 		if !ok || got != tc.want {
 			t.Errorf("%s record %s = %q (present %v), want %q", recordTypesOf(records)[tc.index], tc.keyword, got, ok, tc.want)
 		}
@@ -669,7 +669,7 @@ func TestDirectoryRecordsMatchPyDicomOnAnInstance(t *testing.T) {
 
 	// The character set this instance declares is on every record.
 	for i, record := range records {
-		if got, _ := record.Text(tag.SpecificCharacterSet); got != "ISO_IR 100" {
+		if got, _ := record.GetString(tag.SpecificCharacterSet); got != "ISO_IR 100" {
 			t.Errorf("record %d SpecificCharacterSet = %q, want ISO_IR 100", i, got)
 		}
 	}
@@ -971,7 +971,7 @@ func TestEveryRecorderProducesItsRecord(t *testing.T) {
 				}
 			}
 			for keyword, values := range tc.multi {
-				if err := ds.SetTexts(MustTag(keyword), values...); err != nil {
+				if err := ds.SetStrings(MustTag(keyword), values...); err != nil {
 					t.Fatalf("%s: %v", keyword, err)
 				}
 			}
@@ -986,7 +986,7 @@ func TestEveryRecorderProducesItsRecord(t *testing.T) {
 			}
 			covered[tc.recordType] = true
 
-			if got, _ := record.Text(tag.DirectoryRecordType); got != tc.recordType {
+			if got, _ := record.GetString(tag.DirectoryRecordType); got != tc.recordType {
 				t.Errorf("DirectoryRecordType = %q, want %q", got, tc.recordType)
 			}
 			for _, keyword := range tc.want {

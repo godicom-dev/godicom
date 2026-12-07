@@ -292,7 +292,7 @@ func TestReadersAgreeOnTruncatedHeaders(t *testing.T) {
 					t.Fatalf("%s: tolerant read must succeed: %v", r.name, err)
 				}
 				// Everything before the damage survives in both readers.
-				if got, ok := fd.Text(MustTag("PatientName")); !ok || got != "Doe^Jane" {
+				if got, ok := fd.GetString(MustTag("PatientName")); !ok || got != "Doe^Jane" {
 					t.Errorf("%s: PatientName = %q, %v", r.name, got, ok)
 				}
 				if fd.Has(Tag(0x7FE00010)) {

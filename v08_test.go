@@ -103,7 +103,7 @@ func TestCorrectAmbiguousVRLUTDescriptor(t *testing.T) {
 	if got := intValuesFromElement(t, desc); len(got) == 0 || got[0] != 1 {
 		t.Fatalf("LUTDescriptor[0] = %v, want 1", got)
 	}
-	v, ok := ds.Int(Tag(0x00283006))
+	v, ok := ds.GetInt(Tag(0x00283006))
 	if !ok || v != 256 {
 		t.Fatalf("LUTData = %d, want 256", v)
 	}
@@ -199,7 +199,7 @@ func TestCorrectAmbiguousVRPixelData(t *testing.T) {
 func TestCorrectAmbiguousVRPixelReprNoneInNearerImplicit(t *testing.T) {
 	// pydicom.tests.test_filewriter.TestCorrectAmbiguousVR.test_pixel_repr_none_in_nearer_implicit
 	ds := datasetWithModalityLUTSequence(0)
-	seq, ok := ds.Sequence(Tag(0x00283000))
+	seq, ok := ds.GetSequence(Tag(0x00283000))
 	if !ok || seq.Len() != 1 {
 		t.Fatal("ModalityLUTSequence missing")
 	}
@@ -217,7 +217,7 @@ func TestCorrectAmbiguousVRPixelReprNoneInNearerImplicit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rseq, ok := reread.Sequence(Tag(0x00283000))
+	rseq, ok := reread.GetSequence(Tag(0x00283000))
 	if !ok || rseq.Len() != 1 {
 		t.Fatal("ModalityLUTSequence missing after read")
 	}
@@ -253,7 +253,7 @@ func TestCorrectAmbiguousVRPixelReprNoneInFurtherImplicit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rseq, ok := reread.Sequence(Tag(0x00283000))
+	rseq, ok := reread.GetSequence(Tag(0x00283000))
 	if !ok || rseq.Len() != 1 {
 		t.Fatal("ModalityLUTSequence missing after read")
 	}
@@ -287,7 +287,7 @@ func TestCorrectAmbiguousVRModalityLUTSequenceImplicitAttribute(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			seq, ok := reread.Sequence(MustTag("ModalityLUTSequence"))
+			seq, ok := reread.GetSequence(MustTag("ModalityLUTSequence"))
 			if !ok || seq.Len() != 1 {
 				t.Fatal("ModalityLUTSequence missing")
 			}
@@ -364,7 +364,7 @@ func TestWriteNonStandardDatasetOnly(t *testing.T) {
 	if reread.FileMeta != nil && reread.FileMeta.Len() > 0 {
 		t.Fatal("expected empty file meta on readback")
 	}
-	if _, ok := reread.Text(MustTag("PatientID")); !ok {
+	if _, ok := reread.GetString(MustTag("PatientID")); !ok {
 		t.Fatal("PatientID missing from dataset-only file")
 	}
 }
@@ -403,7 +403,7 @@ func TestWriteNonStandardPreambleDataset(t *testing.T) {
 	if reread.FileMeta != nil && reread.FileMeta.Len() > 0 {
 		t.Fatal("expected empty file meta")
 	}
-	if _, ok := reread.Text(MustTag("PatientID")); !ok {
+	if _, ok := reread.GetString(MustTag("PatientID")); !ok {
 		t.Fatal("PatientID missing")
 	}
 }

@@ -98,7 +98,7 @@ func writeShow(w io.Writer, ds *godicom.FileDataset, opts showOptions, filterTag
 		} else {
 			printMatchingElements(w, ds.FileMeta.Dataset, filterTags, true)
 		}
-		if ts, ok := ds.FileMeta.Text(godicom.MustTag("TransferSyntaxUID")); ok && len(filterTags) == 0 {
+		if ts, ok := ds.FileMeta.GetString(godicom.MustTag("TransferSyntaxUID")); ok && len(filterTags) == 0 {
 			fmt.Fprintf(w, "Transfer Syntax: %s\n", ts)
 		}
 		fmt.Fprintln(w, "--- Dataset ---")

@@ -149,7 +149,7 @@ func TestEnhancedCTFixtureUsesSharedFunctionalGroups(t *testing.T) {
 		tag.RescaleSlope, tag.RescaleIntercept,
 		tag.WindowCenter, tag.WindowWidth, tag.PixelSpacing, tag.SliceThickness,
 	} {
-		if _, ok := ds.Float(tg); ok {
+		if _, ok := ds.GetFloat(tg); ok {
 			t.Fatalf("(%04X,%04X) unexpectedly present at the top level", tg.Group(), tg.Element())
 		}
 	}

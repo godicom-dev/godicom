@@ -27,8 +27,8 @@ func TestRead_FromFileMatchesReadFile(t *testing.T) {
 	if viaRead.Len() != viaFile.Len() {
 		t.Fatalf("Len = %d, want %d", viaRead.Len(), viaFile.Len())
 	}
-	a, _ := viaRead.Bytes(MustTag("PixelData"))
-	b, _ := viaFile.Bytes(MustTag("PixelData"))
+	a, _ := viaRead.GetBytes(MustTag("PixelData"))
+	b, _ := viaFile.GetBytes(MustTag("PixelData"))
 	if !bytes.Equal(a, b) {
 		t.Fatalf("PixelData mismatch: %d vs %d bytes", len(a), len(b))
 	}
@@ -89,7 +89,7 @@ func TestRead_DeferSizeReloadsFromFile(t *testing.T) {
 	if ds.readCtx.filename == "" {
 		t.Fatal("missing filename for deferred reload")
 	}
-	pixel, ok := ds.Bytes(MustTag("PixelData"))
+	pixel, ok := ds.GetBytes(MustTag("PixelData"))
 	if !ok || len(pixel) != 32768 {
 		t.Fatalf("PixelData len = %d, want 32768", len(pixel))
 	}
@@ -121,7 +121,7 @@ func TestRead_DeferSizeReloadsFromSeeker(t *testing.T) {
 	if ds.readCtx == nil || ds.readCtx.data != nil || ds.readCtx.filename != "" {
 		t.Fatal("seekable Read should defer via the retained reader, not data or filename")
 	}
-	pixel, ok := ds.Bytes(MustTag("PixelData"))
+	pixel, ok := ds.GetBytes(MustTag("PixelData"))
 	if !ok {
 		t.Fatal("deferred PixelData unreachable after Read from a non-file ReadSeeker")
 	}
@@ -129,7 +129,7 @@ func TestRead_DeferSizeReloadsFromSeeker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, ok := eager.Bytes(MustTag("PixelData"))
+	want, ok := eager.GetBytes(MustTag("PixelData"))
 	if !ok {
 		t.Fatal("PixelData missing from eager read")
 	}
@@ -150,7 +150,7 @@ func TestRead_SpecificTagsSkipsLargeValues(t *testing.T) {
 	if ds.Has(MustTag("PixelData")) {
 		t.Fatal("SpecificTags should omit PixelData")
 	}
-	if _, ok := ds.Text(MustTag("PatientID")); !ok {
+	if _, ok := ds.GetString(MustTag("PatientID")); !ok {
 		t.Fatal("PatientID missing")
 	}
 }

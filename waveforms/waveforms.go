@@ -118,9 +118,9 @@ var requiredElements = []struct {
 }
 
 // Multiplexes returns every multiplex group of the dataset's Waveform
-// Sequence, in the order the sequence holds them.
+// GetSequence, in the order the sequence holds them.
 func Multiplexes(ds *godicom.Dataset) ([]*Multiplex, error) {
-	seq, ok := ds.Sequence(tag.WaveformSequence)
+	seq, ok := ds.GetSequence(tag.WaveformSequence)
 	if !ok {
 		return nil, ErrNoWaveformSequence
 	}
@@ -139,7 +139,7 @@ func Multiplexes(ds *godicom.Dataset) ([]*Multiplex, error) {
 // MultiplexArray returns the multiplex group at index of the dataset's
 // Waveform Sequence.
 func MultiplexArray(ds *godicom.Dataset, index int) (*Multiplex, error) {
-	seq, ok := ds.Sequence(tag.WaveformSequence)
+	seq, ok := ds.GetSequence(tag.WaveformSequence)
 	if !ok {
 		return nil, ErrNoWaveformSequence
 	}
@@ -161,10 +161,10 @@ func multiplex(item *godicom.Dataset, index int) (*Multiplex, error) {
 		return nil, fmt.Errorf("%w with index %d: %v", ErrMissingElements, index, missing)
 	}
 
-	channels, _ := item.Int(tag.NumberOfWaveformChannels)
-	samples, _ := item.Int(tag.NumberOfWaveformSamples)
-	bits, _ := item.Int(tag.WaveformBitsAllocated)
-	interpretation, _ := item.Text(tag.WaveformSampleInterpretation)
+	channels, _ := item.GetInt(tag.NumberOfWaveformChannels)
+	samples, _ := item.GetInt(tag.NumberOfWaveformSamples)
+	bits, _ := item.GetInt(tag.WaveformBitsAllocated)
+	interpretation, _ := item.GetString(tag.WaveformSampleInterpretation)
 
 	if channels <= 0 || samples <= 0 {
 		return nil, fmt.Errorf("godicom/waveforms: multiplex group with index %d has %d channels and %d samples, both have to be positive", index, channels, samples)
@@ -175,7 +175,7 @@ func multiplex(item *godicom.Dataset, index int) (*Multiplex, error) {
 		return nil, fmt.Errorf("godicom/waveforms: multiplex group with index %d: %w", index, err)
 	}
 
-	data, _ := item.Bytes(tag.WaveformData)
+	data, _ := item.GetBytes(tag.WaveformData)
 	expected := samples * channels * (bits / 8)
 	if len(data) < expected {
 		return nil, fmt.Errorf("godicom/waveforms: multiplex group with index %d has %d bytes of Waveform Data, want %d for %d samples of %d channels at %d bits",
@@ -198,18 +198,18 @@ func multiplex(item *godicom.Dataset, index int) (*Multiplex, error) {
 	// The channel definitions the conversion to a quantity comes from, in the
 	// order pydicom walks them: ChannelSensitivity 1.0, correction 1.0 and
 	// baseline 0.0 when a definition does not carry them.
-	if defs, ok := item.Sequence(tag.ChannelDefinitionSequence); ok {
+	if defs, ok := item.GetSequence(tag.ChannelDefinitionSequence); ok {
 		m.sensitivities = make([]ChannelSensitivity, defs.Len())
 		for i := 0; i < defs.Len(); i++ {
 			ch := defs.Get(i)
 			s := ChannelSensitivity{Sensitivity: 1.0, Correction: 1.0}
-			if v, ok := ch.Float(tag.ChannelSensitivity); ok {
+			if v, ok := ch.GetFloat(tag.ChannelSensitivity); ok {
 				s.Sensitivity = v
 			}
-			if v, ok := ch.Float(tag.ChannelSensitivityCorrectionFactor); ok {
+			if v, ok := ch.GetFloat(tag.ChannelSensitivityCorrectionFactor); ok {
 				s.Correction = v
 			}
-			if v, ok := ch.Float(tag.ChannelBaseline); ok {
+			if v, ok := ch.GetFloat(tag.ChannelBaseline); ok {
 				s.Baseline = v
 			}
 			m.sensitivities[i] = s

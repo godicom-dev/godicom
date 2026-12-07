@@ -53,7 +53,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := ds.SetText(tag.PatientID, "12345678"); err != nil {
+	if err := ds.SetString(tag.PatientID, "12345678"); err != nil {
 		log.Fatal(err)
 	}
 	if err := ds.SaveAs("ct_updated.dcm", nil); err != nil {
@@ -64,8 +64,8 @@ func main() {
 
 Elements are accessed with typed getters and constants from the
 [`tag`](https://pkg.go.dev/github.com/godicom-dev/godicom/tag) package
-(`Text`, `Int`, `Float`, `Bytes`, `Sequence`, …), and written
-with the matching setters (`SetText`, `SetInt`, `SetFloats`, `SetSequence`, …),
+(`GetString`, `GetInt`, `GetFloat`, `GetBytes`, `GetSequence`, …), and written
+with the matching setters (`SetString`, `SetInt`, `SetFloats`, `SetSequence`, …),
 which take the VR from the data dictionary and reject values the tag's VR cannot
 hold. For private tags and other tags outside the dictionary, supply the VR
 yourself with `Set(godicom.NewElement(tag, vr, value))`.

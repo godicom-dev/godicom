@@ -72,12 +72,12 @@ func TestOpenFileSet(t *testing.T) {
 		t.Fatalf("Transfer Syntax = %s", ts)
 	}
 
-	seq, ok := fs.Dataset.Sequence(tag.DirectoryRecordSequence)
+	seq, ok := fs.Dataset.GetSequence(tag.DirectoryRecordSequence)
 	if !ok || seq.Len() == 0 {
 		t.Fatal("missing directory records")
 	}
 	first := seq.Get(0).ItemOffset
-	got, ok := fs.Dataset.Int(tag.OffsetOfTheFirstDirectoryRecordOfTheRootDirectoryEntity)
+	got, ok := fs.Dataset.GetInt(tag.OffsetOfTheFirstDirectoryRecordOfTheRootDirectoryEntity)
 	if !ok || int64(got) != first {
 		t.Fatalf("first record offset = %d, file says %d", first, got)
 	}
@@ -118,9 +118,9 @@ func TestFileSetBadFilename(t *testing.T) {
 
 func TestFileSetEmptyFileID(t *testing.T) {
 	ds := mustDICOMDIR(t, "DICOMDIR")
-	seq, _ := ds.Sequence(tag.DirectoryRecordSequence)
+	seq, _ := ds.GetSequence(tag.DirectoryRecordSequence)
 	item := seq.Get(5)
-	uidValue, _ := item.Text(tag.ReferencedSOPInstanceUIDInFile)
+	uidValue, _ := item.GetString(tag.ReferencedSOPInstanceUIDInFile)
 	item.Set(godicom.NewElement(tag.ReferencedFileID, godicom.VRCS, ""))
 	fs, err := godicom.LoadFileSet(ds, nil)
 	if err != nil {
@@ -136,9 +136,9 @@ func TestFileSetEmptyFileID(t *testing.T) {
 
 func TestFileSetMissingFile(t *testing.T) {
 	ds := mustDICOMDIR(t, "DICOMDIR")
-	seq, _ := ds.Sequence(tag.DirectoryRecordSequence)
+	seq, _ := ds.GetSequence(tag.DirectoryRecordSequence)
 	item := seq.Get(5)
-	uidValue, _ := item.Text(tag.ReferencedSOPInstanceUIDInFile)
+	uidValue, _ := item.GetString(tag.ReferencedSOPInstanceUIDInFile)
 	elem, ok := item.Get(tag.ReferencedFileID)
 	if !ok {
 		t.Fatal("missing Referenced File ID")
@@ -227,7 +227,7 @@ func countInstances(n *godicom.RecordNode) int {
 
 func TestFileSetFileIDEscapesRoot(t *testing.T) {
 	ds := mustDICOMDIR(t, "DICOMDIR")
-	seq, _ := ds.Sequence(tag.DirectoryRecordSequence)
+	seq, _ := ds.GetSequence(tag.DirectoryRecordSequence)
 	seq.Get(5).Set(godicom.NewElement(tag.ReferencedFileID, godicom.VRCS, `..\secret`))
 	_, err := godicom.LoadFileSet(ds, nil)
 	if err == nil || !strings.Contains(err.Error(), "must be inside the DICOMDIR root path") {

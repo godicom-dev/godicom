@@ -26,7 +26,7 @@ func TestSequenceAppend(t *testing.T) {
 	if got == nil {
 		t.Fatal("Get returned nil")
 	}
-	v, ok := got.Text(Tag(0x00100010))
+	v, ok := got.GetString(Tag(0x00100010))
 	if !ok || v != "Test" {
 		t.Errorf("value = %q", v)
 	}

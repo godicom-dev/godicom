@@ -189,10 +189,10 @@ func TestValueValidationWriteModes(t *testing.T) {
 	// Ignore: the checks are skipped and the value goes out as it stands.
 	encode := func(ds *Dataset, opts *WriteOptions) error {
 		fd := &FileDataset{Dataset: ds}
-		if err := fd.SetText(MustTag("SOPClassUID"), string(uid.CTImageStorage)); err != nil {
+		if err := fd.SetString(MustTag("SOPClassUID"), string(uid.CTImageStorage)); err != nil {
 			t.Fatal(err)
 		}
-		if err := fd.SetText(MustTag("SOPInstanceUID"), "1.2.826.0.1.3680043.10.1337.42"); err != nil {
+		if err := fd.SetString(MustTag("SOPInstanceUID"), "1.2.826.0.1.3680043.10.1337.42"); err != nil {
 			t.Fatal(err)
 		}
 		fd.FileMeta = NewFileMetaDataset()

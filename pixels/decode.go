@@ -42,7 +42,7 @@ func DecodePixelData(fd FileSource, opts ...DecodeOption) ([][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	pixelData, ok := fd.Bytes(tag.PixelData)
+	pixelData, ok := fd.GetBytes(tag.PixelData)
 	if !ok {
 		return nil, fmt.Errorf("pixels: PixelData missing")
 	}

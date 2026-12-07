@@ -49,10 +49,10 @@ func encodeBare(t *testing.T, ds *Dataset) []byte {
 func bareDataset(t *testing.T) *Dataset {
 	t.Helper()
 	ds := NewDataset()
-	if err := ds.SetText(MustTag("PatientID"), "ABCD1234"); err != nil {
+	if err := ds.SetString(MustTag("PatientID"), "ABCD1234"); err != nil {
 		t.Fatal(err)
 	}
-	if err := ds.SetText(MustTag("PatientName"), "Doe^Jane"); err != nil {
+	if err := ds.SetString(MustTag("PatientName"), "Doe^Jane"); err != nil {
 		t.Fatal(err)
 	}
 	return ds
@@ -73,7 +73,7 @@ func TestReadBytes_TruncatedValueReportsDiagnostic(t *testing.T) {
 	if err != nil {
 		t.Fatalf("tolerant read must succeed: %v", err)
 	}
-	if name, ok := fd.Text(MustTag("PatientName")); !ok || name != "Doe^Jane" {
+	if name, ok := fd.GetString(MustTag("PatientName")); !ok || name != "Doe^Jane" {
 		t.Errorf("PatientName = %q, %v; elements before the truncation must survive", name, ok)
 	}
 	if fd.Has(MustTag("PatientID")) {
@@ -159,7 +159,7 @@ func TestReadBytes_TruncatedHeaderReportsDiagnostic(t *testing.T) {
 func TestReadBytes_DiagnosticCarriesSequencePath(t *testing.T) {
 	t.Parallel()
 	item := NewDataset()
-	if err := item.SetText(MustTag("ReferencedSOPInstanceUID"), "1.2.840.10008.1.2.1"); err != nil {
+	if err := item.SetString(MustTag("ReferencedSOPInstanceUID"), "1.2.840.10008.1.2.1"); err != nil {
 		t.Fatal(err)
 	}
 	ds := NewDataset()
@@ -190,7 +190,7 @@ func TestReadBytes_DiagnosticCarriesSequencePath(t *testing.T) {
 func TestReadBytes_HookErrorInsideSequenceFailsTheRead(t *testing.T) {
 	t.Parallel()
 	item := NewDataset()
-	if err := item.SetText(MustTag("ReferencedSOPInstanceUID"), "1.2.840.10008.1.2.1"); err != nil {
+	if err := item.SetString(MustTag("ReferencedSOPInstanceUID"), "1.2.840.10008.1.2.1"); err != nil {
 		t.Fatal(err)
 	}
 	ds := NewDataset()
@@ -370,7 +370,7 @@ func TestReadersAgreeOnOverlongSequenceLength(t *testing.T) {
 						t.Fatalf("sequence has %d items, want %d", seq.Len(), tc.items)
 					}
 					for i, item := range seq.ItemsCopy() {
-						uid, ok := item.Text(MustTag("SOPInstanceUID"))
+						uid, ok := item.GetString(MustTag("SOPInstanceUID"))
 						if !ok || uid != "1.2" {
 							t.Errorf("item %d SOPInstanceUID = %q (present %v), want %q", i, uid, ok, "1.2")
 						}

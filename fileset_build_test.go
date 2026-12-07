@@ -88,7 +88,7 @@ func TestNewFileSetAddAndSave(t *testing.T) {
 			t.Fatalf("Load: %v", err)
 		}
 		sop, _ := inst.SOPInstanceUID()
-		loadedSOP, _ := loaded.Text(tag.SOPInstanceUID)
+		loadedSOP, _ := loaded.GetString(tag.SOPInstanceUID)
 		if sop != loadedSOP {
 			t.Fatalf("instance %s loads %s", sop, loadedSOP)
 		}
@@ -170,7 +170,7 @@ func TestAddInstancesOfOneSeriesShareTheirRecords(t *testing.T) {
 	if len(series.Children) != 2 {
 		t.Fatalf("image records = %d, want 2", len(series.Children))
 	}
-	if got, _ := series.Children[1].Record.Text(tag.ReferencedFileID); got != "" {
+	if got, _ := series.Children[1].Record.GetString(tag.ReferencedFileID); got != "" {
 		t.Fatalf("a new record already has a Referenced File ID: %q", got)
 	}
 }
@@ -283,7 +283,7 @@ func TestSaveExistingLayoutKeepsTheFiles(t *testing.T) {
 // hierarchy pydicom's add_custom() example uses.
 func privateChain(t *testing.T, ds *godicom.FileDataset) *godicom.RecordNode {
 	t.Helper()
-	patientID, ok := ds.Text(tag.PatientID)
+	patientID, ok := ds.GetString(tag.PatientID)
 	if !ok {
 		t.Fatal("the instance has no Patient ID")
 	}
@@ -439,7 +439,7 @@ func TestCopyTo(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Load: %v", err)
 		}
-		if sop, _ := loaded.Text(tag.SOPInstanceUID); sop != mustSOP(t, inst) {
+		if sop, _ := loaded.GetString(tag.SOPInstanceUID); sop != mustSOP(t, inst) {
 			t.Fatalf("the copy holds %s, want %s", sop, mustSOP(t, inst))
 		}
 	}
@@ -512,7 +512,7 @@ func TestSaveAFileSetWithOrphans(t *testing.T) {
 	path := filepath.Join(root, "DICOMDIR")
 
 	ds := mustRead(t, path)
-	seq, ok := ds.Sequence(tag.DirectoryRecordSequence)
+	seq, ok := ds.GetSequence(tag.DirectoryRecordSequence)
 	if !ok || seq.Len() == 0 {
 		t.Fatal("the fixture has no directory records")
 	}

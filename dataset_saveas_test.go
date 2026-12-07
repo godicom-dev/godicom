@@ -26,7 +26,7 @@ func samplePart10(t *testing.T, ds *Dataset) *FileDataset {
 func samplePart10With(t *testing.T, ds *Dataset, ts UID) *FileDataset {
 	t.Helper()
 	meta := completeFileMeta(t)
-	meta.SetText(MustTag("TransferSyntaxUID"), string(ts))
+	meta.SetString(MustTag("TransferSyntaxUID"), string(ts))
 	return &FileDataset{Dataset: ds, FileMeta: meta, Preamble: make([]byte, 128)}
 }
 
@@ -53,15 +53,15 @@ func saveAsRoundTrip(t *testing.T, fd *FileDataset, opts *WriteOptions, readOpts
 func sampleDataset(t *testing.T) *Dataset {
 	t.Helper()
 	ds := NewDataset()
-	_ = ds.SetText(MustTag("PatientName"), "Doe^John")
-	_ = ds.SetText(MustTag("PatientID"), "PID-0001")
-	_ = ds.SetText(MustTag("Modality"), "MR")
-	_ = ds.SetText(MustTag("StudyDate"), "20240101")
-	_ = ds.SetText(MustTag("PixelSpacing"), "0.5\\0.5")
+	_ = ds.SetString(MustTag("PatientName"), "Doe^John")
+	_ = ds.SetString(MustTag("PatientID"), "PID-0001")
+	_ = ds.SetString(MustTag("Modality"), "MR")
+	_ = ds.SetString(MustTag("StudyDate"), "20240101")
+	_ = ds.SetString(MustTag("PixelSpacing"), "0.5\\0.5")
 
 	item := NewDataset()
-	_ = item.SetText(MustTag("CodeValue"), "T-D0050")
-	_ = item.SetText(MustTag("CodingSchemeDesignator"), "SRT")
+	_ = item.SetString(MustTag("CodeValue"), "T-D0050")
+	_ = item.SetString(MustTag("CodingSchemeDesignator"), "SRT")
 	seq := NewSequence([]*Dataset{item})
 	_ = ds.SetSequence(MustTag("ProcedureCodeSequence"), seq)
 
@@ -92,22 +92,22 @@ func TestDatasetSaveAsPreservesValues(t *testing.T) {
 		Tag(0x00090010):        "ACME PRIVATE CREATOR",
 		Tag(0x00091001):        "private value",
 	} {
-		if got, ok := back.Text(tag); !ok || got != want {
+		if got, ok := back.GetString(tag); !ok || got != want {
 			t.Errorf("%s = %q (present=%v), want %q", tag, got, ok, want)
 		}
 	}
 
 	// Multi-valued numbers come back as floats, not as the transcribed string.
-	spacing, ok := back.Floats(MustTag("PixelSpacing"))
+	spacing, ok := back.GetFloats(MustTag("PixelSpacing"))
 	if !ok || len(spacing) != 2 || spacing[0] != 0.5 || spacing[1] != 0.5 {
 		t.Errorf("PixelSpacing = %v (present=%v), want [0.5 0.5]", spacing, ok)
 	}
 
-	seq, ok := back.Sequence(MustTag("ProcedureCodeSequence"))
+	seq, ok := back.GetSequence(MustTag("ProcedureCodeSequence"))
 	if !ok || seq.Len() != 1 {
 		t.Fatalf("ProcedureCodeSequence has %d items, want 1", seq.Len())
 	}
-	if v, _ := seq.Get(0).Text(MustTag("CodeValue")); v != "T-D0050" {
+	if v, _ := seq.Get(0).GetString(MustTag("CodeValue")); v != "T-D0050" {
 		t.Errorf("nested CodeValue = %q, want T-D0050", v)
 	}
 }
@@ -140,7 +140,7 @@ func TestDatasetSaveAsImplicitVR(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the implicit VR file does not read back: %v", err)
 	}
-	if v, _ := back.Text(MustTag("PatientName")); v != "Doe^John" {
+	if v, _ := back.GetString(MustTag("PatientName")); v != "Doe^John" {
 		t.Errorf("PatientName = %q, want Doe^John", v)
 	}
 }
@@ -175,10 +175,10 @@ func TestDatasetSaveAsBigEndian(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the big-endian file does not read back: %v", err)
 	}
-	if v, ok := back.Int(MustTag("Rows")); !ok || v != 512 {
+	if v, ok := back.GetInt(MustTag("Rows")); !ok || v != 512 {
 		t.Errorf("Rows = %d (present=%v), want 512", v, ok)
 	}
-	if v, _ := back.Text(MustTag("PatientName")); v != "Doe^John" {
+	if v, _ := back.GetString(MustTag("PatientName")); v != "Doe^John" {
 		t.Errorf("PatientName = %q, want Doe^John", v)
 	}
 }
@@ -209,7 +209,7 @@ func TestDatasetSaveAsDeflated(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadFile() error = %v", err)
 	}
-	if v, _ := back.Text(MustTag("PatientName")); v != "Doe^John" {
+	if v, _ := back.GetString(MustTag("PatientName")); v != "Doe^John" {
 		t.Errorf("PatientName = %q, want Doe^John", v)
 	}
 }
@@ -228,7 +228,7 @@ func TestDatasetSaveAsWithoutFileMeta(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadFile(Force) error = %v", err)
 	}
-	if v, _ := back.Text(MustTag("PatientName")); v != "Doe^John" {
+	if v, _ := back.GetString(MustTag("PatientName")); v != "Doe^John" {
 		t.Errorf("PatientName = %q, want Doe^John", v)
 	}
 }
@@ -243,7 +243,7 @@ func TestDatasetSaveAsEnforceFileFormat(t *testing.T) {
 	if back.FileMeta == nil {
 		t.Fatal("the written file has no File Meta")
 	}
-	if v, _ := back.FileMeta.Text(MustTag("TransferSyntaxUID")); v == "" {
+	if v, _ := back.FileMeta.GetString(MustTag("TransferSyntaxUID")); v == "" {
 		t.Error("TransferSyntaxUID was not filled in")
 	}
 	if len(back.Preamble) != 128 {
@@ -255,7 +255,7 @@ func TestDatasetSaveAsEnforceFileFormat(t *testing.T) {
 // file left behind: the directory does not exist, so the open fails.
 func TestDatasetSaveAsErrors(t *testing.T) {
 	ds := NewDataset()
-	_ = ds.SetText(MustTag("PatientName"), "Doe^John")
+	_ = ds.SetString(MustTag("PatientName"), "Doe^John")
 
 	missing := filepath.Join(t.TempDir(), "no-such-dir", "out.dcm")
 	err := ds.SaveAs(missing, &WriteOptions{EnforceFileFormat: true})
@@ -273,7 +273,7 @@ func TestDatasetSaveAsOverwrites(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "out.dcm")
 
 	first := NewDataset()
-	_ = first.SetText(MustTag("PatientName"), "Doe^John^A^B^C")
+	_ = first.SetString(MustTag("PatientName"), "Doe^John^A^B^C")
 	if err := samplePart10With(t, first, ExplicitVRLittleEndian).SaveAs(path, nil); err != nil {
 		t.Fatalf("first SaveAs() error = %v", err)
 	}
@@ -283,7 +283,7 @@ func TestDatasetSaveAsOverwrites(t *testing.T) {
 	}
 
 	second := NewDataset()
-	_ = second.SetText(MustTag("PatientName"), "Doe^J")
+	_ = second.SetString(MustTag("PatientName"), "Doe^J")
 	if err := samplePart10With(t, second, ExplicitVRLittleEndian).SaveAs(path, nil); err != nil {
 		t.Fatalf("second SaveAs() error = %v", err)
 	}
@@ -301,7 +301,7 @@ func TestDatasetSaveAsOverwrites(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v, _ := back.Text(MustTag("PatientName")); v != "Doe^J" {
+	if v, _ := back.GetString(MustTag("PatientName")); v != "Doe^J" {
 		t.Errorf("PatientName = %q, want Doe^J", v)
 	}
 }
@@ -311,7 +311,7 @@ func TestDatasetSaveAsOverwrites(t *testing.T) {
 // truncated file for the next reader to trip on.
 func TestDatasetSaveAsRejectsNonGroup2BeforeWriting(t *testing.T) {
 	meta := completeFileMeta(t)
-	meta.SetText(MustTag("PatientID"), "leaked into the meta")
+	meta.SetString(MustTag("PatientID"), "leaked into the meta")
 
 	path := filepath.Join(t.TempDir(), "out.dcm")
 	fd := &FileDataset{Dataset: NewDataset(), FileMeta: meta}

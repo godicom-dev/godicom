@@ -43,7 +43,7 @@ func isOverlayDataTag(tag Tag) bool {
 
 func pixelRepresentationFromAncestors(ancestors []*Dataset) (int, bool) {
 	for _, ds := range ancestors {
-		if v, ok := ds.Int(Tag(0x00280103)); ok {
+		if v, ok := ds.GetInt(Tag(0x00280103)); ok {
 			return v, true
 		}
 	}
@@ -88,7 +88,7 @@ func correctAmbiguousVRElement(elem *Element, ds *Dataset, isLittleEndian bool, 
 			elem.VR = VROW
 			return nil
 		}
-		bits, ok := ds.Int(Tag(0x00280100))
+		bits, ok := ds.GetInt(Tag(0x00280100))
 		if !ok {
 			return fmt.Errorf("failed to resolve ambiguous VR for tag %s: missing 'BitsAllocated'", elem.Tag)
 		}
@@ -142,7 +142,7 @@ func correctAmbiguousVRElement(elem *Element, ds *Dataset, isLittleEndian bool, 
 			elem.VR = VROW
 			return nil
 		}
-		bits, ok := ds.Int(MustTag("WaveformBitsAllocated"))
+		bits, ok := ds.GetInt(MustTag("WaveformBitsAllocated"))
 		if !ok {
 			return fmt.Errorf("failed to resolve ambiguous VR for tag %s: missing 'WaveformBitsAllocated'", elem.Tag)
 		}

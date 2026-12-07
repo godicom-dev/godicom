@@ -472,7 +472,7 @@ func TestWriteFileEnforceFileFormatDefaultsExplicitLittleEndian(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts, ok := reread.FileMeta.Text(MustTag("TransferSyntaxUID"))
+	ts, ok := reread.FileMeta.GetString(MustTag("TransferSyntaxUID"))
 	if !ok || ts != string(ExplicitVRLittleEndian) {
 		t.Fatalf("TransferSyntaxUID = %q, %t; want ExplicitVRLittleEndian", ts, ok)
 	}
@@ -544,8 +544,8 @@ func TestWriteFileRoundtripValues(t *testing.T) {
 				t.Fatalf("file meta count: original=%d reread=%d", original.FileMeta.Len(), reread.FileMeta.Len())
 			}
 
-			tsOriginal, _ := original.FileMeta.Text(MustTag("TransferSyntaxUID"))
-			tsReread, ok := reread.FileMeta.Text(MustTag("TransferSyntaxUID"))
+			tsOriginal, _ := original.FileMeta.GetString(MustTag("TransferSyntaxUID"))
+			tsReread, ok := reread.FileMeta.GetString(MustTag("TransferSyntaxUID"))
 			if !ok || tsOriginal != tsReread {
 				t.Fatalf("TransferSyntaxUID: original=%q reread=%q", tsOriginal, tsReread)
 			}
@@ -579,26 +579,26 @@ func TestWriteFileRTPlanSequenceRoundtrip(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	beamSeq, ok := plan.Sequence(MustTag("BeamSequence"))
+	beamSeq, ok := plan.GetSequence(MustTag("BeamSequence"))
 	if !ok || beamSeq.Len() != 1 {
 		t.Fatalf("BeamSequence missing or len=%d", beamSeq.Len())
 	}
 	beam := beamSeq.Get(0)
-	machineName, ok := beam.Text(MustTag("TreatmentMachineName"))
+	machineName, ok := beam.GetString(MustTag("TreatmentMachineName"))
 	if !ok || machineName != "unit001" {
 		t.Fatalf("TreatmentMachineName = %q, want unit001", machineName)
 	}
-	cpSeq, ok := beam.Sequence(MustTag("ControlPointSequence"))
+	cpSeq, ok := beam.GetSequence(MustTag("ControlPointSequence"))
 	if !ok || cpSeq.Len() < 2 {
 		t.Fatal("ControlPointSequence missing or too short")
 	}
 	cp1 := cpSeq.Get(1)
-	doseSeq, ok := cp1.Sequence(MustTag("ReferencedDoseReferenceSequence"))
+	doseSeq, ok := cp1.GetSequence(MustTag("ReferencedDoseReferenceSequence"))
 	if !ok || doseSeq.Len() == 0 {
 		t.Fatal("ReferencedDoseReferenceSequence missing")
 	}
 	doseRef := doseSeq.Get(0)
-	coeff, ok := doseRef.Float(MustTag("CumulativeDoseReferenceCoefficient"))
+	coeff, ok := doseRef.GetFloat(MustTag("CumulativeDoseReferenceCoefficient"))
 	if !ok || math.Abs(coeff-0.9990268) > 1e-9 {
 		t.Fatalf("CumulativeDoseReferenceCoefficient = %g, want 0.9990268", coeff)
 	}
@@ -619,7 +619,7 @@ func TestWriteFileMetaGroupLengthUpdated(t *testing.T) {
 	if err := writeFileMetaInfo(fp, meta, true); err != nil {
 		t.Fatal(err)
 	}
-	if got, ok := meta.Int(MustTag("FileMetaInformationGroupLength")); !ok || got != 48 {
+	if got, ok := meta.GetInt(MustTag("FileMetaInformationGroupLength")); !ok || got != 48 {
 		t.Fatalf("FileMetaInformationGroupLength = %d, want 48", got)
 	}
 }

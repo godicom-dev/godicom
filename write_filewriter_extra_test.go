@@ -177,7 +177,7 @@ func TestWriteEmptySequence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	seq, ok := reread.Sequence(MustTag("PerformedProcedureCodeSequence"))
+	seq, ok := reread.GetSequence(MustTag("PerformedProcedureCodeSequence"))
 	if !ok {
 		t.Fatal("PerformedProcedureCodeSequence missing")
 	}
@@ -244,7 +244,7 @@ func TestCorrectAmbiguousVREmptyLUTData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rseq, ok := reread.Sequence(MustTag("ModalityLUTSequence"))
+	rseq, ok := reread.GetSequence(MustTag("ModalityLUTSequence"))
 	if !ok || rseq.Len() != 1 {
 		t.Fatal("ModalityLUTSequence missing")
 	}
@@ -306,7 +306,7 @@ func TestWriteDateTimeRoundtrip(t *testing.T) {
 		t.Fatalf("CalibrationDate[1] = %v", dates[1].Time)
 	}
 
-	lastCal, ok := reread.Date(MustTag("DateOfLastCalibration"))
+	lastCal, ok := reread.GetDA(MustTag("DateOfLastCalibration"))
 	if !ok || lastCal.Time != time.Date(1961, 8, 4, 0, 0, 0, 0, time.UTC) {
 		t.Fatalf("DateOfLastCalibration = %v, %t", lastCal, ok)
 	}

@@ -47,7 +47,7 @@ func TestWriteEnforceFileMetaNone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantTS, ok := ds.FileMeta.Text(MustTag("TransferSyntaxUID"))
+	wantTS, ok := ds.FileMeta.GetString(MustTag("TransferSyntaxUID"))
 	if !ok {
 		t.Fatal("source TransferSyntaxUID missing")
 	}
@@ -62,11 +62,11 @@ func TestWriteEnforceFileMetaNone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sopClass, _ := ds.Text(MustTag("SOPClassUID"))
-	sopInst, _ := ds.Text(MustTag("SOPInstanceUID"))
-	gotClass, _ := out.FileMeta.Text(MustTag("MediaStorageSOPClassUID"))
-	gotInst, _ := out.FileMeta.Text(MustTag("MediaStorageSOPInstanceUID"))
-	gotTS, _ := out.FileMeta.Text(MustTag("TransferSyntaxUID"))
+	sopClass, _ := ds.GetString(MustTag("SOPClassUID"))
+	sopInst, _ := ds.GetString(MustTag("SOPInstanceUID"))
+	gotClass, _ := out.FileMeta.GetString(MustTag("MediaStorageSOPClassUID"))
+	gotInst, _ := out.FileMeta.GetString(MustTag("MediaStorageSOPInstanceUID"))
+	gotTS, _ := out.FileMeta.GetString(MustTag("TransferSyntaxUID"))
 	if gotClass != sopClass || gotInst != sopInst {
 		t.Fatalf("SOP UIDs = %q/%q, want %q/%q", gotClass, gotInst, sopClass, sopInst)
 	}
@@ -93,7 +93,7 @@ func TestWriteEnforceFileMetaNoSyntax(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts, _ := out.FileMeta.Text(MustTag("TransferSyntaxUID"))
+	ts, _ := out.FileMeta.GetString(MustTag("TransferSyntaxUID"))
 	if ts != string(ImplicitVRLittleEndian) {
 		t.Fatalf("TS = %q, want ImplicitVRLittleEndian", ts)
 	}
@@ -112,7 +112,7 @@ func TestWriteEnforceFileMetaNoSyntax(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts, _ = out.FileMeta.Text(MustTag("TransferSyntaxUID"))
+	ts, _ = out.FileMeta.GetString(MustTag("TransferSyntaxUID"))
 	if ts != string(ExplicitVRBigEndian) {
 		t.Fatalf("TS = %q, want ExplicitVRBigEndian", ts)
 	}
@@ -130,7 +130,7 @@ func TestWriteEnforceFileMetaNoSyntax(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts, _ = out.FileMeta.Text(MustTag("TransferSyntaxUID"))
+	ts, _ = out.FileMeta.GetString(MustTag("TransferSyntaxUID"))
 	// godicom fills Explicit VR LE when missing (intentional divergence from
 	// pydicom, which leaves TransferSyntaxUID unset and fails validation).
 	if ts != string(ExplicitVRLittleEndian) {
@@ -153,8 +153,8 @@ func TestWriteEnforceFileMetaSOPSync(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gotClass, _ := out.FileMeta.Text(MustTag("MediaStorageSOPClassUID"))
-	gotInst, _ := out.FileMeta.Text(MustTag("MediaStorageSOPInstanceUID"))
+	gotClass, _ := out.FileMeta.GetString(MustTag("MediaStorageSOPClassUID"))
+	gotInst, _ := out.FileMeta.GetString(MustTag("MediaStorageSOPInstanceUID"))
 	if gotClass != "1.2" || gotInst != "1.2.3" {
 		t.Fatalf("MediaStorage SOP = %q/%q, want 1.2/1.2.3", gotClass, gotInst)
 	}
@@ -178,8 +178,8 @@ func TestWriteEnforceFileMetaSOPSync(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gotClass, _ = out.FileMeta.Text(MustTag("MediaStorageSOPClassUID"))
-	gotInst, _ = out.FileMeta.Text(MustTag("MediaStorageSOPInstanceUID"))
+	gotClass, _ = out.FileMeta.GetString(MustTag("MediaStorageSOPClassUID"))
+	gotInst, _ = out.FileMeta.GetString(MustTag("MediaStorageSOPInstanceUID"))
 	if gotClass != "1.2" || gotInst != "1.2.3" {
 		t.Fatalf("kept MediaStorage SOP = %q/%q", gotClass, gotInst)
 	}

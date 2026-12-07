@@ -62,15 +62,15 @@ func TestDatasetUpdate(t *testing.T) {
 	other.Set(NewElement(MustTag("StudyDate"), VRDA, "20200101"))
 	ds.Update(other)
 
-	name, _ := ds.Text(MustTag("PatientName"))
+	name, _ := ds.GetString(MustTag("PatientName"))
 	if name != "B" {
 		t.Fatalf("PatientName = %q", name)
 	}
-	id, _ := ds.Text(MustTag("PatientID"))
+	id, _ := ds.GetString(MustTag("PatientID"))
 	if id != "1" {
 		t.Fatalf("PatientID = %q", id)
 	}
-	date, _ := ds.Text(MustTag("StudyDate"))
+	date, _ := ds.GetString(MustTag("StudyDate"))
 	if date != "20200101" {
 		t.Fatalf("StudyDate = %q", date)
 	}
@@ -120,7 +120,7 @@ func TestDatasetRemovePrivateTags(t *testing.T) {
 	if _, ok := ds.Get(Tag(0x00100010)); !ok {
 		t.Fatal("PatientName removed")
 	}
-	seq, ok := ds.Sequence(Tag(0x300A00B0))
+	seq, ok := ds.GetSequence(Tag(0x300A00B0))
 	if !ok || seq.Len() != 1 {
 		t.Fatal("sequence missing")
 	}
@@ -212,7 +212,7 @@ func TestDatasetEqual(t *testing.T) {
 	if !d.Equal(e) {
 		t.Fatal("cloned sequence dataset should be equal")
 	}
-	seq, _ := e.Sequence(MustTag("BeamSequence"))
+	seq, _ := e.GetSequence(MustTag("BeamSequence"))
 	seq.Get(0).Set(NewElement(MustTag("PatientID"), VRLO, "9999"))
 	if d.Equal(e) {
 		t.Fatal("modified nested value should not be equal")

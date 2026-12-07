@@ -84,7 +84,7 @@ func (fs *FileSet) Add(ds *FileDataset) (*FileInstance, error) {
 		fs.Tree = &RecordNode{}
 	}
 
-	if sop, ok := ds.Text(tag.SOPInstanceUID); ok {
+	if sop, ok := ds.GetString(tag.SOPInstanceUID); ok {
 		if existing := fs.instanceBySOP(sop); existing != nil {
 			return existing, nil
 		}
@@ -154,7 +154,7 @@ func (fs *FileSet) AddCustom(ds *FileDataset, leaf *RecordNode) (*FileInstance, 
 	if top.Parent != nil {
 		return nil, fmt.Errorf("godicom: unable to add an instance under the %q record: its ancestors are already in a File-set", leaf.Type())
 	}
-	sop, ok := ds.Text(tag.SOPInstanceUID)
+	sop, ok := ds.GetString(tag.SOPInstanceUID)
 	if !ok || sop == "" {
 		return nil, fmt.Errorf("godicom: unable to add an instance without a SOP Instance UID")
 	}
@@ -173,7 +173,7 @@ func (fs *FileSet) AddCustom(ds *FileDataset, leaf *RecordNode) (*FileInstance, 
 
 	leaf.Record.Set(NewElement(tag.ReferencedFileID, VRCS, nil))
 	leaf.Record.Set(NewElement(tag.ReferencedSOPInstanceUIDInFile, VRUI, sop))
-	if class, ok := ds.Text(tag.SOPClassUID); ok {
+	if class, ok := ds.GetString(tag.SOPClassUID); ok {
 		leaf.Record.Set(NewElement(tag.ReferencedSOPClassUIDInFile, VRUI, class))
 	}
 	if ts, ok := ds.TransferSyntaxUID(); ok {
@@ -205,7 +205,7 @@ func (fs *FileSet) instanceBySOP(sop string) *FileInstance {
 // unique among its siblings. pydicom refuses both, and a File-set written with
 // either missing is not one another reader can file anything into.
 func checkCustomRecord(rec *Dataset) error {
-	recordType, ok := rec.Text(tag.DirectoryRecordType)
+	recordType, ok := rec.GetString(tag.DirectoryRecordType)
 	if !ok || strings.TrimSpace(recordType) == "" {
 		return fmt.Errorf("godicom: unable to add a directory record without a Directory Record Type")
 	}
@@ -605,25 +605,25 @@ func recordKey(rec *Dataset) string {
 	if rec == nil {
 		return ""
 	}
-	recordType, _ := rec.Text(tag.DirectoryRecordType)
+	recordType, _ := rec.GetString(tag.DirectoryRecordType)
 	switch recordType {
 	case "PATIENT":
-		key, _ := rec.Text(tag.PatientID)
+		key, _ := rec.GetString(tag.PatientID)
 		return key
 	case "STUDY":
-		if key, ok := rec.Text(tag.StudyInstanceUID); ok && key != "" {
+		if key, ok := rec.GetString(tag.StudyInstanceUID); ok && key != "" {
 			return key
 		}
-		key, _ := rec.Text(tag.ReferencedSOPInstanceUIDInFile)
+		key, _ := rec.GetString(tag.ReferencedSOPInstanceUIDInFile)
 		return key
 	case "SERIES":
-		key, _ := rec.Text(tag.SeriesInstanceUID)
+		key, _ := rec.GetString(tag.SeriesInstanceUID)
 		return key
 	case "PRIVATE":
-		key, _ := rec.Text(tag.PrivateRecordUID)
+		key, _ := rec.GetString(tag.PrivateRecordUID)
 		return key
 	default:
-		key, _ := rec.Text(tag.ReferencedSOPInstanceUIDInFile)
+		key, _ := rec.GetString(tag.ReferencedSOPInstanceUIDInFile)
 		return key
 	}
 }

@@ -47,7 +47,7 @@ func TestWriteUndefinedLengthSequenceRoundtrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rseq, ok := reread.Sequence(Tag(0x00409096))
+	rseq, ok := reread.GetSequence(Tag(0x00409096))
 	if !ok || !rseq.IsUndefinedLength || rseq.Len() != 1 {
 		t.Fatalf("sequence = %#v, ok=%t", rseq, ok)
 	}
@@ -55,7 +55,7 @@ func TestWriteUndefinedLengthSequenceRoundtrip(t *testing.T) {
 	if !item.IsUndefinedLengthSequenceItem {
 		t.Fatal("expected undefined-length sequence item")
 	}
-	v, ok := item.Int(Tag(0x00409211))
+	v, ok := item.GetInt(Tag(0x00409211))
 	if !ok || v != 0x21FB {
 		t.Fatalf("RealWorldValueLastValueMapped = %d, want %x", v, 0x21FB)
 	}
@@ -71,19 +71,19 @@ func TestReadNestedPrivateSQ(t *testing.T) {
 		t.Fatal("PixelData missing; dataset not fully read")
 	}
 
-	seq0, ok := ds.Sequence(Tag(0x00010001))
+	seq0, ok := ds.GetSequence(Tag(0x00010001))
 	if !ok || seq0.Len() == 0 {
 		t.Fatal("private (0001,0001) sequence missing")
 	}
-	seq1, ok := seq0.Get(0).Sequence(Tag(0x00010001))
+	seq1, ok := seq0.Get(0).GetSequence(Tag(0x00010001))
 	if !ok || seq1.Len() == 0 {
 		t.Fatal("nested private sequence missing")
 	}
-	val, ok := seq1.Get(0).Bytes(Tag(0x00010001))
+	val, ok := seq1.Get(0).GetBytes(Tag(0x00010001))
 	if !ok || string(val) != "Double Nested SQ" {
 		t.Fatalf("(0001,0001) in nested item = %q, want %q", val, "Double Nested SQ")
 	}
-	nested, ok := seq0.Get(0).Bytes(Tag(0x00010002))
+	nested, ok := seq0.Get(0).GetBytes(Tag(0x00010002))
 	if !ok || string(nested) != "Nested SQ" {
 		t.Fatalf("(0001,0002) = %q, want %q", nested, "Nested SQ")
 	}

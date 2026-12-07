@@ -105,8 +105,8 @@ func TestRunReadCopyRoundtrip(t *testing.T) {
 	if copied.Len() != original.Len() {
 		t.Fatalf("element count %d, want %d", copied.Len(), original.Len())
 	}
-	name, ok := copied.Text(godicom.MustTag("PatientName"))
-	wantName, _ := original.Text(godicom.MustTag("PatientName"))
+	name, ok := copied.GetString(godicom.MustTag("PatientName"))
+	wantName, _ := original.GetString(godicom.MustTag("PatientName"))
 	if !ok || name != wantName {
 		t.Fatalf("name %q, want %q", name, wantName)
 	}

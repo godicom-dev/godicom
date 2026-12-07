@@ -251,7 +251,7 @@ func readLUTFromItem(h *Dataset, seqTag tag.Tag, index int, littleEndian bool) (
 	if h == nil {
 		return pixels.LUT{}, false, nil
 	}
-	seq, ok := h.Sequence(seqTag)
+	seq, ok := h.GetSequence(seqTag)
 	if !ok || seq == nil || seq.Len() == 0 {
 		return pixels.LUT{}, false, nil
 	}

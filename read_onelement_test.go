@@ -304,7 +304,7 @@ func TestOnElementValueTellInsideSequence(t *testing.T) {
 
 	// A nested element whose value is known from a full read, so the bytes at the
 	// reported offset can be compared against it.
-	seq, ok := full.Sequence(Tag(0x00101002)) // Other Patient IDs Sequence
+	seq, ok := full.GetSequence(Tag(0x00101002)) // Other Patient IDs Sequence
 	if !ok || seq.Len() == 0 {
 		t.Skip("CT_small.dcm has no Other Patient IDs Sequence to descend into")
 	}

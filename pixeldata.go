@@ -10,7 +10,7 @@ func (fd *FileDataset) TransferSyntaxUID() (UID, bool) {
 	if fd == nil || fd.FileMeta == nil {
 		return "", false
 	}
-	s, ok := fd.FileMeta.Text(tag.TransferSyntaxUID)
+	s, ok := fd.FileMeta.GetString(tag.TransferSyntaxUID)
 	return UID(s), ok
 }
 

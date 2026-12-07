@@ -19,8 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   inspecting a partly written file still gets what was parsed. Only the two
   truncation kinds are refused on the Strict path; other diagnostics stay
   information
-- `Dataset.Texts`: every value of a multi-valued element as a string, in
-  order. `Text` refuses a multi-valued element because it has no single
+- `Dataset.GetStrings`: every value of a multi-valued element as a string, in
+  order. `GetString` refuses a multi-valued element because it has no single
   value -- `ImageType` (CS, VM 2) used to come back as `"&{[ORIGINAL PRIMARY]}"`
   -- and this is the method that reads those. A single-valued element returns a
   one-element slice, so a caller does not have to branch on VM
@@ -42,11 +42,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   into the element, so two goroutines reading one tag race. It also states the
   ownership contract: `Set` keeps the pointer, `Get` returns the dataset's own
   element, and `Clone` / `SetCopy` are the isolation calls
-- `Dataset.Text` no longer formats a value it does not understand with
+- `Dataset.GetString` no longer formats a value it does not understand with
   `%v`. It renders a single number or boolean in its DICOM spelling (`Rows` US
   512 is `"512"`) and reports `false` for a multi-valued element, raw bytes, a
   sequence and any other composite, where it used to answer `ok=true` with Go's
-  print format. Use `Texts` for the multi-valued case
+  print format. Use `GetStrings` for the multi-valued case
 - The writer refuses a value it cannot encode instead of printing it. `LO`
   holding `[]int{1, 2}` was written as `"[1 2]"` and `PN` holding `42` as
   `"42"`, with no diagnostic even under `ValidationRaise`: the `%v` fallback in
@@ -68,13 +68,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   integers of either sign, floats (`DS` among them) and tags are compared as
   themselves, matching pydicom's `__eq__`
 
-- Getters lost the `Get` prefix: `Text`, `Texts`, `Int`, `Float`, `Floats`,
-  `Bytes` and `Sequence`, and `Date`, `Time`, `DateTime`, `DecimalString`,
-  `IntegerString` and `PersonName` for the VR-typed ones, with the setters
-  renamed to match (`SetText`, `SetTexts`, `SetDate`, …). `String` was not
-  available for the text getter: `Dataset.String` is the `fmt.Stringer` dump,
-  so a getter of that name would have meant two unrelated things in one method
-  set. `Text` reads a value; `String` prints the dataset
 - `Dataset.Top` is `Summary`. It formatted the top-level elements, while
   pydicom's `.top` returns the parent dataset of a sequence item, so the name
   promised something the method never did. `FormattedLines` is `Lines`,

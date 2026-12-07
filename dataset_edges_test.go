@@ -36,25 +36,25 @@ func TestDTEqual(t *testing.T) {
 
 func TestSetDecimalStringSetIntegerStringAndGetters(t *testing.T) {
 	ds := NewDataset()
-	if err := ds.SetDecimalString(tag.PatientWeight, DS{Value: 70.5, Original: "70.5"}); err != nil {
+	if err := ds.SetDS(tag.PatientWeight, DS{Value: 70.5, Original: "70.5"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := ds.SetIntegerString(tag.NumberOfFrames, IS{Value: 3, Original: "3"}); err != nil {
+	if err := ds.SetIS(tag.NumberOfFrames, IS{Value: 3, Original: "3"}); err != nil {
 		t.Fatal(err)
 	}
-	weight, ok := ds.DecimalString(tag.PatientWeight)
+	weight, ok := ds.GetDS(tag.PatientWeight)
 	if !ok || weight.Value != 70.5 {
-		t.Fatalf("DecimalString = %v %v", weight, ok)
+		t.Fatalf("GetDS = %v %v", weight, ok)
 	}
-	frames, ok := ds.IntegerString(tag.NumberOfFrames)
+	frames, ok := ds.GetIS(tag.NumberOfFrames)
 	if !ok || frames.Value != 3 || frames.String() != "3" {
-		t.Fatalf("IntegerString = %+v %v", frames, ok)
+		t.Fatalf("GetIS = %+v %v", frames, ok)
 	}
-	if _, ok := ds.IntegerString(tag.PatientWeight); ok {
-		t.Fatal("IntegerString on a DS element should not report a value")
+	if _, ok := ds.GetIS(tag.PatientWeight); ok {
+		t.Fatal("GetIS on a DS element should not report a value")
 	}
-	if _, ok := ds.DecimalString(tag.NumberOfFrames); ok {
-		t.Fatal("DecimalString on an IS element should not report a value")
+	if _, ok := ds.GetDS(tag.NumberOfFrames); ok {
+		t.Fatal("GetDS on an IS element should not report a value")
 	}
 }
 
@@ -63,31 +63,31 @@ func TestFloatsAcrossValueTypes(t *testing.T) {
 	// The renderer converts whatever the parser stored; each spelling has to
 	// reach the same float.
 	ds.Set(NewElement(tag.PatientWeight, VRDS, DS{Value: 70.5, Original: "70.5"}))
-	if v, ok := ds.Float(tag.PatientWeight); !ok || v != 70.5 {
+	if v, ok := ds.GetFloat(tag.PatientWeight); !ok || v != 70.5 {
 		t.Fatalf("Float(DS) = %v %v", v, ok)
 	}
 	ds.Set(NewElement(tag.PatientWeight, VRDS, "70.5"))
-	if v, ok := ds.Float(tag.PatientWeight); !ok || v != 70.5 {
+	if v, ok := ds.GetFloat(tag.PatientWeight); !ok || v != 70.5 {
 		t.Fatalf("Float(string) = %v %v", v, ok)
 	}
 	ds.Set(NewElement(tag.PatientWeight, VRDS, int64(70)))
-	if _, ok := ds.Float(tag.PatientWeight); ok {
+	if _, ok := ds.GetFloat(tag.PatientWeight); ok {
 		t.Fatal("a bare int64 is not a DS spelling Floats converts")
 	}
 	ds.Set(NewElement(tag.PatientWeight, VRDS, "not a number"))
-	if _, ok := ds.Float(tag.PatientWeight); ok {
+	if _, ok := ds.GetFloat(tag.PatientWeight); ok {
 		t.Fatal("invalid DS string should not convert")
 	}
 
 	ds.Set(NewElement(tag.WindowCenter, VRDS, NewMultiValue([]any{
 		"1.5", 2, int64(3), DS{Value: 4.5},
 	})))
-	out, ok := ds.Floats(tag.WindowCenter)
+	out, ok := ds.GetFloats(tag.WindowCenter)
 	if !ok || len(out) != 4 || out[0] != 1.5 || out[3] != 4.5 {
-		t.Fatalf("Floats = %v %v", out, ok)
+		t.Fatalf("GetFloats = %v %v", out, ok)
 	}
 	ds.Set(NewElement(tag.WindowCenter, VRDS, NewMultiValue([]any{"bad"})))
-	if _, ok := ds.Floats(tag.WindowCenter); ok {
+	if _, ok := ds.GetFloats(tag.WindowCenter); ok {
 		t.Fatal("a bad element in the list should fail the whole conversion")
 	}
 }
@@ -109,7 +109,7 @@ func TestFileDatasetEncodeFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if name, ok := back.Text(tag.PatientName); !ok || name != "CITIZEN^Jan" {
+	if name, ok := back.GetString(tag.PatientName); !ok || name != "CITIZEN^Jan" {
 		t.Fatalf("roundtrip name = %q", name)
 	}
 }
@@ -140,7 +140,7 @@ func TestFileInstanceFileIDAndLoad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if name, ok := loaded.Text(tag.PatientName); !ok || name != "CITIZEN^Jan" {
+	if name, ok := loaded.GetString(tag.PatientName); !ok || name != "CITIZEN^Jan" {
 		t.Fatalf("loaded name = %q", name)
 	}
 

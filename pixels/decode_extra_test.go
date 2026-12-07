@@ -33,9 +33,9 @@ func newFakeSource() *fakeSource {
 }
 
 func (f *fakeSource) TransferSyntaxUID() (uid.UID, bool) { return f.ts, f.hasTS }
-func (f *fakeSource) Int(t tag.Tag) (int, bool)          { v, ok := f.ints[t]; return v, ok }
-func (f *fakeSource) Text(t tag.Tag) (string, bool)      { v, ok := f.strs[t]; return v, ok }
-func (f *fakeSource) Bytes(t tag.Tag) ([]byte, bool)     { v, ok := f.byts[t]; return v, ok }
+func (f *fakeSource) GetInt(t tag.Tag) (int, bool)       { v, ok := f.ints[t]; return v, ok }
+func (f *fakeSource) GetString(t tag.Tag) (string, bool) { v, ok := f.strs[t]; return v, ok }
+func (f *fakeSource) GetBytes(t tag.Tag) ([]byte, bool)  { v, ok := f.byts[t]; return v, ok }
 
 // monochromeSource builds a source whose descriptor is complete: rows x columns,
 // one sample per pixel, 8 bits, unsigned.
