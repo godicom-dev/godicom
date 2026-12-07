@@ -51,18 +51,30 @@ func (mv *MultiValue[T]) Slice() []T {
 // carry type parameters, so Len() alone cannot be reached through a type
 // assertion; code that has to ask "how many values does this element hold",
 // "what are they" or "give me a copy" -- Element.VM, Element.Equal,
-// Dataset.GetFloats, cloneElementValue -- asks this interface instead of
-// enumerating every T it knows about.
+// Dataset.GetFloats, the encoders, cloneElementValue -- asks this interface
+// instead of enumerating every T it knows about.
 //
-// That enumeration is what kept drifting: the decoder produces MultiValue[uint64]
+// That enumeration is what kept drifting. The decoder produces MultiValue[uint64]
 // for a multi-valued US, while the switch in VM listed only uint16 and uint32, so
-// a three-valued LUT Descriptor reported VM 1. A new MultiValue[T] instantiation
-// now works everywhere without touching these call sites.
+// a three-valued LUT Descriptor reported VM 1. The encoders had the same hole
+// from the other side: they listed MultiValue[uint64] for US and refused the
+// MultiValue[uint16] a caller would naturally build. A new MultiValue[T]
+// instantiation now works everywhere without touching these call sites.
 type multiValue interface {
 	Len() int
+	item(i int) any
 	items() []any
 	clone() multiValue
 }
+
+// item returns value i as any, without building a slice first.
+//
+// items() exists for the callers that hand the whole set on (VM, Equal), but a
+// caller that only walks the values in order -- which is what every encoder
+// does -- would pay one []any header per value to throw the slice away. That
+// matters for the large multi-valued elements: a LUT Data or Real World Value
+// element can hold tens of thousands of values.
+func (mv *MultiValue[T]) item(i int) any { return mv.values[i] }
 
 // items returns the values as any, for the callers above to inspect one
 // by one. It allocates a slice of T-sized headers per call and is not on the

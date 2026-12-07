@@ -1058,7 +1058,50 @@ func encodeStringWithCharsets(elem *Element, charsets []string) ([]byte, error) 
 	}
 	useCharsets := vrUsesCharacterSet(elem.VR) && needsCharsetEncode(charsets)
 
+	// A multi-valued element is walked through the multiValue interface, so
+	// every MultiValue[T] is rendered by the per-value rule below, whatever T
+	// the caller happened to pick. The per-type cases this replaces listed the
+	// handful of T the decoder produces and refused the rest: a UI element
+	// holding MultiValue[UID] and a DA element holding MultiValue[string] were
+	// rejected for no reason beyond not being on the list.
+	if mv, ok := elem.Value.(multiValue); ok {
+		return joinValues(mv.Len(), func(i int) ([]byte, error) {
+			part, err := stringPart(elem, mv.item(i), useCharsets, charsets)
+			if err != nil {
+				return nil, fmt.Errorf("godicom: %s %s value %d: %w", elem.Tag, elem.VR, i, err)
+			}
+			return part, nil
+		})
+	}
+
+	// The []T forms hold the same values in a slice rather than in a
+	// MultiValue, so they go through the same per-value rule.
 	switch v := elem.Value.(type) {
+	case []string:
+		return joinValues(len(v), func(i int) ([]byte, error) {
+			return stringPart(elem, v[i], useCharsets, charsets)
+		})
+	case []DA:
+		return joinValues(len(v), func(i int) ([]byte, error) {
+			return stringPart(elem, v[i], useCharsets, charsets)
+		})
+	case []TM:
+		return joinValues(len(v), func(i int) ([]byte, error) {
+			return stringPart(elem, v[i], useCharsets, charsets)
+		})
+	case []DT:
+		return joinValues(len(v), func(i int) ([]byte, error) {
+			return stringPart(elem, v[i], useCharsets, charsets)
+		})
+	}
+	return stringPart(elem, elem.Value, useCharsets, charsets)
+}
+
+// stringPart renders one value of a text VR. A value is spelled the same whether
+// the element holds one of them or ten, so the scalar and the multi-valued case
+// are this one function.
+func stringPart(elem *Element, val any, useCharsets bool, charsets []string) ([]byte, error) {
+	switch v := val.(type) {
 	case string:
 		if useCharsets {
 			return EncodeBytesWithCharsets(v, charsets), nil
@@ -1066,15 +1109,6 @@ func encodeStringWithCharsets(elem *Element, charsets []string) ([]byte, error) 
 		return []byte(v), nil
 	case []byte:
 		return v, nil
-	case []string:
-		if useCharsets {
-			parts := make([][]byte, len(v))
-			for i, part := range v {
-				parts[i] = EncodeBytesWithCharsets(part, charsets)
-			}
-			return bytes.Join(parts, []byte{'\\'}), nil
-		}
-		return []byte(strings.Join(v, "\\")), nil
 	case UID:
 		return []byte(string(v)), nil
 	case PersonName:
@@ -1092,54 +1126,27 @@ func encodeStringWithCharsets(elem *Element, charsets []string) ([]byte, error) 
 		return []byte(v.String()), nil
 	case IS:
 		return []byte(v.String()), nil
-	case []DA:
-		return []byte(joinStringParts(len(v), func(i int) string { return v[i].String() })), nil
-	case []TM:
-		return []byte(joinStringParts(len(v), func(i int) string { return v[i].String() })), nil
-	case []DT:
-		return []byte(joinStringParts(len(v), func(i int) string { return v[i].String() })), nil
-	case *MultiValue[DA]:
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Get(i).String() })), nil
-	case *MultiValue[TM]:
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Get(i).String() })), nil
-	case *MultiValue[DT]:
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Get(i).String() })), nil
-	case *MultiValue[string]:
-		if useCharsets {
-			parts := make([][]byte, v.Len())
-			for i, part := range v.Slice() {
-				parts[i] = EncodeBytesWithCharsets(part, charsets)
-			}
-			return bytes.Join(parts, []byte{'\\'}), nil
-		}
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Get(i) })), nil
-	case *MultiValue[PersonName]:
-		if useCharsets {
-			parts := make([][]byte, v.Len())
-			for i, pn := range v.Slice() {
-				parts[i] = EncodePersonNameWithCharsets(pn, charsets)
-			}
-			return bytes.Join(parts, []byte{'\\'}), nil
-		}
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Get(i).String() })), nil
 	case fmt.Stringer:
 		if useCharsets {
 			return EncodeBytesWithCharsets(v.String(), charsets), nil
 		}
 		return []byte(v.String()), nil
 	}
-	return nil, unencodableValue(elem, elem.Value)
+	return nil, unencodableValue(elem, val)
 }
 
-func joinStringParts(n int, part func(int) string) string {
-	if n == 0 {
-		return ""
+// joinValues renders n values with render and joins them with the backslash
+// PS3.5 6.2 uses to separate the values of one element.
+func joinValues(n int, render func(int) ([]byte, error)) ([]byte, error) {
+	parts := make([][]byte, n)
+	for i := 0; i < n; i++ {
+		part, err := render(i)
+		if err != nil {
+			return nil, err
+		}
+		parts[i] = part
 	}
-	s := part(0)
-	for i := 1; i < n; i++ {
-		s += "\\" + part(i)
-	}
-	return s
+	return bytes.Join(parts, []byte{'\\'}), nil
 }
 
 // encodeNumberString renders a DS or IS value.
@@ -1158,10 +1165,9 @@ func encodeNumberString(elem *Element) ([]byte, error) {
 		return nil, nil
 	}
 	if mv, ok := elem.Value.(multiValue); ok {
-		items := mv.items()
-		parts := make([]string, len(items))
-		for i, item := range items {
-			part, err := numberStringPart(elem, item)
+		parts := make([]string, mv.Len())
+		for i := 0; i < mv.Len(); i++ {
+			part, err := numberStringPart(elem, mv.item(i))
 			if err != nil {
 				return nil, fmt.Errorf("godicom: %s %s value %d: %w", elem.Tag, elem.VR, i, err)
 			}
@@ -1413,8 +1419,21 @@ func reportUnstringableValue(elem *Element, st *writeState) error {
 //
 // The ok return is false when the value is stored as raw bytes: those carry no
 // claim about which VR semantic they follow, and guessing would produce
-// diagnostics about a value godicom never interpreted.
+// diagnostics about a value godicom never interpreted. It is also false for a
+// value whose Go type has no text form at all, which is what
+// reportUnstringableValue reports.
 func stringValueParts(elem *Element) ([]string, bool) {
+	if mv, ok := elem.Value.(multiValue); ok {
+		out := make([]string, mv.Len())
+		for i := 0; i < mv.Len(); i++ {
+			part, ok := textPart(mv.item(i))
+			if !ok {
+				return nil, false
+			}
+			out[i] = part
+		}
+		return out, true
+	}
 	switch v := elem.Value.(type) {
 	case string:
 		if valueAllowsBackslash(elem.VR) {
@@ -1423,39 +1442,44 @@ func stringValueParts(elem *Element) ([]string, bool) {
 		return strings.Split(v, "\\"), true
 	case []string:
 		return v, true
-	case *MultiValue[string]:
-		return v.Slice(), true
-	case PersonName:
-		return []string{v.String()}, true
-	case *MultiValue[PersonName]:
-		vals := v.Slice()
-		out := make([]string, len(vals))
-		for i, pn := range vals {
-			out[i] = pn.String()
-		}
-		return out, true
-	case UID:
-		return []string{string(v)}, true
-	case DA:
-		return []string{v.String()}, true
-	case TM:
-		return []string{v.String()}, true
-	case DT:
-		return []string{v.String()}, true
 	case []DA:
 		return dateTimeParts(len(v), func(i int) string { return v[i].String() }), true
 	case []TM:
 		return dateTimeParts(len(v), func(i int) string { return v[i].String() }), true
 	case []DT:
 		return dateTimeParts(len(v), func(i int) string { return v[i].String() }), true
-	case *MultiValue[DA]:
-		return dateTimeParts(v.Len(), func(i int) string { return v.Get(i).String() }), true
-	case *MultiValue[TM]:
-		return dateTimeParts(v.Len(), func(i int) string { return v.Get(i).String() }), true
-	case *MultiValue[DT]:
-		return dateTimeParts(v.Len(), func(i int) string { return v.Get(i).String() }), true
+	}
+	if part, ok := textPart(elem.Value); ok {
+		return []string{part}, true
 	}
 	return nil, false
+}
+
+// textPart returns the text of one value, as the validator measures and
+// pattern-checks it. The bool is false for a value with no text form this
+// package knows: a number (a US element is not validated as text), a caller's
+// own Stringer -- whose text this package cannot vouch for, which is what
+// reportUnstringableValue says -- a struct, or a pointer to something else.
+func textPart(val any) (string, bool) {
+	switch v := val.(type) {
+	case string:
+		return v, true
+	case UID:
+		return string(v), true
+	case PersonName:
+		return v.String(), true
+	case DA:
+		return v.String(), true
+	case TM:
+		return v.String(), true
+	case DT:
+		return v.String(), true
+	case DS:
+		return v.String(), true
+	case IS:
+		return v.String(), true
+	}
+	return "", false
 }
 
 // dateTimeParts collects the spelled forms of a multi-valued DA, TM or DT slice.
@@ -1476,7 +1500,23 @@ func encodePNWithCharsets(elem *Element, charsets []string) ([]byte, error) {
 		return nil, nil
 	}
 	useCharsets := needsCharsetEncode(charsets)
-	switch v := elem.Value.(type) {
+	// Same rule as the other text VRs: one MultiValue[T], walked through the
+	// interface, so MultiValue[string] encodes like MultiValue[PersonName].
+	if mv, ok := elem.Value.(multiValue); ok {
+		return joinValues(mv.Len(), func(i int) ([]byte, error) {
+			part, err := pnPart(elem, mv.item(i), useCharsets, charsets)
+			if err != nil {
+				return nil, fmt.Errorf("godicom: %s %s value %d: %w", elem.Tag, elem.VR, i, err)
+			}
+			return part, nil
+		})
+	}
+	return pnPart(elem, elem.Value, useCharsets, charsets)
+}
+
+// pnPart renders one Person Name value.
+func pnPart(elem *Element, val any, useCharsets bool, charsets []string) ([]byte, error) {
+	switch v := val.(type) {
 	case PersonName:
 		if useCharsets {
 			return EncodePersonNameWithCharsets(v, charsets), nil
@@ -1490,17 +1530,22 @@ func encodePNWithCharsets(elem *Element, charsets []string) ([]byte, error) {
 	case []byte:
 		// Already-encoded PN bytes (mirrors pydicom write_PN raw path).
 		return v, nil
-	case *MultiValue[PersonName]:
-		if useCharsets {
-			parts := make([][]byte, v.Len())
-			for i, pn := range v.Slice() {
-				parts[i] = EncodePersonNameWithCharsets(pn, charsets)
-			}
-			return bytes.Join(parts, []byte{'\\'}), nil
-		}
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Get(i).String() })), nil
 	}
-	return nil, unencodableValue(elem, elem.Value)
+	return nil, unencodableValue(elem, val)
+}
+
+// floatValue reduces one float value of any Go width to float64, which is the
+// width encodeFloats works in before narrowing to FL or FD.
+func floatValue(elem *Element, val any) (float64, error) {
+	switch x := val.(type) {
+	case float64:
+		return x, nil
+	case float32:
+		return float64(x), nil
+	case int:
+		return float64(x), nil
+	}
+	return 0, unencodableValue(elem, val)
 }
 
 func encodeFloats(elem *Element, le bool, size int) ([]byte, error) {
@@ -1509,31 +1554,30 @@ func encodeFloats(elem *Element, le bool, size int) ([]byte, error) {
 		order = binary.BigEndian
 	}
 
+	// A multi-valued element goes through the multiValue interface, so a US-style
+	// MultiValue[uint16] and a MultiValue[float64] both encode: the per-type cases
+	// this replaces listed two instantiations and refused the rest.
 	var floats []float64
-	switch v := elem.Value.(type) {
-	case float64:
-		floats = []float64{v}
-	case float32:
-		floats = []float64{float64(v)}
-	case int:
-		floats = []float64{float64(v)}
-	case *MultiValue[float64]:
-		floats = v.Slice()
-	case *MultiValue[any]:
-		for _, item := range v.Slice() {
-			switch x := item.(type) {
-			case float64:
-				floats = append(floats, x)
-			case float32:
-				floats = append(floats, float64(x))
-			case int:
-				floats = append(floats, float64(x))
-			default:
-				return nil, unencodableValue(elem, item)
+	if mv, ok := elem.Value.(multiValue); ok {
+		floats = make([]float64, mv.Len())
+		for i := 0; i < mv.Len(); i++ {
+			f, err := floatValue(elem, mv.item(i))
+			if err != nil {
+				return nil, err
 			}
+			floats[i] = f
 		}
-	default:
-		return nil, unencodableValue(elem, elem.Value)
+	} else {
+		switch v := elem.Value.(type) {
+		case float64:
+			floats = []float64{v}
+		case float32:
+			floats = []float64{float64(v)}
+		case int:
+			floats = []float64{float64(v)}
+		default:
+			return nil, unencodableValue(elem, elem.Value)
+		}
 	}
 
 	buf := make([]byte, len(floats)*size)
@@ -1547,6 +1591,34 @@ func encodeFloats(elem *Element, le bool, size int) ([]byte, error) {
 	return buf, nil
 }
 
+// intValue reduces one integer value of any Go width to uint64, which is the
+// width encodeInts range-checks against the VR before narrowing. Signedness is
+// not checked here: a negative int arrives as its two's complement bit pattern
+// and intFitsVR reads it back as int64.
+func intValue(elem *Element, val any) (uint64, error) {
+	switch x := val.(type) {
+	case int:
+		return uint64(x), nil
+	case int8:
+		return uint64(x), nil
+	case uint8:
+		return uint64(x), nil
+	case int16:
+		return uint64(x), nil
+	case uint16:
+		return uint64(x), nil
+	case uint32:
+		return uint64(x), nil
+	case int32:
+		return uint64(x), nil
+	case int64:
+		return uint64(x), nil
+	case uint64:
+		return x, nil
+	}
+	return 0, unencodableValue(elem, val)
+}
+
 func encodeInts(elem *Element, le bool, size int, signed bool) ([]byte, error) {
 	var order binary.ByteOrder = binary.LittleEndian
 	if !le {
@@ -1554,68 +1626,56 @@ func encodeInts(elem *Element, le bool, size int, signed bool) ([]byte, error) {
 	}
 
 	var ints []uint64
-	switch v := elem.Value.(type) {
-	case int:
-		ints = []uint64{uint64(v)}
-	case int8:
-		ints = []uint64{uint64(v)}
-	case uint8:
-		ints = []uint64{uint64(v)}
-	case int16:
-		ints = []uint64{uint64(v)}
-	case uint16:
-		ints = []uint64{uint64(v)}
-	case uint32:
-		ints = []uint64{uint64(v)}
-	case int32:
-		ints = []uint64{uint64(v)}
-	case int64:
-		ints = []uint64{uint64(v)}
-	case uint64:
-		ints = []uint64{v}
-	case *MultiValue[int]:
-		for _, x := range v.Slice() {
-			ints = append(ints, uint64(x))
-		}
-	case []int:
-		for _, x := range v {
-			ints = append(ints, uint64(x))
-		}
-	case []int64:
-		for _, x := range v {
-			ints = append(ints, uint64(x))
-		}
-	case []uint16:
-		for _, x := range v {
-			ints = append(ints, uint64(x))
-		}
-	case []uint32:
-		for _, x := range v {
-			ints = append(ints, uint64(x))
-		}
-	case []uint64:
-		ints = append(ints, v...)
-	case *MultiValue[int64]:
-		for _, x := range v.Slice() {
-			ints = append(ints, uint64(x))
-		}
-	case *MultiValue[uint64]:
-		ints = v.Slice()
-	case *MultiValue[any]:
-		for _, item := range v.Slice() {
-			switch x := item.(type) {
-			case int:
-				ints = append(ints, uint64(x))
-			case int64:
-				ints = append(ints, uint64(x))
-			case uint64:
-				ints = append(ints, x)
-			default:
-				return nil, unencodableValue(elem, item)
+	if mv, ok := elem.Value.(multiValue); ok {
+		ints = make([]uint64, mv.Len())
+		for i := 0; i < mv.Len(); i++ {
+			n, err := intValue(elem, mv.item(i))
+			if err != nil {
+				return nil, err
 			}
+			ints[i] = n
 		}
-	default:
-		return nil, unencodableValue(elem, elem.Value)
+	} else {
+		switch v := elem.Value.(type) {
+		case int:
+			ints = []uint64{uint64(v)}
+		case int8:
+			ints = []uint64{uint64(v)}
+		case uint8:
+			ints = []uint64{uint64(v)}
+		case int16:
+			ints = []uint64{uint64(v)}
+		case uint16:
+			ints = []uint64{uint64(v)}
+		case uint32:
+			ints = []uint64{uint64(v)}
+		case int32:
+			ints = []uint64{uint64(v)}
+		case int64:
+			ints = []uint64{uint64(v)}
+		case uint64:
+			ints = []uint64{v}
+		case []int:
+			for _, x := range v {
+				ints = append(ints, uint64(x))
+			}
+		case []int64:
+			for _, x := range v {
+				ints = append(ints, uint64(x))
+			}
+		case []uint16:
+			for _, x := range v {
+				ints = append(ints, uint64(x))
+			}
+		case []uint32:
+			for _, x := range v {
+				ints = append(ints, uint64(x))
+			}
+		case []uint64:
+			ints = append(ints, v...)
+		default:
+			return nil, unencodableValue(elem, elem.Value)
+		}
 	}
 
 	buf := make([]byte, len(ints)*size)
@@ -1675,6 +1735,18 @@ func unencodableValue(elem *Element, value any) error {
 		value, elem.VR, elem.Tag)
 }
 
+// tagValue reduces one attribute-tag value to a Tag. AT holds tags, and a caller
+// who wrote the tag as an int meant the same 32 bits.
+func tagValue(elem *Element, val any) (Tag, error) {
+	switch x := val.(type) {
+	case Tag:
+		return x, nil
+	case int:
+		return Tag(x), nil
+	}
+	return 0, unencodableValue(elem, val)
+}
+
 func encodeAT(elem *Element, le bool) ([]byte, error) {
 	var order binary.ByteOrder = binary.LittleEndian
 	if !le {
@@ -1682,36 +1754,30 @@ func encodeAT(elem *Element, le bool) ([]byte, error) {
 	}
 
 	var tags []Tag
-	switch v := elem.Value.(type) {
-	case Tag:
-		tags = []Tag{v}
-	case int:
-		tags = []Tag{Tag(v)}
-	case []Tag:
-		tags = v
-	case []int:
-		for _, x := range v {
-			tags = append(tags, Tag(x))
-		}
-	case *MultiValue[Tag]:
-		tags = v.Slice()
-	case *MultiValue[int]:
-		for _, x := range v.Slice() {
-			tags = append(tags, Tag(x))
-		}
-	case *MultiValue[any]:
-		for _, item := range v.Slice() {
-			switch x := item.(type) {
-			case Tag:
-				tags = append(tags, x)
-			case int:
-				tags = append(tags, Tag(x))
-			default:
-				return nil, unencodableValue(elem, item)
+	if mv, ok := elem.Value.(multiValue); ok {
+		tags = make([]Tag, mv.Len())
+		for i := 0; i < mv.Len(); i++ {
+			t, err := tagValue(elem, mv.item(i))
+			if err != nil {
+				return nil, err
 			}
+			tags[i] = t
 		}
-	default:
-		return nil, unencodableValue(elem, elem.Value)
+	} else {
+		switch v := elem.Value.(type) {
+		case Tag:
+			tags = []Tag{v}
+		case int:
+			tags = []Tag{Tag(v)}
+		case []Tag:
+			tags = v
+		case []int:
+			for _, x := range v {
+				tags = append(tags, Tag(x))
+			}
+		default:
+			return nil, unencodableValue(elem, elem.Value)
+		}
 	}
 
 	// PS3.5 7.1.1: AT is a pair of 16-bit values (group then element), not one
