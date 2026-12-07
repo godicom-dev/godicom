@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `DecodeDatasetStrict`, `DecodeDatasetContextStrict`,
+  `DecodeDatasetEncodingStrict` and `DecodeDatasetEncodingContextStrict`: the
+  four in-memory dataset decoders with truncation as an error. A value or
+  element header that claims more bytes than the buffer holds now fails the
+  decode with a `Diagnostic` instead of yielding the elements parsed before
+  the cut, so a C-STORE handler cannot mistake a short instance for a valid
+  one. `errors.As` reaches the diagnostic for the tag, offset and lengths.
+  The four existing entry points keep their tolerant behaviour: a caller
+  inspecting a partly written file still gets what was parsed. Only the two
+  truncation kinds are refused on the Strict path; other diagnostics stay
+  information
+
 ## [0.40.0] - 2026-11-13
 
 The last of pydicom's config surface that godicom lacked: hooks and the
