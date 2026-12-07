@@ -350,6 +350,28 @@ data, err := ds.Encode(uid.ExplicitVRLittleEndian)
 parsed, err := godicom.DecodeDataset(data, uid.ExplicitVRLittleEndian)
 ```
 
+These four entry points stop at a value whose declared length runs past the
+buffer and return what was parsed before it. That is useful when inspecting a
+file that was only partly written, and wrong for bytes a peer just sent: an
+instance cut short by a network peer otherwise decodes into a dataset that
+looks complete. The `Strict` forms turn the same truncation into an error:
+
+```go
+parsed, err := godicom.DecodeDatasetStrict(peerBytes, uid.ExplicitVRLittleEndian)
+if err != nil {
+	var d godicom.Diagnostic
+	if errors.As(err, &d) {
+		log.Printf("truncated dataset at %s: %s (need %d, have %d)", d.Tag, d.Kind, d.Need, d.Have)
+	}
+	return err
+}
+```
+
+`DecodeDatasetContextStrict`, `DecodeDatasetEncodingStrict` and
+`DecodeDatasetEncodingContextStrict` are the other three forms. Only truncation
+is refused; a VR that disagrees with the dictionary stays information, as it
+does on the tolerant path.
+
 Part 10 files in memory:
 
 ```go
