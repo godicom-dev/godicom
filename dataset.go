@@ -918,7 +918,8 @@ func (d *Dataset) String() string {
 }
 
 // Top returns a string representation of only top-level elements.
-// Mirrors pydicom Dataset.top.
+// Mirrors pydicom Dataset.top, whose body is
+// `return self._pretty_str(top_level_only=True)` -- a string, not a dataset.
 func (d *Dataset) Top() string {
 	return d.prettyString(0, true)
 }
