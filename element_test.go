@@ -71,7 +71,7 @@ func TestDataElementReprValue(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		element  *DataElement
+		element  *Element
 		expected string
 	}{
 		{
@@ -142,7 +142,7 @@ func TestDataElementString(t *testing.T) {
 func TestDataElementNameFallbacks(t *testing.T) {
 	tests := []struct {
 		name     string
-		element  *DataElement
+		element  *Element
 		expected string
 	}{
 		{
@@ -180,7 +180,7 @@ func TestDataElementVMAdditionalTypes(t *testing.T) {
 	seq := NewSequence([]*Dataset{NewDataset(), NewDataset()})
 	tests := []struct {
 		name     string
-		element  *DataElement
+		element  *Element
 		expected int
 	}{
 		{

@@ -487,7 +487,7 @@ func (fs *FileSet) CopyTo(root string, opts *WriteDICOMDIROptions) (*FileSet, er
 	// originals go back afterwards, so copying does not move the File-set it
 	// copied.
 	type hadFileID struct {
-		elem *DataElement
+		elem *Element
 		ok   bool
 	}
 	before := make([]hadFileID, len(fs.instances))

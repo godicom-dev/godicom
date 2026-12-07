@@ -661,7 +661,7 @@ func writeDatasetState(fp *dicomIO, ds *Dataset, cc codecContext, reencodeValues
 	return nil
 }
 
-func writeElementFromRaw(fp *dicomIO, elem *DataElement, cc codecContext) error {
+func writeElementFromRaw(fp *dicomIO, elem *Element, cc codecContext) error {
 	if !cc.IsImplicitVR && IsAmbiguousVR(elem.VR) {
 		return fmt.Errorf(
 			"godicom: cannot write ambiguous VR %q for tag %s; set the correct VR or resolve it with CorrectAmbiguousVR",
@@ -731,11 +731,11 @@ func writeElementFromRaw(fp *dicomIO, elem *DataElement, cc codecContext) error 
 	return nil
 }
 
-func writeElement(fp *dicomIO, elem *DataElement, cc codecContext, reencodeValues bool) error {
+func writeElement(fp *dicomIO, elem *Element, cc codecContext, reencodeValues bool) error {
 	return writeElementState(fp, elem, cc, reencodeValues, newWriteState())
 }
 
-func writeElementState(fp *dicomIO, elem *DataElement, cc codecContext, reencodeValues bool, st *writeState) error {
+func writeElementState(fp *dicomIO, elem *Element, cc codecContext, reencodeValues bool, st *writeState) error {
 	if st == nil {
 		st = newWriteState()
 	}
@@ -961,7 +961,7 @@ func padToEven(vr VR, encoded []byte) []byte {
 // for -- rather than letting a value godicom's own validators reject reach the
 // file. A value that is merely misspelled for its VR goes to st's diagnostic
 // hook instead, which decides whether to write it or fail.
-func encodeValue(elem *DataElement, cc codecContext, st *writeState) ([]byte, error) {
+func encodeValue(elem *Element, cc codecContext, st *writeState) ([]byte, error) {
 	if elem.Value == nil {
 		return nil, nil
 	}
@@ -1050,7 +1050,7 @@ func encodeValue(elem *DataElement, cc codecContext, st *writeState) ([]byte, er
 // patient data. A type that implements Stringer is still accepted, because such
 // a type has declared its own string form -- but reportInvalidStringValue flags
 // it, since that form is not something this package can check.
-func encodeStringWithCharsets(elem *DataElement, charsets []string) ([]byte, error) {
+func encodeStringWithCharsets(elem *Element, charsets []string) ([]byte, error) {
 	if elem.Value == nil {
 		return nil, nil
 	}
@@ -1151,7 +1151,7 @@ func joinStringParts(n int, part func(int) string) string {
 // Multi-valued elements are walked through the multiValue interface rather than
 // one case per MultiValue[T]; the per-type cases this replaced had already
 // missed MultiValue[int64] and MultiValue[uint64].
-func encodeNumberString(elem *DataElement) ([]byte, error) {
+func encodeNumberString(elem *Element) ([]byte, error) {
 	if elem.Value == nil {
 		return nil, nil
 	}
@@ -1177,7 +1177,7 @@ func encodeNumberString(elem *DataElement) ([]byte, error) {
 // numberStringPart renders one DS or IS value by its own Go type. DS and IS both
 // hold text on the wire, so a string passes through untouched and is measured by
 // the validator; every numeric type is spelled the way its VR spells it.
-func numberStringPart(elem *DataElement, val interface{}) (string, error) {
+func numberStringPart(elem *Element, val interface{}) (string, error) {
 	switch x := val.(type) {
 	case string:
 		return x, nil
@@ -1265,7 +1265,7 @@ func formatDecimalString(vr VR, val float64) (string, error) {
 // would fail every check for the separator alone. An empty part is not reported:
 // PS3.5 allows an absent value in a multi-valued element, and pydicom's
 // validators skip it too.
-func reportInvalidNumberString(elem *DataElement, encoded []byte, st *writeState) error {
+func reportInvalidNumberString(elem *Element, encoded []byte, st *writeState) error {
 	if len(encoded) == 0 || (elem.VR != VRDS && elem.VR != VRIS) {
 		return nil
 	}
@@ -1342,7 +1342,7 @@ func numberStringReason(vr VR, part string) error {
 // GB18030-declared dataset would otherwise be measured in the wrong units, and
 // counting its characters after encoding is not possible without decoding it
 // back with a character set this function is not given.
-func reportInvalidStringValue(elem *DataElement, st *writeState) error {
+func reportInvalidStringValue(elem *Element, st *writeState) error {
 	if st == nil || elem.Value == nil {
 		return nil
 	}
@@ -1390,7 +1390,7 @@ func reportInvalidStringValue(elem *DataElement, st *writeState) error {
 // alone. Being unable to check a value is a reason to say so, not a reason to
 // say nothing -- the caller is the only one who can decide whether that Stringer
 // produces DICOM text.
-func reportUnstringableValue(elem *DataElement, st *writeState) error {
+func reportUnstringableValue(elem *Element, st *writeState) error {
 	d := Diagnostic{
 		Kind: DiagnosticInvalidValue,
 		Tag:  elem.Tag,
@@ -1412,7 +1412,7 @@ func reportUnstringableValue(elem *DataElement, st *writeState) error {
 // The ok return is false when the value is stored as raw bytes: those carry no
 // claim about which VR semantic they follow, and guessing would produce
 // diagnostics about a value godicom never interpreted.
-func stringValueParts(elem *DataElement) ([]string, bool) {
+func stringValueParts(elem *Element) ([]string, bool) {
 	switch v := elem.Value.(type) {
 	case string:
 		if valueAllowsBackslash(elem.VR) {
@@ -1469,7 +1469,7 @@ func dateTimeParts(n int, at func(int) string) []string {
 // encodeStringWithCharsets it refuses an unrenderable Go type rather than
 // formatting it: a PN element holding an int used to reach the file as "42",
 // which reads back as a patient name nobody wrote.
-func encodePNWithCharsets(elem *DataElement, charsets []string) ([]byte, error) {
+func encodePNWithCharsets(elem *Element, charsets []string) ([]byte, error) {
 	if elem.Value == nil {
 		return nil, nil
 	}
@@ -1501,7 +1501,7 @@ func encodePNWithCharsets(elem *DataElement, charsets []string) ([]byte, error) 
 	return nil, unencodableValue(elem, elem.Value)
 }
 
-func encodeFloats(elem *DataElement, le bool, size int) ([]byte, error) {
+func encodeFloats(elem *Element, le bool, size int) ([]byte, error) {
 	var order binary.ByteOrder = binary.LittleEndian
 	if !le {
 		order = binary.BigEndian
@@ -1545,7 +1545,7 @@ func encodeFloats(elem *DataElement, le bool, size int) ([]byte, error) {
 	return buf, nil
 }
 
-func encodeInts(elem *DataElement, le bool, size int, signed bool) ([]byte, error) {
+func encodeInts(elem *Element, le bool, size int, signed bool) ([]byte, error) {
 	var order binary.ByteOrder = binary.LittleEndian
 	if !le {
 		order = binary.BigEndian
@@ -1668,12 +1668,12 @@ func intFitsVR(v uint64, size int, signed bool) bool {
 // element's VR. Before this existed the encoders returned nil for such a value
 // and the writer emitted a zero-length element, which turns a type mistake into
 // data loss that only a reader can notice.
-func unencodableValue(elem *DataElement, value any) error {
+func unencodableValue(elem *Element, value any) error {
 	return fmt.Errorf("godicom: cannot encode %T value as %s for tag %s",
 		value, elem.VR, elem.Tag)
 }
 
-func encodeAT(elem *DataElement, le bool) ([]byte, error) {
+func encodeAT(elem *Element, le bool) ([]byte, error) {
 	var order binary.ByteOrder = binary.LittleEndian
 	if !le {
 		order = binary.BigEndian
@@ -1723,7 +1723,7 @@ func encodeAT(elem *DataElement, le bool) ([]byte, error) {
 	return buf, nil
 }
 
-func encodeBytes(elem *DataElement) ([]byte, error) {
+func encodeBytes(elem *Element) ([]byte, error) {
 	if elem.Value == nil {
 		return nil, nil
 	}

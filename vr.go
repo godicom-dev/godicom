@@ -64,7 +64,6 @@ var (
 	BytesVR          = map[VR]bool{VROB: true, VROD: true, VROF: true, VROL: true, VROV: true, VROW: true, VRUN: true}
 	FloatVR          = map[VR]bool{VRDS: true, VRFD: true, VRFL: true}
 	IntVR            = map[VR]bool{VRAT: true, VRIS: true, VRSL: true, VRSS: true, VRSV: true, VRUL: true, VRUS: true, VRUV: true}
-	ListVR           = map[VR]bool{VRSQ: true}
 	DefaultCharsetVR = map[VR]bool{VRAE: true, VRAS: true, VRCS: true, VRDA: true, VRDS: true, VRDT: true, VRIS: true, VRTM: true, VRUI: true, VRUR: true}
 	CustomCharsetVR  = map[VR]bool{VRLO: true, VRLT: true, VRPN: true, VRSH: true, VRST: true, VRUC: true, VRUT: true}
 	StrVR            = func() map[VR]bool {
@@ -75,16 +74,6 @@ var (
 		for k, v := range CustomCharsetVR {
 			m[k] = v
 		}
-		return m
-	}()
-	AllowBackslash = func() map[VR]bool {
-		m := make(map[VR]bool)
-		for k, v := range BytesVR {
-			m[k] = v
-		}
-		m[VRLT] = true
-		m[VRST] = true
-		m[VRUT] = true
 		return m
 	}()
 )
@@ -104,17 +93,6 @@ var ExplicitVRLength32 = func() map[VR]bool {
 	m := make(map[VR]bool)
 	for vr := range StandardVRs {
 		if !ExplicitVRLength16[vr] {
-			m[vr] = true
-		}
-	}
-	return m
-}()
-
-// BufferableVRs are VRs that support buffered values.
-var BufferableVRs = func() map[VR]bool {
-	m := make(map[VR]bool)
-	for vr := range BytesVR {
-		if vr != VRUN {
 			m[vr] = true
 		}
 	}

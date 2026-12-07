@@ -190,11 +190,11 @@ func TestValidateFileMetaDoesNotMutateWhenNotEnforcing(t *testing.T) {
 	meta := NewFileMetaDataset()
 	meta.SetString(MustTag("MediaStorageSOPClassUID"), "1.1")
 
-	before := len(meta.Elements())
+	before := meta.Len()
 	if err := ValidateFileMeta(meta, false); err != nil {
 		t.Fatalf("ValidateFileMeta(_, false) error = %v", err)
 	}
-	if after := len(meta.Elements()); after != before {
+	if after := meta.Len(); after != before {
 		t.Fatalf("validate without enforcing added %d elements", after-before)
 	}
 }

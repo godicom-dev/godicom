@@ -9,7 +9,7 @@ import (
 // edits are collected before any of them is applied, so a decode failure leaves
 // the dataset exactly as it was.
 type reinterpretEdit struct {
-	elem  *DataElement
+	elem  *Element
 	value interface{}
 }
 

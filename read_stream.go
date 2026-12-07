@@ -181,7 +181,7 @@ func readReaderAt(ctx context.Context, ra io.ReaderAt, size int64, filename stri
 		cc.IsImplicitVR = !v.hasExplicitVR(pos)
 	}
 
-	allElements := make([]*DataElement, 0)
+	allElements := make([]*Element, 0)
 	cc.Charsets = []string{DefaultCharacterSet}
 	// No in-memory copy of the file: deferred loads reopen filename, or re-read
 	// through ra when there is no path to reopen (a non-*os.File ReadSeeker).
@@ -558,7 +558,7 @@ func finishDeflated(
 	ctx context.Context,
 	inflated []byte,
 	preamble []byte,
-	metaElems []*DataElement,
+	metaElems []*Element,
 	filename string,
 	modTime int64,
 	opts *ReadOptions,
@@ -602,7 +602,7 @@ func finishDeflated(
 }
 
 func assembleFileDataset(
-	allElements []*DataElement,
+	allElements []*Element,
 	preamble []byte,
 	filename string,
 	modTime int64,

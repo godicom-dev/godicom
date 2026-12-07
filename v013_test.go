@@ -48,7 +48,7 @@ func TestChangedCharacterSet(t *testing.T) {
 // mustEncodePN and mustEncodeText keep the pydicom-ported cases below focused
 // on the bytes they compare. Both encoders now return an error for a value they
 // cannot render, and none of these cases is about that path.
-func mustEncodePN(t *testing.T, elem *DataElement, charsets []string) []byte {
+func mustEncodePN(t *testing.T, elem *Element, charsets []string) []byte {
 	t.Helper()
 	out, err := encodePNWithCharsets(elem, charsets)
 	if err != nil {
@@ -57,7 +57,7 @@ func mustEncodePN(t *testing.T, elem *DataElement, charsets []string) []byte {
 	return out
 }
 
-func mustEncodeText(t *testing.T, elem *DataElement, charsets []string) []byte {
+func mustEncodeText(t *testing.T, elem *Element, charsets []string) []byte {
 	t.Helper()
 	out, err := encodeStringWithCharsets(elem, charsets)
 	if err != nil {

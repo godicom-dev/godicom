@@ -345,7 +345,7 @@ func readDeferSize(opts *ReadOptions) uint32 {
 	return opts.DeferSize
 }
 
-func creatorStringFromElement(elem *DataElement) string {
+func creatorStringFromElement(elem *Element) string {
 	if elem == nil || elem.Value == nil {
 		return ""
 	}
@@ -359,7 +359,7 @@ func creatorStringFromElement(elem *DataElement) string {
 	}
 }
 
-func privateCreatorFromElements(elements []*DataElement, tag Tag) string {
+func privateCreatorFromElements(elements []*Element, tag Tag) string {
 	creatorTag := tag.PrivateCreator()
 	for i := len(elements) - 1; i >= 0; i-- {
 		if elements[i].Tag == creatorTag {
@@ -424,7 +424,7 @@ func readBytes(ctx context.Context, data []byte, filename string, modTime int64,
 	}
 
 	// Read all elements in one pass, then separate file meta
-	allElements := make([]*DataElement, 0)
+	allElements := make([]*Element, 0)
 	cc.Charsets = []string{DefaultCharacterSet}
 	readCtx := &readContext{
 		data:                 data,
@@ -727,7 +727,7 @@ func propagateEncoding(ds *Dataset, enc EncodingInfo) {
 	}
 }
 
-func determineTransferSyntaxFromElements(elements []*DataElement) UID {
+func determineTransferSyntaxFromElements(elements []*Element) UID {
 	for _, elem := range elements {
 		if elem.Tag == MustTag(0x00020010) {
 			if uid, ok := elem.Value.(UID); ok {
@@ -1137,7 +1137,7 @@ func cloneElementBytes(value []byte) []byte {
 	return append([]byte(nil), value...)
 }
 
-func assignElementBytes(elem *DataElement, value []byte, vr VR, cc codecContext, rc *readContext, valueStart int64) error {
+func assignElementBytes(elem *Element, value []byte, vr VR, cc codecContext, rc *readContext, valueStart int64) error {
 	elem.RawValue = cloneElementBytes(value)
 	var decodeCharsets []string
 	if vrUsesCharacterSet(vr) {

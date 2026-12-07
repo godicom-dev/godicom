@@ -72,7 +72,7 @@ func TestDSWriteRoundtrip(t *testing.T) {
 // mustEncodeNumberString is encodeNumberString for the values that must encode.
 // encodeNumberString only errors on a value its VR cannot represent at all; the
 // tests that exercise that path call it directly.
-func mustEncodeNumberString(t *testing.T, elem *DataElement) string {
+func mustEncodeNumberString(t *testing.T, elem *Element) string {
 	t.Helper()
 	out, err := encodeNumberString(elem)
 	if err != nil {

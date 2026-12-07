@@ -77,7 +77,7 @@ func parseDatasetMap(raw map[string]rawElement, opts options) (*godicom.Dataset,
 	return ds, nil
 }
 
-func parseElement(key string, raw rawElement, opts options) (*godicom.DataElement, error) {
+func parseElement(key string, raw rawElement, opts options) (*godicom.Element, error) {
 	tagValue, err := strconv.ParseUint(key, 16, 32)
 	if err != nil {
 		return nil, fmt.Errorf("dicomjson: data element %q could not be loaded from JSON: %w", key, err)
@@ -130,7 +130,7 @@ func parseRegularElement(
 	vr godicom.VR,
 	data json.RawMessage,
 	opts options,
-) (*godicom.DataElement, error) {
+) (*godicom.Element, error) {
 	var values []json.RawMessage
 	if err := json.Unmarshal(data, &values); err != nil {
 		return nil, fmt.Errorf("dicomjson: Value of data element %s must be a list: %w", tag, err)
@@ -239,7 +239,7 @@ func parseValue(tag godicom.Tag, vr godicom.VR, data json.RawMessage) (interface
 	return raw, nil
 }
 
-func parseInlineBinaryElement(tag godicom.Tag, vr godicom.VR, data json.RawMessage) (*godicom.DataElement, error) {
+func parseInlineBinaryElement(tag godicom.Tag, vr godicom.VR, data json.RawMessage) (*godicom.Element, error) {
 	s, err := stringOrFirstString(data, "InlineBinary", tag)
 	if err != nil {
 		return nil, err
@@ -261,7 +261,7 @@ func parseBulkDataURIElement(
 	vr godicom.VR,
 	data json.RawMessage,
 	opts options,
-) (*godicom.DataElement, error) {
+) (*godicom.Element, error) {
 	uri, err := stringOrFirstString(data, "BulkDataURI", tag)
 	if err != nil {
 		return nil, err

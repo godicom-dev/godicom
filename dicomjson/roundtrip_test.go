@@ -211,7 +211,7 @@ func (e *datasetDiff) Error() string {
 	return e.msg
 }
 
-func elementsJSONEqual(a, b *godicom.DataElement) bool {
+func elementsJSONEqual(a, b *godicom.Element) bool {
 	if a.Tag != b.Tag || a.VR != b.VR {
 		return false
 	}

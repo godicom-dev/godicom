@@ -306,7 +306,7 @@ func (fs *FileSet) dicomdirFileMeta(forceImplicit bool) (*FileMetaDataset, error
 
 // ensureOffsetElement returns the offset element tg, adding it when the
 // dataset does not have one.
-func ensureOffsetElement(ds *Dataset, tg Tag) (*DataElement, error) {
+func ensureOffsetElement(ds *Dataset, tg Tag) (*Element, error) {
 	if elem, ok := ds.Get(tg); ok && elem != nil {
 		return elem, nil
 	}

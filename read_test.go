@@ -480,7 +480,7 @@ func TestReadFileDeferSize(t *testing.T) {
 		t.Errorf("too few elements: %d", ds.Len())
 	}
 
-	var pixelElem *DataElement
+	var pixelElem *Element
 	for _, elem := range ds.Iter() {
 		if elem.Tag == MustTag("PixelData") {
 			pixelElem = elem

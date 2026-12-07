@@ -72,7 +72,7 @@ func TestRead_DeferSizeReloadsFromFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var pixelElem *DataElement
+	var pixelElem *Element
 	for _, elem := range ds.Iter() {
 		if elem.Tag == MustTag("PixelData") {
 			pixelElem = elem
@@ -108,7 +108,7 @@ func TestRead_DeferSizeReloadsFromSeeker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var pixelElem *DataElement
+	var pixelElem *Element
 	for _, elem := range ds.Iter() {
 		if elem.Tag == MustTag("PixelData") {
 			pixelElem = elem

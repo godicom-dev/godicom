@@ -67,7 +67,7 @@ func datasetToMap(ds *godicom.Dataset, opts options) (map[string]Element, error)
 	return out, nil
 }
 
-func elementToJSON(elem *godicom.DataElement, opts options) (Element, error) {
+func elementToJSON(elem *godicom.Element, opts options) (Element, error) {
 	out := Element{VR: string(elem.VR)}
 
 	// Binary VRs are checked before the empty-value guard below: an element that
@@ -106,7 +106,7 @@ func elementToJSON(elem *godicom.DataElement, opts options) (Element, error) {
 	return out, nil
 }
 
-func elementValues(elem *godicom.DataElement, opts options) ([]json.RawMessage, error) {
+func elementValues(elem *godicom.Element, opts options) ([]json.RawMessage, error) {
 	if elem.VR == godicom.VRSQ {
 		seq, ok := elem.Value.(*godicom.Sequence)
 		if !ok || seq == nil || seq.IsEmpty() {
@@ -213,7 +213,7 @@ func personNameComponents(pn godicom.PersonName) map[string]string {
 	return components
 }
 
-func binaryValue(elem *godicom.DataElement) []byte {
+func binaryValue(elem *godicom.Element) []byte {
 	if elem.RawValue != nil {
 		return elem.RawValue
 	}

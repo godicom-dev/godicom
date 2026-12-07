@@ -2,7 +2,7 @@ package godicom
 
 // Ports of pydicom TestDataElementValidation (tests/test_dataelem.py). The
 // Python class also checks what happens when a value of the wrong Python type
-// reaches a DataElement; Go's type system makes that case inexpressible, so
+// reaches a Element; Go's type system makes that case inexpressible, so
 // those parameters have no counterpart and are noted where they would have been.
 //
 // pydicom's own test method names for UI and UR are swapped (test_invalid_ui

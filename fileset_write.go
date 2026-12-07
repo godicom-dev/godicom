@@ -449,7 +449,7 @@ func checkRecordDataset(ds *Dataset, keywords ...string) error {
 }
 
 // copyElement returns a new element holding the same value as elem.
-func copyElement(tg Tag, elem *DataElement) *DataElement {
+func copyElement(tg Tag, elem *Element) *Element {
 	return NewDataElement(tg, elem.VR, elem.Value)
 }
 

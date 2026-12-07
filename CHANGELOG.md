@@ -19,6 +19,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   inspecting a partly written file still gets what was parsed. Only the two
   truncation kinds are refused on the Strict path; other diagnostics stay
   information
+- `Dataset.GetStrings`: every value of a multi-valued element as a string, in
+  order. `GetString` refuses a multi-valued element because it has no single
+  value -- `ImageType` (CS, VM 2) used to come back as `"&{[ORIGINAL PRIMARY]}"`
+  -- and this is the method that reads those. A single-valued element returns a
+  one-element slice, so a caller does not have to branch on VM
+
+### Changed
+- `Dataset.GetString` no longer formats a value it does not understand with
+  `%v`. It renders a single number or boolean in its DICOM spelling (`Rows` US
+  512 is `"512"`) and reports `false` for a multi-valued element, raw bytes, a
+  sequence and any other composite, where it used to answer `ok=true` with Go's
+  print format. Use `GetStrings` for the multi-valued case
+- The writer refuses a value it cannot encode instead of printing it. `LO`
+  holding `[]int{1, 2}` was written as `"[1 2]"` and `PN` holding `42` as
+  `"42"`, with no diagnostic even under `ValidationRaise`: the `%v` fallback in
+  the text and number-string encoders now returns an error naming the Go type,
+  the VR and the tag, and the string validator reports the value it could not
+  split instead of skipping it. A VR that is neither standard nor ambiguous is
+  an error as well, because writing its value as text puts bytes in the file
+  under a VR no reader knows
+- `Element.VM` counts the values the decoder actually produces. It switched
+  on a fixed list of `MultiValue[T]` instantiations that had gone stale -- a
+  multi-valued US decodes to `MultiValue[uint64]`, the list stopped at
+  `uint32`, so a three-valued LUT Descriptor reported VM 1 where pydicom
+  reports 3. It asks the container through an interface now, and a plain slice
+  is counted by its length
+- `Element.Equal` compares DICOM values rather than their printed form. It
+  ended in `fmt.Sprintf("%v", a) == fmt.Sprintf("%v", b)`, so
+  `MultiValue[string]{"A", "B"}` printed `"&{[A B]}"` and never equalled
+  `[]string{"A", "B"}`. Text (including `UID`, `DA`, `TM`, `DT`, `PersonName`),
+  integers of either sign, floats (`DS` among them) and tags are compared as
+  themselves, matching pydicom's `__eq__`
+
+### Removed
+- `DataElement`: use `Element`. A second name for one type only invited callers
+  to wonder which one the library meant. `NewDataElement` still exists and
+  returns `*Element`; it is the same constructor as `NewElement` under the name
+  pydicom uses, and the two collapse when the pydicom-derived names are retired
+- `Dataset.Elements`: use `Iter` for the elements in tag order, or `Len` for a
+  count. It returned a copy of the map, which `Iter` and `Len` already provide
+  without the copy
+- `CheckBuffer`, `BufferLength`, `BufferEquality`, `pathFromPathlike`,
+  `unackTag` and `readUndefinedLengthValue` (all of `buffer.go`): no caller
+  outside their own tests, and each answered something the library does not
+  mean -- `CheckBuffer` returned nil for everything, `BufferLength` returned
+  `0, nil` for a type it did not recognise, `pathFromPathlike` documented an
+  absolute path and returned its argument, and `readUndefinedLengthValue`
+  skipped the value and returned an empty slice
+- `ListVR`, `AllowBackslash` and `BufferableVRs`: unreferenced. `AllowBackslash`
+  also gave a different answer than `valueAllowsBackslash`, which stays as the
+  single statement of the backslash rule
 
 ## [0.40.0] - 2026-11-13
 

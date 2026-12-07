@@ -10,7 +10,7 @@ import (
 	"github.com/godicom-dev/godicom"
 )
 
-func parseUnknownInlineBinary(tag godicom.Tag, value []byte) (*godicom.DataElement, bool, error) {
+func parseUnknownInlineBinary(tag godicom.Tag, value []byte) (*godicom.Element, bool, error) {
 	vr := godicom.LookupVR(tag)
 	if vr == "" || vr == godicom.VRUN {
 		return nil, false, nil

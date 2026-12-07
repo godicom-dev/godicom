@@ -221,7 +221,7 @@ func (f *FileInstance) TransferSyntaxUID() (string, bool) {
 
 // Get returns the element with tg from this instance's directory records,
 // searching from the instance record up through its ancestors.
-func (f *FileInstance) Get(tg Tag) (*DataElement, bool) {
+func (f *FileInstance) Get(tg Tag) (*Element, bool) {
 	if f == nil || f.Node == nil {
 		return nil, false
 	}
@@ -571,7 +571,7 @@ func directoryOffset(ds *Dataset, tg Tag) uint64 {
 	}
 }
 
-func elementString(elem *DataElement) string {
+func elementString(elem *Element) string {
 	if elem == nil || elem.Value == nil {
 		return ""
 	}

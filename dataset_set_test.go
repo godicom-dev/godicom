@@ -277,7 +277,7 @@ func TestSetters_RejectKindMismatch(t *testing.T) {
 			if err := tc.set(ds); err == nil {
 				t.Fatal("expected a VR/kind mismatch error")
 			}
-			if len(ds.Elements()) != 0 {
+			if ds.Len() != 0 {
 				t.Fatal("rejected set must not store the element")
 			}
 		})

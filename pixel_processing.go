@@ -328,7 +328,7 @@ func asInt(v interface{}) (int, bool) {
 	}
 }
 
-func unpackLUTData(elem *DataElement, nrEntries int, littleEndian bool) ([]uint16, error) {
+func unpackLUTData(elem *Element, nrEntries int, littleEndian bool) ([]uint16, error) {
 	switch v := elem.Value.(type) {
 	case []int:
 		out := make([]uint16, len(v))

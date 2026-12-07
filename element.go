@@ -24,9 +24,6 @@ type Element struct {
 	PrivateCreator    string
 }
 
-// DataElement is an alias for Element.
-type DataElement = Element
-
 func NewElement(tag Tag, vr VR, value interface{}) *Element {
 	return &Element{
 		Tag:   tag,
@@ -36,7 +33,12 @@ func NewElement(tag Tag, vr VR, value interface{}) *Element {
 }
 
 // NewDataElement creates a DICOM data element.
-func NewDataElement(tag Tag, vr VR, value interface{}) *DataElement {
+//
+// It is the same constructor as NewElement under the name pydicom's
+// DataElement uses. The two will be collapsed when the pydicom-derived names
+// are retired; the alias type it used to return is gone, because a second name
+// for Element only invited callers to wonder which one the library meant.
+func NewDataElement(tag Tag, vr VR, value interface{}) *Element {
 	return NewElement(tag, vr, value)
 }
 
@@ -116,7 +118,7 @@ func (e *Element) Keyword() string {
 	return ""
 }
 
-// VM returns the value multiplicity, mirroring pydicom DataElement.VM.
+// VM returns the value multiplicity, mirroring pydicom Element.VM.
 //
 // The multi-valued cases go through the multiValue interface rather than one
 // case per MultiValue[T], because that enumeration had already gone stale: the

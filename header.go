@@ -99,7 +99,7 @@ func uint32At(data []byte, off int64, littleEndian bool) uint32 {
 // elementsResolver resolves VRs against rc's dictionary and the private creators
 // found among the elements parsed so far, which is what the top-level readers
 // have.
-func elementsResolver(rc *readContext, elements *[]*DataElement) vrResolver {
+func elementsResolver(rc *readContext, elements *[]*Element) vrResolver {
 	return vrResolver{
 		dict:    rc.dictionary(),
 		creator: func(t Tag) string { return privateCreatorFromElements(*elements, t) },

@@ -110,18 +110,33 @@ func TestDatasetIter(t *testing.T) {
 	}
 }
 
-func TestDatasetElementsReturnsCopy(t *testing.T) {
+// Iter hands out a fresh slice each call. Reshaping that slice -- appending to
+// it, sorting it, replacing an entry -- must not reach the dataset's own
+// ordering or membership, or a caller sorting a listing would reorder the
+// dataset it was reading.
+func TestDatasetIterReturnsFreshSlice(t *testing.T) {
 	ds := NewDataset()
-	tag := MustTag(0x00100010)
-	ds.Set(NewDataElement(tag, VRPN, "Test^Name"))
+	nameTag := MustTag(0x00100010)
+	idTag := MustTag(0x00100020)
+	ds.Set(NewDataElement(nameTag, VRPN, "Test^Name"))
+	ds.Set(NewDataElement(idTag, VRLO, "ID"))
 
-	elements := ds.Elements()
-	if len(elements) != 1 {
-		t.Fatalf("len(Elements) = %d, want 1", len(elements))
+	first := ds.Iter()
+	if len(first) != 2 {
+		t.Fatalf("len(Iter) = %d, want 2", len(first))
 	}
-	delete(elements, tag)
-	if !ds.Has(tag) {
-		t.Fatal("mutating Elements map changed dataset")
+	first[0] = nil
+	first = append(first, NewElement(MustTag(0x00100030), VRDA, "19000101"))
+
+	second := ds.Iter()
+	if len(second) != 2 {
+		t.Fatalf("after mutating the slice, len(Iter) = %d, want 2", len(second))
+	}
+	if second[0] == nil {
+		t.Fatal("mutating the returned slice changed the dataset")
+	}
+	if !ds.Has(nameTag) || !ds.Has(idTag) {
+		t.Fatal("mutating the returned slice changed membership")
 	}
 }
 

@@ -15,10 +15,10 @@ import (
 // scripts/check_validation.py prints them -- and are ported as literals.
 //
 // The finding that shapes this file: pydicom's read never validates a value.
-// Elements come back raw, and the mode governs the DataElement a caller later
+// Elements come back raw, and the mode governs the Element a caller later
 // constructs or assigns into. godicom converts at read time, so its default
 // agrees with pydicom's read (nothing checked) and the modes are opt-in on
-// top -- a caller who wants the strictness of pydicom's DataElement(value=...)
+// top -- a caller who wants the strictness of pydicom's Element(value=...)
 // construction, applied across a whole file, asks for it here.
 
 // validationGolden is the script's per-element inputs, one bad value and one

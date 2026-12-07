@@ -230,7 +230,7 @@ func (pb *PrivateBlock) GetTag(offset uint8) Tag {
 }
 
 // Get returns the element at offset within the block, and whether it is present.
-func (pb *PrivateBlock) Get(offset uint8) (*DataElement, bool) {
+func (pb *PrivateBlock) Get(offset uint8) (*Element, bool) {
 	return pb.dataset.Get(pb.GetTag(offset))
 }
 

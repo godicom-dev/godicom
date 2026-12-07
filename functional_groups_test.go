@@ -14,7 +14,7 @@ import (
 // functional group macros are all SQ in the standard, but building them this
 // way keeps the fixtures independent of dictionary regeneration.
 type elementSetter interface {
-	Set(*DataElement)
+	Set(*Element)
 }
 
 func setSQ(t *testing.T, d elementSetter, tg Tag, items ...*Dataset) {
@@ -56,7 +56,7 @@ func macro(t *testing.T, macroTag Tag, elem *Dataset) *Dataset {
 }
 
 // dsElement is a one-line helper for a typed element inside a macro item.
-func dsElement(tg Tag, value string) *DataElement {
+func dsElement(tg Tag, value string) *Element {
 	return NewDataElement(tg, VRDS, value)
 }
 

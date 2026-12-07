@@ -123,7 +123,7 @@ func TestWriteFileRejectsInvalidPreamble(t *testing.T) {
 		t.Fatal("SaveAs error = nil, want invalid preamble error")
 	}
 }
-func encodeElementImplicitLittle(elem *DataElement) []byte {
+func encodeElementImplicitLittle(elem *Element) []byte {
 	var buf bytes.Buffer
 	fp := newDicomWriter(&buf)
 	fp.SetByteOrder(true)
@@ -131,7 +131,7 @@ func encodeElementImplicitLittle(elem *DataElement) []byte {
 	return buf.Bytes()
 }
 
-func encodeElementExplicitLittle(elem *DataElement) []byte {
+func encodeElementExplicitLittle(elem *Element) []byte {
 	var buf bytes.Buffer
 	fp := newDicomWriter(&buf)
 	fp.SetByteOrder(true)
@@ -142,7 +142,7 @@ func encodeElementExplicitLittle(elem *DataElement) []byte {
 func TestWriteElementASCIIVRWithPadding(t *testing.T) {
 	tests := []struct {
 		name     string
-		elem     *DataElement
+		elem     *Element
 		expected []byte
 	}{
 		{

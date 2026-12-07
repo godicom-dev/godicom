@@ -629,7 +629,7 @@ func TestDirectoryRecordsMatchPyDicomOnAnInstance(t *testing.T) {
 
 	// Element counts per record, from the pydicom dump.
 	for i, want := range []int{7, 11, 8, 10} {
-		if got := len(records[i].Elements()); got != want {
+		if got := records[i].Len(); got != want {
 			t.Errorf("%s record has %d elements, want %d", recordTypesOf(records)[i], got, want)
 		}
 	}

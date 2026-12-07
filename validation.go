@@ -42,7 +42,7 @@ const (
 )
 
 // validateElementValue offers the converted value of one element to the PS3.5
-// Table 6.2-1 checks, the way pydicom's DataElement validation_mode does on
+// Table 6.2-1 checks, the way pydicom's Element validation_mode does on
 // the values a read produces. Only the text VRs have anything to say -- the
 // numeric and byte VRs cannot be wrong in Go the way they can in Python, a
 // property the validator table already documents -- so everything else passes
@@ -54,7 +54,7 @@ const (
 // deferred reload has no read context and no mode, and keeps the historical
 // fallback; so does the character-set reinterpretation pass, which re-decodes
 // bytes that already converted once and carries its own error handling.
-func (rc *readContext) validateElementValue(elem *DataElement, vr VR, valueStart int64) error {
+func (rc *readContext) validateElementValue(elem *Element, vr VR, valueStart int64) error {
 	if rc == nil || rc.valueValidation == ValidationDefault || rc.valueValidation == ValidationIgnore {
 		return nil
 	}

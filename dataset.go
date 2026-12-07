@@ -12,7 +12,7 @@ import (
 
 // Dataset represents a DICOM Dataset - a collection of DataElements keyed by Tag.
 type Dataset struct {
-	elements                      map[Tag]*DataElement
+	elements                      map[Tag]*Element
 	privateBlocks                 map[privateBlockKey]*PrivateBlock
 	originalEnc                   EncodingInfo
 	originalCharsets              []string      // SpecificCharacterSet at read time; nil if unset/new
@@ -139,12 +139,12 @@ type FileDataset struct {
 	Filename  string
 	Preamble  []byte
 	FileMeta  *FileMetaDataset
-	Timestamp string // file modification time as Unix seconds (deferred read checks)
+	Timestamp string // file modification time as Unix seconds; recorded on read, not yet compared before a deferred load
 }
 
 func NewDataset() *Dataset {
 	return &Dataset{
-		elements:      make(map[Tag]*DataElement),
+		elements:      make(map[Tag]*Element),
 		privateBlocks: make(map[privateBlockKey]*PrivateBlock),
 		originalEnc:   EncodingInfo{IsImplicitVR: false, IsLittleEndian: true},
 	}
@@ -156,7 +156,7 @@ func NewFileMetaDataset() *FileMetaDataset {
 
 // --- Element access ---
 
-func (d *Dataset) Get(tag Tag) (*DataElement, bool) {
+func (d *Dataset) Get(tag Tag) (*Element, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return nil, false
 	}
@@ -193,7 +193,7 @@ func (d *Dataset) loadDeferred(tag Tag) error {
 // deferredFailed reports a deferred value that could not be loaded. Get turns
 // the error into a plain "absent", so without this the tag stays listed by
 // SortedTags while every read of it silently returns nothing.
-func (d *Dataset) deferredFailed(elem *DataElement, cause error) error {
+func (d *Dataset) deferredFailed(elem *Element, cause error) error {
 	if err := d.readCtx.report(Diagnostic{
 		Kind:   DiagnosticDeferredValueUnreadable,
 		Tag:    elem.Tag,
@@ -207,7 +207,7 @@ func (d *Dataset) deferredFailed(elem *DataElement, cause error) error {
 	return cause
 }
 
-func (d *Dataset) Set(element *DataElement) {
+func (d *Dataset) Set(element *Element) {
 	if element.VR == VRSQ {
 		if seq, ok := element.Value.(*Sequence); ok && seq != nil {
 			seq.owner = d
@@ -261,14 +261,6 @@ func (d *Dataset) Has(tag Tag) bool {
 	return ok
 }
 
-func (d *Dataset) Elements() map[Tag]*DataElement {
-	elements := make(map[Tag]*DataElement, len(d.elements))
-	for tag, elem := range d.elements {
-		elements[tag] = elem
-	}
-	return elements
-}
-
 // SortedTags returns all tags in ascending order.
 func (d *Dataset) SortedTags() []Tag {
 	tags := make([]Tag, 0, len(d.elements))
@@ -280,9 +272,9 @@ func (d *Dataset) SortedTags() []Tag {
 }
 
 // Iter returns all elements sorted by tag.
-func (d *Dataset) Iter() []*DataElement {
+func (d *Dataset) Iter() []*Element {
 	tags := d.SortedTags()
-	elems := make([]*DataElement, len(tags))
+	elems := make([]*Element, len(tags))
 	for i, t := range tags {
 		elems[i] = d.elements[t]
 	}
@@ -724,7 +716,7 @@ func (d *Dataset) SequenceValue(tag Tag) (*Sequence, bool) {
 	return d.GetSequence(tag)
 }
 
-func (d *Dataset) GetDataElement(tag Tag) *DataElement {
+func (d *Dataset) GetDataElement(tag Tag) *Element {
 	if err := d.loadDeferred(tag); err != nil {
 		return nil
 	}
@@ -1013,8 +1005,8 @@ func (d *Dataset) walk(fn WalkFunc, recursive bool) {
 
 // IterAll returns all elements in tag order, recursing into sequences.
 // Mirrors pydicom Dataset.iterall.
-func (d *Dataset) IterAll() []*DataElement {
-	var out []*DataElement
+func (d *Dataset) IterAll() []*Element {
+	var out []*Element
 	d.Walk(func(_ *Dataset, elem *Element) {
 		out = append(out, elem)
 	}, true)
@@ -1024,13 +1016,13 @@ func (d *Dataset) IterAll() []*DataElement {
 // Clear removes all elements from the dataset.
 // Mirrors pydicom Dataset.clear.
 func (d *Dataset) Clear() {
-	d.elements = make(map[Tag]*DataElement)
+	d.elements = make(map[Tag]*Element)
 	d.invalidatePrivateBlocks()
 }
 
 // Pop removes and returns the element for tag.
 // Mirrors pydicom Dataset.pop for tag keys.
-func (d *Dataset) Pop(tag Tag) (*DataElement, bool) {
+func (d *Dataset) Pop(tag Tag) (*Element, bool) {
 	elem, ok := d.Get(tag)
 	if !ok {
 		return nil, false
@@ -1074,7 +1066,7 @@ func (d *Dataset) RemovePrivateTags() {
 
 // ElementByKeyword returns the element for a DICOM keyword, if present.
 // Mirrors pydicom Dataset.data_element.
-func (d *Dataset) ElementByKeyword(keyword string) (*DataElement, bool) {
+func (d *Dataset) ElementByKeyword(keyword string) (*Element, bool) {
 	tag, err := TagFromKeyword(keyword)
 	if err != nil {
 		return nil, false
