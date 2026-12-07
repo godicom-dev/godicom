@@ -25,7 +25,7 @@ func TestWriteRefusesValueWithNoStringForm(t *testing.T) {
 	cases := []struct {
 		name  string
 		vr    VR
-		value interface{}
+		value any
 		type_ string
 	}{
 		{"LO holding a slice", VRLO, []int{1, 2}, "[]int"},

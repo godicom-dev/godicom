@@ -60,7 +60,7 @@ func elementRawBytes(elem *Element) []byte {
 	return nil
 }
 
-func valueIsInt(v interface{}) bool {
+func valueIsInt(v any) bool {
 	switch v.(type) {
 	case int, int16, int32, int64, uint16, uint32, uint64:
 		return true
@@ -211,7 +211,7 @@ func lutDescriptorFirstValue(elem *Element) int {
 		if len(vals) > 0 {
 			return int(vals[0])
 		}
-	case *MultiValue[interface{}]:
+	case *MultiValue[any]:
 		vals := v.Slice()
 		if len(vals) > 0 {
 			if i, ok := vals[0].(int); ok {

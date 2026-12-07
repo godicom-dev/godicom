@@ -7,7 +7,7 @@ import (
 func TestTagConstruction(t *testing.T) {
 	tests := []struct {
 		name string
-		arg  interface{}
+		arg  any
 		want Tag
 	}{
 		{"from int", 0x00100010, Tag(0x00100010)},

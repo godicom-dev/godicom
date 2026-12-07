@@ -308,7 +308,7 @@ func (rc *readContext) reportVRMismatch(tag Tag, encoded VR, pos int64, isImplic
 //
 // As in reportVRMismatch, the diagnostic is not even built when nobody is
 // listening and warn-level logging is off.
-func (rc *readContext) reportUnknownCharacterSets(value interface{}, valueStart int64) error {
+func (rc *readContext) reportUnknownCharacterSets(value any, valueStart int64) error {
 	if rc == nil {
 		return nil
 	}

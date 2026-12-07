@@ -227,6 +227,6 @@ type datasetDiffError struct {
 
 func (e datasetDiffError) Error() string { return e.msg }
 
-func errDatasetDiff(msg string, a, b interface{}) error {
+func errDatasetDiff(msg string, a, b any) error {
 	return datasetDiffError{msg: msg}
 }

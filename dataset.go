@@ -393,7 +393,7 @@ func (d *Dataset) GetStrings(tag Tag) ([]string, bool) {
 // stringFromValue renders one DICOM value in its string form. It is the single
 // place that knows which Go types have one, so GetString and GetStrings cannot
 // disagree about what is readable.
-func stringFromValue(value interface{}) (string, bool) {
+func stringFromValue(value any) (string, bool) {
 	switch v := value.(type) {
 	case string:
 		return v, true
@@ -418,7 +418,7 @@ func stringFromValue(value interface{}) (string, bool) {
 // stringFromScalar renders one scalar value in its DICOM spelling: an integer
 // and a float have a defined string form in this format, so Rows (US) 512 is
 // "512". A composite does not, which is the whole point of refusing it.
-func stringFromScalar(value interface{}) (string, bool) {
+func stringFromScalar(value any) (string, bool) {
 	switch v := value.(type) {
 	case int:
 		return strconv.Itoa(v), true
@@ -667,7 +667,7 @@ func (d *Dataset) GetFloats(tag Tag) ([]float64, bool) {
 // value that is not a number. Every integer width the decoder can produce is
 // here for the same reason GetFloats walks multiValue: a US element decodes to
 // uint64, and a table that stops at int64 refuses it.
-func floatFromValue(v interface{}) (float64, bool) {
+func floatFromValue(v any) (float64, bool) {
 	switch x := v.(type) {
 	case float64:
 		return x, true
@@ -771,13 +771,13 @@ func (d *Dataset) GetDataElement(tag Tag) *Element {
 
 // SetValue stores value under tag using the VR from the data dictionary.
 // The value type is not checked against the VR; the typed setters below do that.
-func (d *Dataset) SetValue(tag Tag, value interface{}) error {
+func (d *Dataset) SetValue(tag Tag, value any) error {
 	return d.setDictionary(tag, value, "", nil)
 }
 
 // setDictionary resolves tag's dictionary VR, checks it admits kind, and stores
 // value. A nil allow skips the kind check.
-func (d *Dataset) setDictionary(tag Tag, value interface{}, kind string, allow func(VR) bool) error {
+func (d *Dataset) setDictionary(tag Tag, value any, kind string, allow func(VR) bool) error {
 	vr, err := dictionaryVR(tag)
 	if err != nil {
 		return fmt.Errorf("%w; pass the VR explicitly with Set(NewDataElement(tag, vr, value))", err)
@@ -800,7 +800,7 @@ func (d *Dataset) setDictionary(tag Tag, value interface{}, kind string, allow f
 // Only DS is affected today. DS is a float VR, so setsFloat admits NaN and ±Inf
 // for it, but a decimal string has no spelling for either. FD and FL are float
 // VRs too and do represent them exactly, per IEEE 754, so they are left alone.
-func checkRepresentable(tag Tag, vr VR, value interface{}) error {
+func checkRepresentable(tag Tag, vr VR, value any) error {
 	if vr != VRDS {
 		return nil
 	}

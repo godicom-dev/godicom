@@ -6,7 +6,7 @@ func TestParseTagAcceptedForms(t *testing.T) {
 	want := MustTag("PatientName")
 	for _, tc := range []struct {
 		name string
-		arg  interface{}
+		arg  any
 		rest []int
 	}{
 		{"tag passthrough", want, nil},
@@ -32,7 +32,7 @@ func TestParseTagAcceptedForms(t *testing.T) {
 	}
 
 	// The two-argument form takes the group as either int or uint32.
-	for _, g := range []interface{}{0x0010, uint32(0x0010), uint16(0x0010), int32(0x0010)} {
+	for _, g := range []any{0x0010, uint32(0x0010), uint16(0x0010), int32(0x0010)} {
 		if got, err := ParseTag(g, 0x0010); err != nil || got != want {
 			t.Fatalf("group %#v -> %s %v", g, got, err)
 		}
@@ -47,7 +47,7 @@ func TestParseTagAcceptedForms(t *testing.T) {
 func TestParseTagRejections(t *testing.T) {
 	for _, tc := range []struct {
 		name string
-		arg  interface{}
+		arg  any
 	}{
 		{"unknown keyword", "NotAKeyword"},
 		{"overlong hex", "100000000"},
@@ -64,7 +64,7 @@ func TestParseTagRejections(t *testing.T) {
 
 func TestToIntTypes(t *testing.T) {
 	for _, tc := range []struct {
-		in   interface{}
+		in   any
 		want int
 	}{
 		{0x10, 0x10},

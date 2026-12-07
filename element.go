@@ -11,7 +11,7 @@ import (
 type Element struct {
 	Tag               Tag
 	VR                VR
-	Value             interface{}
+	Value             any
 	RawValue          []byte // original value bytes from read; written verbatim when set
 	ValueTell         int64  // value offset in source; used for deferred reads
 	ValueLength       uint32 // byte length when deferred
@@ -24,7 +24,7 @@ type Element struct {
 	PrivateCreator    string
 }
 
-func NewElement(tag Tag, vr VR, value interface{}) *Element {
+func NewElement(tag Tag, vr VR, value any) *Element {
 	return &Element{
 		Tag:   tag,
 		VR:    vr,
@@ -38,7 +38,7 @@ func NewElement(tag Tag, vr VR, value interface{}) *Element {
 // DataElement uses. The two will be collapsed when the pydicom-derived names
 // are retired; the alias type it used to return is gone, because a second name
 // for Element only invited callers to wonder which one the library meant.
-func NewDataElement(tag Tag, vr VR, value interface{}) *Element {
+func NewDataElement(tag Tag, vr VR, value any) *Element {
 	return NewElement(tag, vr, value)
 }
 
@@ -62,7 +62,7 @@ func (e *Element) ReprValue() string {
 			return fmt.Sprintf("Array of %d bytes", len(v))
 		}
 		return fmt.Sprintf("%v", v)
-	case *MultiValue[interface{}]:
+	case *MultiValue[any]:
 		if v.Len() > 16 {
 			return fmt.Sprintf("Array of %d elements", v.Len())
 		}
@@ -169,7 +169,7 @@ func (e *Element) VM() int {
 
 // sliceLen returns the length of v when it is a slice, and false otherwise.
 // []byte never reaches it: binary VRs count as one value, whatever their length.
-func sliceLen(v interface{}) (int, bool) {
+func sliceLen(v any) (int, bool) {
 	rv := reflect.ValueOf(v)
 	if rv.Kind() != reflect.Slice {
 		return 0, false
@@ -211,7 +211,7 @@ func (e *Element) Equal(other *Element) bool {
 // byte by byte -- and everything else is flattened to its values and compared
 // one at a time. A container is only ever equal to another container: VM 1 is a
 // scalar, and pydicom agrees (MultiValue(["A"]) != "A").
-func elementValuesEqual(a, b interface{}) bool {
+func elementValuesEqual(a, b any) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil
 	}
@@ -250,7 +250,7 @@ func elementValuesEqual(a, b interface{}) bool {
 
 // valueItems flattens a multi-valued container into its values. The bool is
 // false for a single value: scalars, sequences and raw bytes are not containers.
-func valueItems(v interface{}) ([]interface{}, bool) {
+func valueItems(v any) ([]any, bool) {
 	if mv, ok := v.(multiValue); ok {
 		return mv.items(), true
 	}
@@ -261,7 +261,7 @@ func valueItems(v interface{}) ([]interface{}, bool) {
 	if _, isBytes := v.([]byte); isBytes {
 		return nil, false
 	}
-	out := make([]interface{}, rv.Len())
+	out := make([]any, rv.Len())
 	for i := 0; i < rv.Len(); i++ {
 		out[i] = rv.Index(i).Interface()
 	}
@@ -292,7 +292,7 @@ const (
 // value semantics -- a struct, a map, a pointer to something unknown. Such a
 // value compares unequal to everything, including itself, rather than comparing
 // equal by accident of its printed form.
-func scalarOf(v interface{}) (scalar, bool) {
+func scalarOf(v any) (scalar, bool) {
 	switch x := v.(type) {
 	case string:
 		return scalar{kind: scalarText, s: x}, true
@@ -340,7 +340,7 @@ func scalarOf(v interface{}) (scalar, bool) {
 	return scalar{}, false
 }
 
-func scalarEqual(a, b interface{}) bool {
+func scalarEqual(a, b any) bool {
 	ak, aok := scalarOf(a)
 	bk, bok := scalarOf(b)
 	if !aok || !bok || ak.kind != bk.kind {

@@ -159,8 +159,8 @@ func TestDataElementReprValueTypes(t *testing.T) {
 	}
 }
 
-func make17() []interface{} {
-	out := make([]interface{}, 17)
+func make17() []any {
+	out := make([]any, 17)
 	for i := range out {
 		out[i] = i
 	}
@@ -256,17 +256,17 @@ func TestRawDataElementHasNoDecodedValue(t *testing.T) {
 func TestDataElementVMDecodedInstantiation(t *testing.T) {
 	// Decoder outputs: convertInts (uint64 / int64), convertFloats (float64),
 	// convertTag (Tag), the string converters (string / PersonName / DA / TM /
-	// DT), and dicomjson (MultiValue[interface{}]).
+	// DT), and dicomjson (MultiValue[any]).
 	tests := []struct {
 		name  string
-		value interface{}
+		value any
 		want  int
 	}{
 		{"multi-valued US decodes to MultiValue[uint64]", NewMultiValue([]uint64{256, 0, 16}), 3},
 		{"multi-valued SS decodes to MultiValue[int64]", NewMultiValue([]int64{-1, -2}), 2},
 		{"multi-valued floats", NewMultiValue([]float64{1.5, 2.5, 3.5}), 3},
 		{"multi-valued tags", NewMultiValue([]Tag{MustTag(0x00100010), MustTag(0x00100020)}), 2},
-		{"dicomjson untyped multi-value", NewMultiValue([]interface{}{int64(1), float64(2)}), 2},
+		{"dicomjson untyped multi-value", NewMultiValue([]any{int64(1), float64(2)}), 2},
 		{"a plain string slice", []string{"A", "B"}, 2},
 		{"an empty plain slice", []string(nil), 0},
 		// Binary VRs count as one value however long they are, which is why
@@ -291,7 +291,7 @@ func TestElementEqualComparesValuesNotContainers(t *testing.T) {
 	lo := MustTag(0x00091001)
 	cases := []struct {
 		name string
-		a, b interface{}
+		a, b any
 		want bool
 	}{
 		{"container shape does not matter", NewMultiValue([]string{"A", "B"}), []string{"A", "B"}, true},

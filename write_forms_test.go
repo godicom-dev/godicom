@@ -78,13 +78,13 @@ func TestEncodeMultiValuedIS(t *testing.T) {
 }
 
 func TestEncodeUntypedMultiValue(t *testing.T) {
-	// A value that came from a generic source arrives as []interface{} holding
+	// A value that came from a generic source arrives as []any holding
 	// float64. DS has to format each one as a decimal string, not fall back to
 	// fmt's default verb, which would write 1.5e+00 for a value the standard
 	// spells without an exponent.
 	tag := MustTag("PatientSize")
 	ds := NewDataset()
-	ds.Set(NewDataElement(tag, VRDS, NewMultiValue[interface{}]([]interface{}{
+	ds.Set(NewDataElement(tag, VRDS, NewMultiValue[any]([]any{
 		float64(1.5),
 		float64(2.25),
 	})))

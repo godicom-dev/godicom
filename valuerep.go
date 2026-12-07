@@ -216,7 +216,7 @@ func (d DT) IsZero() bool {
 	return d.Original == "" && d.Time.IsZero()
 }
 
-func parseDAValue(s string) (interface{}, error) {
+func parseDAValue(s string) (any, error) {
 	da, err := ParseDA(s)
 	if err != nil {
 		return nil, err
@@ -227,7 +227,7 @@ func parseDAValue(s string) (interface{}, error) {
 	return da, nil
 }
 
-func parseTMValue(s string) (interface{}, error) {
+func parseTMValue(s string) (any, error) {
 	tm, err := ParseTM(s)
 	if err != nil {
 		return nil, err
@@ -238,7 +238,7 @@ func parseTMValue(s string) (interface{}, error) {
 	return tm, nil
 }
 
-func parseDTValue(s string) (interface{}, error) {
+func parseDTValue(s string) (any, error) {
 	dt, err := ParseDT(s)
 	if err != nil {
 		return nil, err
@@ -482,7 +482,7 @@ func (d DT) Equal(other DT) bool {
 	return d.Time.Equal(other.Time)
 }
 
-func parseDSValue(s string) (interface{}, error) {
+func parseDSValue(s string) (any, error) {
 	ds, err := ParseDS(s)
 	if err != nil {
 		return nil, err
@@ -493,7 +493,7 @@ func parseDSValue(s string) (interface{}, error) {
 	return ds, nil
 }
 
-func parseISValue(s string) (interface{}, error) {
+func parseISValue(s string) (any, error) {
 	is, err := ParseIS(s)
 	if err != nil {
 		return nil, err

@@ -1177,7 +1177,7 @@ func encodeNumberString(elem *Element) ([]byte, error) {
 // numberStringPart renders one DS or IS value by its own Go type. DS and IS both
 // hold text on the wire, so a string passes through untouched and is measured by
 // the validator; every numeric type is spelled the way its VR spells it.
-func numberStringPart(elem *Element, val interface{}) (string, error) {
+func numberStringPart(elem *Element, val any) (string, error) {
 	switch x := val.(type) {
 	case string:
 		return x, nil
@@ -1517,7 +1517,7 @@ func encodeFloats(elem *Element, le bool, size int) ([]byte, error) {
 		floats = []float64{float64(v)}
 	case *MultiValue[float64]:
 		floats = v.Slice()
-	case *MultiValue[interface{}]:
+	case *MultiValue[any]:
 		for _, item := range v.Slice() {
 			switch x := item.(type) {
 			case float64:
@@ -1599,7 +1599,7 @@ func encodeInts(elem *Element, le bool, size int, signed bool) ([]byte, error) {
 		}
 	case *MultiValue[uint64]:
 		ints = v.Slice()
-	case *MultiValue[interface{}]:
+	case *MultiValue[any]:
 		for _, item := range v.Slice() {
 			switch x := item.(type) {
 			case int:
@@ -1697,7 +1697,7 @@ func encodeAT(elem *Element, le bool) ([]byte, error) {
 		for _, x := range v.Slice() {
 			tags = append(tags, Tag(x))
 		}
-	case *MultiValue[interface{}]:
+	case *MultiValue[any]:
 		for _, item := range v.Slice() {
 			switch x := item.(type) {
 			case Tag:

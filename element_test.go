@@ -64,7 +64,7 @@ func TestDataElementPrivate(t *testing.T) {
 func TestDataElementReprValue(t *testing.T) {
 	longString := strings.Repeat("a", 70)
 	seq := NewSequence([]*Dataset{NewDataset(), NewDataset()})
-	manyValues := []interface{}{}
+	manyValues := []any{}
 	for i := range 17 {
 		manyValues = append(manyValues, i)
 	}
@@ -101,7 +101,7 @@ func TestDataElementReprValue(t *testing.T) {
 		},
 		{
 			name:     "multi value",
-			element:  NewDataElement(MustTag(0x00100020), VRLO, NewMultiValue([]interface{}{"A", "B"})),
+			element:  NewDataElement(MustTag(0x00100020), VRLO, NewMultiValue([]any{"A", "B"})),
 			expected: "[A B]",
 		},
 		{

@@ -280,7 +280,7 @@ func TestParseBinaryIntsAndFloats(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mv, ok := v.(*godicom.MultiValue[interface{}])
+	mv, ok := v.(*godicom.MultiValue[any])
 	if !ok || mv.Len() != 2 || mv.Get(1) != int64(2) {
 		t.Fatalf("US multi = %T %v", v, v)
 	}
@@ -384,7 +384,7 @@ func TestParseElementValueKeyErrors(t *testing.T) {
 
 func TestMarshalValueVariants(t *testing.T) {
 	ds := godicom.NewDataset()
-	set := func(tg string, vr godicom.VR, v interface{}) {
+	set := func(tg string, vr godicom.VR, v any) {
 		ds.Set(godicom.NewDataElement(godicom.MustTag(tg), vr, v))
 	}
 	set("00080020", godicom.VRDA, godicom.DA{})
@@ -395,7 +395,7 @@ func TestMarshalValueVariants(t *testing.T) {
 	set("00281050", godicom.VRDS, "")
 	set("00281051", godicom.VRDS, "1.5")
 	set("00200052", godicom.VRAT, godicom.MustTag("PatientName"))
-	set("00080008", godicom.VRCS, godicom.NewMultiValue([]interface{}{"ORIGINAL", "PRIMARY"}))
+	set("00080008", godicom.VRCS, godicom.NewMultiValue([]any{"ORIGINAL", "PRIMARY"}))
 
 	out, err := MarshalDatasetString(ds)
 	if err != nil {

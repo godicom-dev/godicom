@@ -116,10 +116,10 @@ func TestATMarshalEmptyAndSingle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertJSONValue(t, model, "00091001", []interface{}{"00100010", "00100020"})
-	assertJSONValue(t, model, "00091002", []interface{}{"00280002"})
-	assertJSONValue(t, model, "00091003", []interface{}{"00280002"})
-	assertJSONValue(t, model, "00091004", []interface{}{"00280002", "00100010"})
+	assertJSONValue(t, model, "00091001", []any{"00100010", "00100020"})
+	assertJSONValue(t, model, "00091002", []any{"00280002"})
+	assertJSONValue(t, model, "00091003", []any{"00280002"})
+	assertJSONValue(t, model, "00091004", []any{"00280002", "00100010"})
 	for _, key := range []string{"00091005", "00091006", "00091007"} {
 		if len(model[key].Value) != 0 {
 			t.Fatalf("%s should omit Value", key)
@@ -180,23 +180,23 @@ func TestNumericMarshalAndEmptyUS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertJSONValue(t, model, "0009100B", []interface{}{float64(3000000000)})
-	assertJSONValue(t, model, "0009100C", []interface{}{float64(-2000000000)})
-	assertJSONValue(t, model, "0009100D", []interface{}{float64(40000)})
-	assertJSONValue(t, model, "0009100E", []interface{}{float64(-22222)})
-	assertJSONValue(t, model, "0009100F", []interface{}{3.14})
-	assertJSONValue(t, model, "00091010", []interface{}{3.14159265})
-	assertJSONValue(t, model, "00091014", []interface{}{float64(42)})
-	assertJSONValue(t, model, "00091015", []interface{}{3.14159265})
-	assertJSONValue(t, model, "00091102", []interface{}{float64(2)})
-	assertJSONValue(t, model, "00091104", []interface{}{float64(0)})
+	assertJSONValue(t, model, "0009100B", []any{float64(3000000000)})
+	assertJSONValue(t, model, "0009100C", []any{float64(-2000000000)})
+	assertJSONValue(t, model, "0009100D", []any{float64(40000)})
+	assertJSONValue(t, model, "0009100E", []any{float64(-22222)})
+	assertJSONValue(t, model, "0009100F", []any{3.14})
+	assertJSONValue(t, model, "00091010", []any{3.14159265})
+	assertJSONValue(t, model, "00091014", []any{float64(42)})
+	assertJSONValue(t, model, "00091015", []any{3.14159265})
+	assertJSONValue(t, model, "00091102", []any{float64(2)})
+	assertJSONValue(t, model, "00091104", []any{float64(0)})
 	for _, key := range []string{"00091103", "00091105"} {
 		if len(model[key].Value) != 0 {
 			t.Fatalf("%s should omit Value", key)
 		}
 	}
 
-	var raw map[string]map[string]interface{}
+	var raw map[string]map[string]any
 	data, err := MarshalDataset(ds)
 	if err != nil {
 		t.Fatal(err)
@@ -205,13 +205,13 @@ func TestNumericMarshalAndEmptyUS(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, key := range []string{"0009100B", "0009100C", "0009100D", "0009100E", "00091014", "00091102"} {
-		v := raw[key]["Value"].([]interface{})[0]
+		v := raw[key]["Value"].([]any)[0]
 		if _, ok := v.(float64); !ok {
 			t.Fatalf("%s value type = %T, want number in JSON", key, v)
 		}
 	}
 	for _, key := range []string{"0009100F", "00091010", "00091015"} {
-		v := raw[key]["Value"].([]interface{})[0]
+		v := raw[key]["Value"].([]any)[0]
 		if _, ok := v.(float64); !ok {
 			t.Fatalf("%s value type = %T, want float64", key, v)
 		}
@@ -233,7 +233,7 @@ func TestNestedSequenceRoundtripWithoutPixelData(t *testing.T) {
 	if !ok {
 		t.Fatal("AcquisitionMatrix missing")
 	}
-	mv, ok := wantMatrix.Value.(*godicom.MultiValue[interface{}])
+	mv, ok := wantMatrix.Value.(*godicom.MultiValue[any])
 	if !ok || mv.Len() != 5 {
 		t.Fatalf("AcquisitionMatrix = %#v", wantMatrix.Value)
 	}

@@ -29,7 +29,7 @@ const tagPixelData Tag = tag.PixelData
 //   - ParseTag(0x0010, 0x0010)
 //   - ParseTag("PatientName")
 //   - ParseTag("00100010")
-func ParseTag(arg interface{}, arg2 ...int) (Tag, error) {
+func ParseTag(arg any, arg2 ...int) (Tag, error) {
 	if t, ok := arg.(Tag); ok {
 		return t, nil
 	}
@@ -73,7 +73,7 @@ func ParseTag(arg interface{}, arg2 ...int) (Tag, error) {
 }
 
 // MustTag is like ParseTag but panics on error.
-func MustTag(arg interface{}, arg2 ...int) Tag {
+func MustTag(arg any, arg2 ...int) Tag {
 	t, err := ParseTag(arg, arg2...)
 	if err != nil {
 		panic(err)
@@ -86,7 +86,7 @@ func NewTag(group, element int) Tag {
 	return tag.New(group, element)
 }
 
-func toInt(v interface{}) int {
+func toInt(v any) int {
 	switch n := v.(type) {
 	case int:
 		return n

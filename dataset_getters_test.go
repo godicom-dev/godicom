@@ -16,7 +16,7 @@ func TestGetStringFromEveryStoredType(t *testing.T) {
 		name  string
 		tg    Tag
 		vr    VR
-		value interface{}
+		value any
 		want  string
 	}{
 		{"plain string", tag.PatientID, VRLO, "ID1", "ID1"},
@@ -176,7 +176,7 @@ func TestGetStringRefusesCompositeValues(t *testing.T) {
 	cases := []struct {
 		name  string
 		tg    Tag
-		value interface{}
+		value any
 	}{
 		{"multi-valued string", tag.ImageType, NewMultiValue([]string{"ORIGINAL", "PRIMARY"})},
 		{"multi-valued number", tag.LUTDescriptor, NewMultiValue([]uint64{256, 0, 16})},
@@ -201,7 +201,7 @@ func TestGetStringRefusesCompositeValues(t *testing.T) {
 // line the blanket fallback was standing in for.
 func TestGetStringRendersScalarNumbers(t *testing.T) {
 	cases := []struct {
-		value interface{}
+		value any
 		want  string
 	}{
 		{512, "512"},
@@ -231,7 +231,7 @@ func TestGetStrings(t *testing.T) {
 	cases := []struct {
 		name  string
 		tg    Tag
-		value interface{}
+		value any
 		want  []string
 		ok    bool
 	}{
@@ -299,7 +299,7 @@ func TestGetStringsReturnsCopy(t *testing.T) {
 // GetString and GetStrings share one renderer, so a value readable by one is
 // readable by the other as its single element.
 func TestGetStringsAgreesWithGetString(t *testing.T) {
-	values := []interface{}{"ACME", uint64(512), 1.5, true, UID("1.2.3"), PersonName{Alphabetic: "Doe^John"}}
+	values := []any{"ACME", uint64(512), 1.5, true, UID("1.2.3"), PersonName{Alphabetic: "Doe^John"}}
 	for _, v := range values {
 		ds := NewDataset()
 		ds.Set(NewDataElement(tag.Manufacturer, VRLO, v))

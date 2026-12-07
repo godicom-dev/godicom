@@ -67,15 +67,15 @@ func TestPydicomRoundtripDataset(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assertJSONValue(t, model, "00080005", []interface{}{"ISO_IR 100"})
-	assertJSONValue(t, model, "00091007", []interface{}{"1.2.3.4.5.6"})
-	assertJSONValue(t, model, "0009100A", []interface{}{"20200101115500.000000"})
-	assertJSONValue(t, model, "0009100B", []interface{}{float64(3000000000)})
-	assertJSONValue(t, model, "0009100C", []interface{}{float64(-2000000000)})
-	assertJSONValue(t, model, "0009100D", []interface{}{float64(40000)})
-	assertJSONValue(t, model, "0009100F", []interface{}{3.14})
-	assertJSONValue(t, model, "00091010", []interface{}{3.14159265})
-	assertJSONValue(t, model, "00091018", []interface{}{strings.Repeat("Калинка,", 50)})
+	assertJSONValue(t, model, "00080005", []any{"ISO_IR 100"})
+	assertJSONValue(t, model, "00091007", []any{"1.2.3.4.5.6"})
+	assertJSONValue(t, model, "0009100A", []any{"20200101115500.000000"})
+	assertJSONValue(t, model, "0009100B", []any{float64(3000000000)})
+	assertJSONValue(t, model, "0009100C", []any{float64(-2000000000)})
+	assertJSONValue(t, model, "0009100D", []any{float64(40000)})
+	assertJSONValue(t, model, "0009100F", []any{3.14})
+	assertJSONValue(t, model, "00091010", []any{3.14159265})
+	assertJSONValue(t, model, "00091018", []any{strings.Repeat("Калинка,", 50)})
 
 	data, err := MarshalDataset(original)
 	if err != nil {
@@ -120,13 +120,13 @@ func TestCTSmallJSONFullRoundtrip(t *testing.T) {
 	}
 }
 
-func assertJSONValue(t *testing.T, model map[string]Element, key string, want []interface{}) {
+func assertJSONValue(t *testing.T, model map[string]Element, key string, want []any) {
 	t.Helper()
 	elem, ok := model[key]
 	if !ok {
 		t.Fatalf("missing key %s", key)
 	}
-	var got []interface{}
+	var got []any
 	if err := json.Unmarshal(wrapArray(elem.Value), &got); err != nil {
 		t.Fatalf("key %s: %v", key, err)
 	}
@@ -140,7 +140,7 @@ func assertJSONValue(t *testing.T, model map[string]Element, key string, want []
 	}
 }
 
-func jsonValuesEqual(a, b interface{}) bool {
+func jsonValuesEqual(a, b any) bool {
 	af, aok := a.(float64)
 	bf, bok := b.(float64)
 	if aok && bok {
@@ -218,7 +218,7 @@ func elementsJSONEqual(a, b *godicom.Element) bool {
 	return valuesJSONEqual(a.VR, a.Value, b.Value)
 }
 
-func valuesJSONEqual(vr godicom.VR, a, b interface{}) bool {
+func valuesJSONEqual(vr godicom.VR, a, b any) bool {
 	if vr == godicom.VRSQ {
 		sa, oka := a.(*godicom.Sequence)
 		sb, okb := b.(*godicom.Sequence)
@@ -257,7 +257,7 @@ func assertDatasetsEqualSilent(want, got *godicom.Dataset) error {
 	return nil
 }
 
-func normalizeJSONValue(vr godicom.VR, value interface{}) interface{} {
+func normalizeJSONValue(vr godicom.VR, value any) any {
 	if value == nil {
 		return nil
 	}
@@ -297,7 +297,7 @@ func normalizeJSONValue(vr godicom.VR, value interface{}) interface{} {
 	return value
 }
 
-func tagsToStrings(value interface{}) []string {
+func tagsToStrings(value any) []string {
 	switch v := value.(type) {
 	case godicom.Tag:
 		return []string{v.JSONKey()}
@@ -307,7 +307,7 @@ func tagsToStrings(value interface{}) []string {
 			out = append(out, tag.JSONKey())
 		}
 		return out
-	case *godicom.MultiValue[interface{}]:
+	case *godicom.MultiValue[any]:
 		out := make([]string, 0, v.Len())
 		for _, item := range v.Slice() {
 			if tag, ok := item.(godicom.Tag); ok {
@@ -319,7 +319,7 @@ func tagsToStrings(value interface{}) []string {
 	return nil
 }
 
-func toFloat64(value interface{}) (float64, bool) {
+func toFloat64(value any) (float64, bool) {
 	switch v := value.(type) {
 	case int:
 		return float64(v), true
@@ -348,7 +348,7 @@ func toFloat64(value interface{}) (float64, bool) {
 	}
 }
 
-func jsonValueDeepEqual(a, b interface{}) bool {
+func jsonValueDeepEqual(a, b any) bool {
 	af, aok := toFloat64(a)
 	bf, bok := toFloat64(b)
 	if aok && bok {

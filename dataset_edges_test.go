@@ -79,14 +79,14 @@ func TestGetFloatsAcrossValueTypes(t *testing.T) {
 		t.Fatal("invalid DS string should not convert")
 	}
 
-	ds.Set(NewDataElement(tag.WindowCenter, VRDS, NewMultiValue([]interface{}{
+	ds.Set(NewDataElement(tag.WindowCenter, VRDS, NewMultiValue([]any{
 		"1.5", 2, int64(3), DS{Value: 4.5},
 	})))
 	out, ok := ds.GetFloats(tag.WindowCenter)
 	if !ok || len(out) != 4 || out[0] != 1.5 || out[3] != 4.5 {
 		t.Fatalf("GetFloats = %v %v", out, ok)
 	}
-	ds.Set(NewDataElement(tag.WindowCenter, VRDS, NewMultiValue([]interface{}{"bad"})))
+	ds.Set(NewDataElement(tag.WindowCenter, VRDS, NewMultiValue([]any{"bad"})))
 	if _, ok := ds.GetFloats(tag.WindowCenter); ok {
 		t.Fatal("a bad element in the list should fail the whole conversion")
 	}

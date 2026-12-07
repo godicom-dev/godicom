@@ -159,7 +159,7 @@ func parseRegularElement(
 		return godicom.NewDataElement(tag, vr, godicom.NewSequence(items)), nil
 	}
 
-	parsed := make([]interface{}, 0, len(values))
+	parsed := make([]any, 0, len(values))
 	for _, item := range values {
 		value, err := parseValue(tag, vr, item)
 		if err != nil {
@@ -178,7 +178,7 @@ func parseRegularElement(
 	return godicom.NewDataElement(tag, vr, godicom.NewMultiValue(parsed)), nil
 }
 
-func parseValue(tag godicom.Tag, vr godicom.VR, data json.RawMessage) (interface{}, error) {
+func parseValue(tag godicom.Tag, vr godicom.VR, data json.RawMessage) (any, error) {
 	if string(data) == "null" {
 		return emptyJSONValue(vr), nil
 	}
@@ -232,7 +232,7 @@ func parseValue(tag godicom.Tag, vr godicom.VR, data json.RawMessage) (interface
 		return coerceParsedValue(vr, s)
 	}
 
-	var raw interface{}
+	var raw any
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return nil, err
 	}
@@ -296,7 +296,7 @@ func personNameFromComponents(comps map[string]string) godicom.PersonName {
 	}
 }
 
-func parseJSONInt(data json.RawMessage) (interface{}, error) {
+func parseJSONInt(data json.RawMessage) (any, error) {
 	if string(data) == "\"\"" {
 		return nil, nil
 	}
@@ -314,7 +314,7 @@ func parseJSONInt(data json.RawMessage) (interface{}, error) {
 	return strconv.ParseInt(s, 10, 64)
 }
 
-func parseJSONFloat(data json.RawMessage) (interface{}, error) {
+func parseJSONFloat(data json.RawMessage) (any, error) {
 	if string(data) == "\"\"" {
 		return nil, nil
 	}

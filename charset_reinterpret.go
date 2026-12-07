@@ -10,7 +10,7 @@ import (
 // the dataset exactly as it was.
 type reinterpretEdit struct {
 	elem  *Element
-	value interface{}
+	value any
 }
 
 // ReinterpretCharacterSet decodes the text values of a dataset that was read

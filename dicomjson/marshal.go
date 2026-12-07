@@ -142,7 +142,7 @@ func elementValues(elem *godicom.Element, opts options) ([]json.RawMessage, erro
 	return values, nil
 }
 
-func marshalValue(vr godicom.VR, value interface{}) (json.RawMessage, error) {
+func marshalValue(vr godicom.VR, value any) (json.RawMessage, error) {
 	if value == nil {
 		return []byte("null"), nil
 	}
@@ -223,101 +223,101 @@ func binaryValue(elem *godicom.Element) []byte {
 	return nil
 }
 
-func valueItems(value interface{}) []interface{} {
+func valueItems(value any) []any {
 	switch v := value.(type) {
 	case nil:
-		return []interface{}{}
-	case *godicom.MultiValue[interface{}]:
+		return []any{}
+	case *godicom.MultiValue[any]:
 		return v.Slice()
 	case *godicom.MultiValue[int]:
 		vals := v.Slice()
-		items := make([]interface{}, 0, len(vals))
+		items := make([]any, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[int64]:
 		vals := v.Slice()
-		items := make([]interface{}, 0, len(vals))
+		items := make([]any, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[uint64]:
 		vals := v.Slice()
-		items := make([]interface{}, 0, len(vals))
+		items := make([]any, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[float64]:
 		vals := v.Slice()
-		items := make([]interface{}, 0, len(vals))
+		items := make([]any, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[godicom.DS]:
 		vals := v.Slice()
-		items := make([]interface{}, 0, len(vals))
+		items := make([]any, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[godicom.IS]:
 		vals := v.Slice()
-		items := make([]interface{}, 0, len(vals))
+		items := make([]any, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[godicom.Tag]:
 		vals := v.Slice()
-		items := make([]interface{}, 0, len(vals))
+		items := make([]any, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[float32]:
 		vals := v.Slice()
-		items := make([]interface{}, 0, len(vals))
+		items := make([]any, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[int32]:
 		vals := v.Slice()
-		items := make([]interface{}, 0, len(vals))
+		items := make([]any, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[int16]:
 		vals := v.Slice()
-		items := make([]interface{}, 0, len(vals))
+		items := make([]any, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[uint16]:
 		vals := v.Slice()
-		items := make([]interface{}, 0, len(vals))
+		items := make([]any, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[uint32]:
 		vals := v.Slice()
-		items := make([]interface{}, 0, len(vals))
+		items := make([]any, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	}
-	return []interface{}{value}
+	return []any{value}
 }
 
-func integerJSONValue(value interface{}) interface{} {
+func integerJSONValue(value any) any {
 	switch v := value.(type) {
 	case int:
 		return v
@@ -344,7 +344,7 @@ func integerJSONValue(value interface{}) interface{} {
 	return value
 }
 
-func floatJSONValue(value interface{}) interface{} {
+func floatJSONValue(value any) any {
 	switch v := value.(type) {
 	case float32:
 		return float64(v)
@@ -363,7 +363,7 @@ func floatJSONValue(value interface{}) interface{} {
 	return value
 }
 
-func coerceParsedValue(vr godicom.VR, value interface{}) (interface{}, error) {
+func coerceParsedValue(vr godicom.VR, value any) (any, error) {
 	if value == nil {
 		return emptyJSONValue(vr), nil
 	}

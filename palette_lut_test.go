@@ -8,7 +8,7 @@ import (
 
 // newPaletteDataset is a file dataset that can carry a Palette Color Lookup
 // Table module; the descriptor is required for any of the palette paths.
-func newPaletteDataset(descriptor interface{}, nominal int) *FileDataset {
+func newPaletteDataset(descriptor any, nominal int) *FileDataset {
 	fd := newLUTDataset()
 	fd.Set(NewDataElement(tag.RedPaletteColorLookupTableDescriptor, VRUS, descriptor))
 	return fd
@@ -21,7 +21,7 @@ func setPaletteTable(fd *FileDataset, tg Tag, data []byte) {
 func TestIntSliceFromValueTypes(t *testing.T) {
 	cases := []struct {
 		name string
-		in   interface{}
+		in   any
 		want []int
 		ok   bool
 	}{

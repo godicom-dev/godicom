@@ -22,7 +22,7 @@ func newLUTDataset() *FileDataset {
 	return fd
 }
 
-func lutItem(descriptor interface{}, data interface{}) *Dataset {
+func lutItem(descriptor any, data any) *Dataset {
 	item := NewDataset()
 	item.Set(NewDataElement(tag.LUTDescriptor, VRUS, descriptor))
 	if data != nil {
@@ -94,7 +94,7 @@ func TestReadLUTFromSequenceMultiValueDescriptor(t *testing.T) {
 
 	mixed := newLUTDataset()
 	mixed.SetSequence(tag.ModalityLUTSequence, NewSequence([]*Dataset{
-		lutItem(NewMultiValue([]interface{}{2, int64(0), uint16(16)}), NewMultiValue([]uint16{1, 2})),
+		lutItem(NewMultiValue([]any{2, int64(0), uint16(16)}), NewMultiValue([]uint16{1, 2})),
 	}))
 	lut, ok, err = mixed.readLUTFromSequence(tag.ModalityLUTSequence, 0)
 	if err != nil {
@@ -176,13 +176,13 @@ func TestLUTDescriptorParts(t *testing.T) {
 	if n, _, _, ok := lutDescriptorParts(NewMultiValue([]int{4, 5, 16})); !ok || n != 4 {
 		t.Fatalf("MultiValue[int]: %d %v", n, ok)
 	}
-	if n, f, d, ok := lutDescriptorParts(NewMultiValue([]interface{}{4, int64(5), int16(16)})); !ok || n != 4 || f != 5 || d != 16 {
-		t.Fatalf("MultiValue[interface{}]: %d %d %d %v", n, f, d, ok)
+	if n, f, d, ok := lutDescriptorParts(NewMultiValue([]any{4, int64(5), int16(16)})); !ok || n != 4 || f != 5 || d != 16 {
+		t.Fatalf("MultiValue[any]: %d %d %d %v", n, f, d, ok)
 	}
-	for _, bad := range []interface{}{
+	for _, bad := range []any{
 		[]int{4, 5},
 		NewMultiValue([]int{4, 5}),
-		NewMultiValue([]interface{}{4, "x", 16}),
+		NewMultiValue([]any{4, "x", 16}),
 		"nope",
 		nil,
 	} {
@@ -193,12 +193,12 @@ func TestLUTDescriptorParts(t *testing.T) {
 }
 
 func TestAsInt(t *testing.T) {
-	for _, v := range []interface{}{int(1), int64(1), uint16(1), int16(1)} {
+	for _, v := range []any{int(1), int64(1), uint16(1), int16(1)} {
 		if got, ok := asInt(v); !ok || got != 1 {
 			t.Fatalf("%#v -> %d %v", v, got, ok)
 		}
 	}
-	for _, v := range []interface{}{"1", uint32(1), nil, 1.0} {
+	for _, v := range []any{"1", uint32(1), nil, 1.0} {
 		if _, ok := asInt(v); ok {
 			t.Fatalf("%#v should not convert", v)
 		}
@@ -208,7 +208,7 @@ func TestAsInt(t *testing.T) {
 func TestUnpackLUTDataTypes(t *testing.T) {
 	cases := []struct {
 		name  string
-		value interface{}
+		value any
 		want  []uint16
 	}{
 		{"int slice", []int{1, 2}, []uint16{1, 2}},

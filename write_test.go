@@ -637,7 +637,7 @@ func elementsEqual(a, b *Element) error {
 	return valuesEqual(a.Value, b.Value)
 }
 
-func valuesEqual(a, b interface{}) error {
+func valuesEqual(a, b any) error {
 	switch av := a.(type) {
 	case *Sequence:
 		bv, ok := b.(*Sequence)

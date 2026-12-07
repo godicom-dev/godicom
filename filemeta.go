@@ -104,7 +104,7 @@ func cloneElement(elem *Element) *Element {
 // that, and the slice branch catches the plain []T values the writer also
 // accepts. reflect is used for one thing only -- copying a slice of a type this
 // function does not know -- and Clone is an explicit call, not a read-path cost.
-func cloneElementValue(value interface{}) interface{} {
+func cloneElementValue(value any) any {
 	if mv, ok := value.(multiValue); ok {
 		return mv.clone()
 	}

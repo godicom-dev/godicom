@@ -126,7 +126,7 @@ func TestATToAndFromJSON(t *testing.T) {
 	if !ok {
 		t.Fatal("AT element missing")
 	}
-	mv, ok := elem.Value.(*godicom.MultiValue[interface{}])
+	mv, ok := elem.Value.(*godicom.MultiValue[any])
 	if !ok || mv.Len() != 2 {
 		t.Fatalf("AT value type = %T", elem.Value)
 	}
@@ -466,7 +466,7 @@ func TestPydicomTest1JSONFixture(t *testing.T) {
 	if !ok {
 		t.Fatal("AcquisitionMatrix missing")
 	}
-	matrix, ok := matrixElem.Value.(*godicom.MultiValue[interface{}])
+	matrix, ok := matrixElem.Value.(*godicom.MultiValue[any])
 	if !ok || matrix.Len() != 5 {
 		t.Fatalf("AcquisitionMatrix = %#v", matrixElem.Value)
 	}
@@ -528,7 +528,7 @@ func TestMultiValueAndEmptyPersonName(t *testing.T) {
 	ds.Set(godicom.NewDataElement(
 		godicom.MustTag(0x0009, 0x1001),
 		godicom.VRPN,
-		godicom.NewMultiValue([]interface{}{
+		godicom.NewMultiValue([]any{
 			godicom.ParsePersonName("Buc^Jérôme"),
 			godicom.ParsePersonName("Διονυσιος"),
 			godicom.ParsePersonName("Люкceмбypг"),
@@ -590,7 +590,7 @@ func wrapArray(values []json.RawMessage) []byte {
 	return data
 }
 
-func numericValue(v interface{}) int64 {
+func numericValue(v any) int64 {
 	switch x := v.(type) {
 	case int:
 		return int64(x)

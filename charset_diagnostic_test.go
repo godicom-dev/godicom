@@ -73,7 +73,7 @@ func TestParseCharacterSetsCheckedNormalizes(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name  string
-		value interface{}
+		value any
 		want  string
 	}{
 		{"absent", nil, "ISO_IR 6"},
@@ -114,7 +114,7 @@ func TestParseCharacterSetsCheckedReportsUnknown(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name      string
-		value     interface{}
+		value     any
 		wantNames []string
 		wantFirst string
 	}{

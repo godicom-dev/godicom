@@ -161,7 +161,7 @@ func TestParseTagAcceptsEveryDocumentedForm(t *testing.T) {
 	// every spelling a caller may hold has to reach the same tag.
 	tests := []struct {
 		name string
-		in   interface{}
+		in   any
 		want Tag
 	}{
 		{"hex_int", 0x00100010, MustTag(0x00100010)},

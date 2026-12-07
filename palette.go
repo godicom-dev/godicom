@@ -395,7 +395,7 @@ func sameLUTLength(tables [][]uint16) bool {
 	return true
 }
 
-func intSliceFromValue(v interface{}) ([]int, bool) {
+func intSliceFromValue(v any) ([]int, bool) {
 	switch x := v.(type) {
 	case []int:
 		return x, true

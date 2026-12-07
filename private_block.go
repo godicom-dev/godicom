@@ -36,7 +36,7 @@ type PrivateBlock struct {
 }
 
 // privateBlockKey identifies a block for the per-dataset cache. A struct rather
-// than the [2]interface{} it used to be: the same two fields, but comparable
+// than the [2]any it used to be: the same two fields, but comparable
 // without boxing and without a nil-vs-typed-nil hazard in the key.
 type privateBlockKey struct {
 	group   uint16
