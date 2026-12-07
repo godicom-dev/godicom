@@ -126,7 +126,12 @@ func TestDatasetIterReturnsFreshSlice(t *testing.T) {
 		t.Fatalf("len(Iter) = %d, want 2", len(first))
 	}
 	first[0] = nil
-	first = append(first, NewElement(MustTag(0x00100030), VRDA, "19000101"))
+	// Append rather than only replace an entry: if Iter handed back its own
+	// slice, the spare capacity after len would accept a third element and the
+	// dataset would grow. The result is checked so the call is not dead code.
+	if grown := append(first, NewElement(MustTag(0x00100030), VRDA, "19000101")); len(grown) != 3 {
+		t.Fatalf("len(append(Iter(), ...)) = %d, want 3", len(grown))
+	}
 
 	second := ds.Iter()
 	if len(second) != 2 {

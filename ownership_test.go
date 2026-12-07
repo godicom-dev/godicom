@@ -112,8 +112,8 @@ func TestMultiValueSliceReturnsCopy(t *testing.T) {
 	if mv.Get(0) != "B" || mv.Get(1) != "A" {
 		t.Fatalf("reordering the returned slice changed the values: %q", mv.Slice())
 	}
-	if grew := append(out, "C"); len(grew) != 3 && mv.Len() != 2 {
-		t.Fatal("appending to the returned slice changed the value count")
+	if grew := append(out, "C"); len(grew) != 3 {
+		t.Fatalf("len(append(Slice(), ...)) = %d, want 3", len(grew))
 	}
 	if mv.Len() != 2 {
 		t.Fatalf("appending to the returned slice changed Len(): %d", mv.Len())
@@ -129,7 +129,9 @@ func TestSequenceItemsCopyReturnsCopy(t *testing.T) {
 
 	out := seq.ItemsCopy()
 	out[0] = nil
-	out = append(out, NewDataset())
+	if grown := append(out, NewDataset()); len(grown) != 2 {
+		t.Fatalf("len(append(ItemsCopy(), ...)) = %d, want 2", len(grown))
+	}
 
 	if seq.Len() != 1 {
 		t.Fatalf("resizing the returned slice changed the sequence: Len() = %d", seq.Len())
