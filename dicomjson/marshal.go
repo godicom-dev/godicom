@@ -113,7 +113,8 @@ func elementValues(elem *godicom.Element, opts options) ([]json.RawMessage, erro
 			return []json.RawMessage{}, nil
 		}
 		values := make([]json.RawMessage, 0, seq.Len())
-		for _, item := range seq.ItemsCopy() {
+		for idx := 0; idx < seq.Len(); idx++ {
+			item := seq.Get(idx)
 			m, err := datasetToMap(item, opts)
 			if err != nil {
 				return nil, err

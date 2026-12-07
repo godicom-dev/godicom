@@ -265,7 +265,8 @@ func (fs *FileSet) parseRecords(opts *FileSetOptions) error {
 	}
 	byOffset := make(map[uint64]*RecordNode, seq.Len())
 	var records []*RecordNode
-	for _, item := range seq.ItemsCopy() {
+	for idx := 0; idx < seq.Len(); idx++ {
+		item := seq.Get(idx)
 		if item == nil || item.ItemOffset == 0 {
 			return fmt.Errorf("godicom: directory record is missing its file offset")
 		}

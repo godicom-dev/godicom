@@ -798,7 +798,8 @@ func writeElementState(fp *dicomIO, elem *Element, cc codecContext, reencodeValu
 			sqFp := newDicomWriter(sqBuf)
 			sqFp.SetByteOrder(cc.IsLittleEndian)
 
-			for i, item := range seq.ItemsCopy() {
+			for i := 0; i < seq.Len(); i++ {
+				item := seq.Get(i)
 				if err := sqFp.WriteTag(ItemTag); err != nil {
 					return err
 				}
@@ -892,7 +893,8 @@ func writeElementState(fp *dicomIO, elem *Element, cc codecContext, reencodeValu
 		st.sqDepth++
 		if !isCircular && st.sqDepth <= 100 {
 			if seq, ok := elem.Value.(*Sequence); ok && seq != nil && !seq.IsEmpty() {
-				for i, item := range seq.ItemsCopy() {
+				for i := 0; i < seq.Len(); i++ {
+					item := seq.Get(i)
 					var itemBuf bytes.Buffer
 					itemFp := newDicomWriter(&itemBuf)
 					itemFp.SetByteOrder(cc.IsLittleEndian)

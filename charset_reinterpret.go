@@ -133,7 +133,8 @@ func collectReinterpretedValues(ds *Dataset, charsets []string) ([]reinterpretEd
 			if !ok {
 				continue
 			}
-			for _, item := range seq.ItemsCopy() {
+			for idx := 0; idx < seq.Len(); idx++ {
+				item := seq.Get(idx)
 				nested, err := collectReinterpretedValues(item, charsets)
 				if err != nil {
 					return nil, err
@@ -191,7 +192,8 @@ func firstUndecodedTextTag(ds *Dataset) (Tag, bool, error) {
 			if !ok {
 				continue
 			}
-			for _, item := range seq.ItemsCopy() {
+			for idx := 0; idx < seq.Len(); idx++ {
+				item := seq.Get(idx)
 				if tag, found, err := firstUndecodedTextTag(item); found || err != nil {
 					return tag, found, err
 				}

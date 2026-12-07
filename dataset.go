@@ -964,7 +964,8 @@ func (d *Dataset) prettyString(indent int, topLevelOnly bool) string {
 			if topLevelOnly || !ok {
 				continue
 			}
-			for _, item := range seq.ItemsCopy() {
+			for idx := 0; idx < seq.Len(); idx++ {
+				item := seq.Get(idx)
 				if item == nil {
 					lines = append(lines, nextIndentStr+"---------")
 					continue
@@ -1034,7 +1035,8 @@ func (d *Dataset) walk(fn WalkFunc, recursive bool) {
 		if !ok {
 			continue
 		}
-		for _, item := range seq.ItemsCopy() {
+		for idx := 0; idx < seq.Len(); idx++ {
+			item := seq.Get(idx)
 			item.walk(fn, recursive)
 		}
 	}

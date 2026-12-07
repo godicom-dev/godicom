@@ -247,7 +247,8 @@ func CorrectAmbiguousVRPreservingRaw(ds *Dataset, isLittleEndian bool, ancestors
 			if !ok || seq == nil {
 				continue
 			}
-			for _, item := range seq.ItemsCopy() {
+			for idx := 0; idx < seq.Len(); idx++ {
+				item := seq.Get(idx)
 				childAncestors := append([]*Dataset{item}, ancestors...)
 				if err := CorrectAmbiguousVRPreservingRaw(item, isLittleEndian, childAncestors); err != nil {
 					return err
@@ -287,7 +288,8 @@ func CorrectAmbiguousVR(ds *Dataset, isLittleEndian bool, ancestors []*Dataset) 
 			if !ok || seq == nil {
 				continue
 			}
-			for _, item := range seq.ItemsCopy() {
+			for idx := 0; idx < seq.Len(); idx++ {
+				item := seq.Get(idx)
 				childAncestors := append([]*Dataset{item}, ancestors...)
 				if err := CorrectAmbiguousVR(item, isLittleEndian, childAncestors); err != nil {
 					return err
