@@ -48,9 +48,24 @@ func (e *Element) String() string {
 	return fmt.Sprintf("%s %-35s %s: %s", e.Tag, name, e.VR, val)
 }
 
+// ReprValue renders the value for a dump. The summary cases mirror pydicom's
+// DataElement.repval: a long value becomes "Array of N", a UID prints as its
+// name, a sequence as its item count.
+//
+// A multi-valued element is recognised through the container interface rather
+// than by its instantiation: the case here named MultiValue[any] alone, which is
+// only what dicomjson produces, so a multi-valued LO or PN fell through to the
+// default and printed as "&{[A B]}" -- the struct, not the values -- while its
+// length check never ran.
 func (e *Element) ReprValue() string {
 	if e.Value == nil {
 		return ""
+	}
+	if mv, ok := asMultiValue(e.Value); ok {
+		if mv.Len() > 16 {
+			return fmt.Sprintf("Array of %d elements", mv.Len())
+		}
+		return fmt.Sprintf("%v", mv.items())
 	}
 	switch v := e.Value.(type) {
 	case UID:
@@ -62,11 +77,6 @@ func (e *Element) ReprValue() string {
 			return fmt.Sprintf("Array of %d bytes", len(v))
 		}
 		return fmt.Sprintf("%v", v)
-	case *MultiValue[any]:
-		if v.Len() > 16 {
-			return fmt.Sprintf("Array of %d elements", v.Len())
-		}
-		return fmt.Sprintf("%v", v.Slice())
 	case string:
 		if e.VR == VRUI {
 			return UID(v).Name()
@@ -177,6 +187,40 @@ func sliceLen(v any) (int, bool) {
 	return rv.Len(), true
 }
 
+// asInt returns v as an int when it is an integer value, whatever its Go width.
+//
+// The callers each used to keep a list of their own, and the lists disagreed:
+// the local asInt knew int, int64, int16 and uint16, palette's
+// intSliceFromValue knew int, int64, uint64 and uint16, and ambiguous_vr's
+// valueIsInt knew every width for a scalar but only int and int64 inside a
+// MultiValue -- while uint64 is exactly what the decoder produces for a
+// multi-valued US. Going through scalarOf means one list, and it is the one
+// Element.Equal already compares by.
+func asInt(v any) (int, bool) {
+	s, ok := scalarOf(v)
+	if !ok {
+		return 0, false
+	}
+	switch s.kind {
+	case scalarInt:
+		return int(s.i), true
+	case scalarUint:
+		return int(s.u), true
+	}
+	return 0, false
+}
+
+// floatOf returns v as a float64 when it is a floating-point value. It goes
+// through scalarOf for the same reason as asInt, so float32 and DS arrive here
+// the way float64 does there.
+func floatOf(v any) (float64, bool) {
+	s, ok := scalarOf(v)
+	if !ok || s.kind != scalarFloat {
+		return 0, false
+	}
+	return s.f, true
+}
+
 func (e *Element) IsEmpty() bool {
 	return e.VM() == 0
 }
@@ -232,8 +276,8 @@ func elementValuesEqual(a, b any) bool {
 		return ok && bytes.Equal(av, bv)
 	}
 
-	ai, aMulti := valueItems(a)
-	bi, bMulti := valueItems(b)
+	ai, aMulti := ValueItems(a)
+	bi, bMulti := ValueItems(b)
 	if aMulti || bMulti {
 		if !aMulti || !bMulti || len(ai) != len(bi) {
 			return false
@@ -248,10 +292,17 @@ func elementValuesEqual(a, b any) bool {
 	return scalarEqual(a, b)
 }
 
-// valueItems flattens a multi-valued container into its values. The bool is
-// false for a single value: scalars, sequences and raw bytes are not containers.
-func valueItems(v any) ([]any, bool) {
-	if mv, ok := v.(multiValue); ok {
+// ValueItems flattens a multi-valued value into its values, in order. The bool
+// is false for a single value: scalars, sequences and raw bytes are not
+// containers.
+//
+// It is exported because a package that renders element values without knowing
+// their Go type needs the same view: dicomjson kept its own copy of this switch
+// and listed thirteen MultiValue[T] instantiations, so a UI element holding
+// MultiValue[UID] or a PN holding MultiValue[PersonName] reached the JSON as one
+// item of the wrong shape.
+func ValueItems(v any) ([]any, bool) {
+	if mv, ok := asMultiValue(v); ok {
 		return mv.items(), true
 	}
 	rv := reflect.ValueOf(v)

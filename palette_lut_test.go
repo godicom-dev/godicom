@@ -33,6 +33,9 @@ func TestIntSliceFromValueTypes(t *testing.T) {
 		{"int64 multivalue", NewMultiValue([]int64{1, 2}), []int{1, 2}, true},
 		{"uint64 multivalue", NewMultiValue([]uint64{1, 2}), []int{1, 2}, true},
 		{"uint16 multivalue", NewMultiValue([]uint16{1, 2}), []int{1, 2}, true},
+		// A JSON-built element holds whatever the decoder put in it; the type
+		// list this used to switch on had no case for that at all.
+		{"interface multivalue", NewMultiValue[any]([]any{uint64(1), int32(2)}), []int{1, 2}, true},
 		{"single int", 4, []int{4}, true},
 		{"single int64", int64(4), []int{4}, true},
 		{"single uint64", uint64(4), []int{4}, true},

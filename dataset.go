@@ -800,22 +800,27 @@ func (d *Dataset) setDictionary(tag Tag, value any, kind string, allow func(VR) 
 // Only DS is affected today. DS is a float VR, so setsFloat admits NaN and ±Inf
 // for it, but a decimal string has no spelling for either. FD and FL are float
 // VRs too and do represent them exactly, per IEEE 754, so they are left alone.
+//
+// A multi-valued value is read through the container interface, so every
+// MultiValue[T] is checked: the cases here named float64 and MultiValue[float64]
+// alone, and SetValue -- which takes any shape -- could store a MultiValue[DS]
+// or MultiValue[any] holding a NaN that only failed at Save.
 func checkRepresentable(tag Tag, vr VR, value any) error {
 	if vr != VRDS {
 		return nil
 	}
 	bad := func(f float64) bool { return math.IsNaN(f) || math.IsInf(f, 0) }
-	switch v := value.(type) {
-	case float64:
-		if bad(v) {
-			return fmt.Errorf("godicom: tag %s has VR DS, which cannot represent %g", tag, v)
-		}
-	case *MultiValue[float64]:
-		for i, f := range v.Slice() {
-			if bad(f) {
+	if mv, ok := asMultiValue(value); ok {
+		for i := 0; i < mv.Len(); i++ {
+			f, ok := floatOf(mv.item(i))
+			if ok && bad(f) {
 				return fmt.Errorf("godicom: tag %s has VR DS, which cannot represent %g (value %d)", tag, f, i)
 			}
 		}
+		return nil
+	}
+	if f, ok := floatOf(value); ok && bad(f) {
+		return fmt.Errorf("godicom: tag %s has VR DS, which cannot represent %g", tag, f)
 	}
 	return nil
 }

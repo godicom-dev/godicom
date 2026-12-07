@@ -89,6 +89,10 @@ func TestParseCharacterSetsCheckedNormalizes(t *testing.T) {
 		{"utf8 spelling", "UTF-8", "ISO_IR 192"},
 		{"case folded", "iso_ir_100", "ISO_IR 100"},
 		{"multi value object", NewMultiValue([]string{"GB18030 ", "ISO_IR 100"}), "GB18030"},
+		// The element comes back as MultiValue[any] when it was built by a JSON
+		// read; the reader used to name MultiValue[string] alone and reported
+		// this as an unsupported character set.
+		{"multi value interface", NewMultiValue[any]([]any{"GB18030 ", "ISO_IR 100"}), "GB18030"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -126,6 +130,9 @@ func TestParseCharacterSetsCheckedReportsUnknown(t *testing.T) {
 		{"second value unknown", `GB18030\ACME_PRIVATE`, []string{"ACME_PRIVATE"}, "GB18030"},
 		{"both unknown", `FOO\BAR`, []string{"FOO", "BAR"}, "ISO_IR 6"},
 		{"wrong value type", 42, []string{"<int>"}, "ISO_IR 6"},
+		// The index has to survive the container view too, or the operator
+		// cannot tell which of the terms to fix.
+		{"multi value interface", NewMultiValue[any]([]any{"GB18030", "ACME_PRIVATE"}), []string{"ACME_PRIVATE"}, "GB18030"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

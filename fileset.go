@@ -500,22 +500,35 @@ func referencedFileID(ds *Dataset) ([]string, bool) {
 		return nil, false
 	}
 	var raw []string
-	switch v := elem.Value.(type) {
-	case string:
-		if strings.TrimRight(v, " \x00") == "" {
-			return nil, true
+	if mv, ok := asMultiValue(elem.Value); ok {
+		// ReferencedFileID is CS, so its values are strings; going through the
+		// container interface keeps a MultiValue[any] from dicomjson out of the
+		// fmt.Sprint default below, which printed the container as "&{[A B]}"
+		// and split that on the backslash that is not there.
+		raw = make([]string, mv.Len())
+		for i := range raw {
+			part, ok := textPart(mv.item(i))
+			if !ok {
+				part = fmt.Sprint(mv.item(i))
+			}
+			raw[i] = part
 		}
-		raw = strings.Split(v, `\`)
-	case []string:
-		raw = v
-	case *MultiValue[string]:
-		raw = v.Slice()
-	default:
-		s := strings.TrimRight(fmt.Sprint(v), " \x00")
-		if s == "" {
-			return nil, true
+	} else {
+		switch v := elem.Value.(type) {
+		case string:
+			if strings.TrimRight(v, " \x00") == "" {
+				return nil, true
+			}
+			raw = strings.Split(v, `\`)
+		case []string:
+			raw = v
+		default:
+			s := strings.TrimRight(fmt.Sprint(v), " \x00")
+			if s == "" {
+				return nil, true
+			}
+			raw = strings.Split(s, `\`)
 		}
-		raw = strings.Split(s, `\`)
 	}
 	out := make([]string, 0, len(raw))
 	for _, part := range raw {

@@ -251,6 +251,12 @@ func TestDSRejectsNonFiniteFloat(t *testing.T) {
 			if _, err := EncodeDataset(ds2, ExplicitVRLittleEndian); err == nil {
 				t.Errorf("EncodeDataset wrote a DS multi-value containing %v", c.val)
 			}
+			// SetValue takes any shape, so the check reads the container instead
+			// of one instantiation of it: a MultiValue[DS] holding a bad entry
+			// used to be stored and only fail at Save.
+			if err := NewDataset().SetValue(MustTag("PixelSpacing"), NewMultiValue([]DS{{Value: c.val}})); err == nil {
+				t.Errorf("SetValue accepted a DS multi-value containing %v", c.val)
+			}
 			// IS shares encodeNumberString and is just as unable to spell these.
 			// A fractional float in an IS still encodes as before, because it has
 			// no correct integer spelling to fall back on and rounding would

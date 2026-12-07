@@ -395,7 +395,25 @@ func sameLUTLength(tables [][]uint16) bool {
 	return true
 }
 
+// intSliceFromValue reads a value that holds integers as a slice of int, in
+// order. It is the palette path's one reader of "however many integers this is".
+//
+// A MultiValue[T] is read through the container interface rather than by listing
+// the instantiations: the list here had int, int64, uint64 and uint16 but no
+// MultiValue[any], which is the shape a dicomjson decode produces, and no case
+// for any T it had not seen.
 func intSliceFromValue(v any) ([]int, bool) {
+	if mv, ok := asMultiValue(v); ok {
+		out := make([]int, mv.Len())
+		for i := range out {
+			n, ok := asInt(mv.item(i))
+			if !ok {
+				return nil, false
+			}
+			out[i] = n
+		}
+		return out, true
+	}
 	switch x := v.(type) {
 	case []int:
 		return x, true
@@ -409,42 +427,11 @@ func intSliceFromValue(v any) ([]int, bool) {
 			out[i] = int(n)
 		}
 		return out, true
-	case *MultiValue[int]:
-		if x == nil {
-			return nil, false
-		}
-		return x.Slice(), true
-	case *MultiValue[int64]:
-		if x == nil {
-			return nil, false
-		}
-		return intsFrom64(x.Slice()), true
-	case *MultiValue[uint64]:
-		if x == nil {
-			return nil, false
-		}
-		return intsFromU64(x.Slice()), true
-	case *MultiValue[uint16]:
-		if x == nil {
-			return nil, false
-		}
-		vals := x.Slice()
-		out := make([]int, len(vals))
-		for i, n := range vals {
-			out[i] = int(n)
-		}
-		return out, true
-	case int:
-		return []int{x}, true
-	case int64:
-		return []int{int(x)}, true
-	case uint64:
-		return []int{int(x)}, true
-	case uint16:
-		return []int{int(x)}, true
-	default:
-		return nil, false
 	}
+	if n, ok := asInt(v); ok {
+		return []int{n}, true
+	}
+	return nil, false
 }
 
 func intsFrom64(v []int64) []int {

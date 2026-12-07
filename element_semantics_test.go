@@ -145,6 +145,9 @@ func TestDataElementReprValueTypes(t *testing.T) {
 		{"test_repval_large_elem_bytes", NewElement(MustTag(0x7FE00010), VROB, make([]byte, 17)), "Array of 17 bytes"},
 		{"test_repval_strange_type_small", NewElement(MustTag(0x00280010), VRUS, 42), "42"},
 		{"test_repval_large_vm", NewElement(MustTag(0x00100020), VRLO, NewMultiValue(make17())), "Array of 17 elements"},
+		// ReprValue used to name MultiValue[any] alone, so a multi-valued LO --
+		// which decodes to MultiValue[string] -- printed the struct: "&{[A B]}".
+		{"multi_valued_string", NewElement(MustTag(0x00100020), VRLO, NewMultiValue([]string{"A", "B"})), "[A B]"},
 		{"test_repval_long_string", NewElement(MustTag(0x00100010), VRPN, long), strings.Repeat("a", 61) + "..."},
 		{"test_repval_person_name", NewElement(MustTag(0x00100010), VRPN, ParsePersonName("Doe^John")), "Doe^John"},
 		{"test_repval_nil", NewElement(MustTag(0x00100010), VRPN, nil), ""},
@@ -279,6 +282,31 @@ func TestDataElementVMDecodedInstantiation(t *testing.T) {
 				t.Fatalf("VM() = %d, want %d", got, tt.want)
 			}
 		})
+	}
+}
+
+// ValueItems is the container view dicomjson marshals through. That package kept
+// its own copy of this switch and listed thirteen MultiValue[T] instantiations,
+// so a UI element holding MultiValue[UID] was not one of them and reached the
+// JSON as a single value of the container's shape.
+func TestValueItems(t *testing.T) {
+	items, ok := ValueItems(NewMultiValue([]UID{"1.2", "3.4"}))
+	if !ok || len(items) != 2 || items[0] != UID("1.2") || items[1] != UID("3.4") {
+		t.Fatalf("MultiValue[UID] -> %v %v", items, ok)
+	}
+	if items, ok := ValueItems([]uint16{1, 2}); !ok || len(items) != 2 {
+		t.Fatalf("[]uint16 -> %v %v", items, ok)
+	}
+	// Raw bytes and a scalar are single values, not containers -- []byte would
+	// otherwise flatten into one item per byte.
+	if _, ok := ValueItems([]byte{1, 2}); ok {
+		t.Fatal("raw bytes are one value")
+	}
+	if _, ok := ValueItems("A"); ok {
+		t.Fatal("a string is one value")
+	}
+	if items, ok := ValueItems((*MultiValue[string])(nil)); ok || items != nil {
+		t.Fatalf("a nil MultiValue -> %v %v", items, ok)
 	}
 }
 

@@ -179,6 +179,11 @@ func TestLUTDescriptorParts(t *testing.T) {
 	if n, f, d, ok := lutDescriptorParts(NewMultiValue([]any{4, int64(5), int16(16)})); !ok || n != 4 || f != 5 || d != 16 {
 		t.Fatalf("MultiValue[any]: %d %d %d %v", n, f, d, ok)
 	}
+	// What the decoder actually produces for a multi-valued US: the switch here
+	// used to read this descriptor as invalid.
+	if n, f, d, ok := lutDescriptorParts(NewMultiValue([]uint64{4, 5, 16})); !ok || n != 4 || f != 5 || d != 16 {
+		t.Fatalf("MultiValue[uint64]: %d %d %d %v", n, f, d, ok)
+	}
 	for _, bad := range []any{
 		[]int{4, 5},
 		NewMultiValue([]int{4, 5}),
@@ -193,12 +198,22 @@ func TestLUTDescriptorParts(t *testing.T) {
 }
 
 func TestAsInt(t *testing.T) {
-	for _, v := range []any{int(1), int64(1), uint16(1), int16(1)} {
+	// Every integer width converts, and an IS reduces to the integer it holds.
+	// uint32 used to be rejected here while palette's intSliceFromValue accepted
+	// uint64 -- the two lists had drifted apart, which is why there is one list
+	// now.
+	for _, v := range []any{
+		int(1), int8(1), int16(1), int32(1), int64(1),
+		uint8(1), uint16(1), uint32(1), uint64(1),
+		IS{Value: 1},
+	} {
 		if got, ok := asInt(v); !ok || got != 1 {
 			t.Fatalf("%#v -> %d %v", v, got, ok)
 		}
 	}
-	for _, v := range []any{"1", uint32(1), nil, 1.0} {
+	// A float is not an integer, however round it looks, and a DS stays a float
+	// so that the palette path does not read a decimal as an index.
+	for _, v := range []any{"1", nil, 1.0, float32(1), DS{Value: 1}} {
 		if _, ok := asInt(v); ok {
 			t.Fatalf("%#v should not convert", v)
 		}
@@ -215,6 +230,9 @@ func TestUnpackLUTDataTypes(t *testing.T) {
 		{"int multivalue", NewMultiValue([]int{3, 4}), []uint16{3, 4}},
 		{"uint16 slice", []uint16{5, 6}, []uint16{5, 6}},
 		{"uint16 multivalue", NewMultiValue([]uint16{7, 8}), []uint16{7, 8}},
+		// The decoder's shape for a multi-valued OW-less LUT: this used to fall
+		// through to "unsupported LUT Data type".
+		{"uint64 multivalue", NewMultiValue([]uint64{11, 12}), []uint16{11, 12}},
 		{"ow bytes", []byte{9, 0, 10, 0}, []uint16{9, 10}},
 	}
 	for _, tc := range cases {

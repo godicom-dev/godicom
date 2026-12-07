@@ -62,9 +62,30 @@ func (mv *MultiValue[T]) Slice() []T {
 // instantiation now works everywhere without touching these call sites.
 type multiValue interface {
 	Len() int
+	isNil() bool
 	item(i int) any
 	items() []any
 	clone() multiValue
+}
+
+// isNil reports whether mv is a nil *MultiValue[T].
+//
+// A nil pointer still satisfies multiValue, but every other method reads
+// mv.values, so the nil has to be caught before one of them runs.
+func (mv *MultiValue[T]) isNil() bool { return mv == nil }
+
+// asMultiValue returns the type-independent view of v, and false when v is not
+// a MultiValue or is a nil one.
+//
+// Call sites ask this rather than type-asserting multiValue, so that a nil
+// *MultiValue[T] reads as "no multi-value here" instead of yielding a container
+// whose every method panics.
+func asMultiValue(v any) (multiValue, bool) {
+	mv, ok := v.(multiValue)
+	if !ok || mv.isNil() {
+		return nil, false
+	}
+	return mv, true
 }
 
 // item returns value i as any, without building a slice first.

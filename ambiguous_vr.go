@@ -60,17 +60,29 @@ func elementRawBytes(elem *Element) []byte {
 	return nil
 }
 
+// valueIsInt reports whether v already holds integers, so that the ambiguous-VR
+// resolution below can keep them and only re-read raw bytes when it has to.
+//
+// A multi-valued element is asked value by value through the container
+// interface: the enumeration this replaced listed int and int64 only, so a US
+// element holding the MultiValue[uint64] the decoder produces was re-converted
+// from its raw bytes, and one holding anything else at all was converted even
+// though its values were already there. An empty container answers false: it
+// has no values yet, so reading them from raw is the right move.
 func valueIsInt(v any) bool {
-	switch v.(type) {
-	case int, int16, int32, int64, uint16, uint32, uint64:
+	if mv, ok := asMultiValue(v); ok {
+		if mv.Len() == 0 {
+			return false
+		}
+		for i := 0; i < mv.Len(); i++ {
+			if _, ok := asInt(mv.item(i)); !ok {
+				return false
+			}
+		}
 		return true
-	case *MultiValue[int]:
-		return true
-	case *MultiValue[int64]:
-		return true
-	default:
-		return false
 	}
+	_, ok := asInt(v)
+	return ok
 }
 
 func correctAmbiguousVRElement(elem *Element, ds *Dataset, isLittleEndian bool, ancestors []*Dataset) error {
@@ -188,35 +200,29 @@ func correctAmbiguousVRElement(elem *Element, ds *Dataset, isLittleEndian bool, 
 	return nil
 }
 
+// lutDescriptorFirstValue returns the first value of a LUT Descriptor, which
+// decides whether LUT Data is US or OW.
+//
+// The multi-valued branch asks the container for its first value instead of
+// listing the instantiations it knows: the list here held int, int64, uint64 and
+// any -- yet only int for the last, which is not the only type a
+// MultiValue[any] coming out of dicomjson can hold.
 func lutDescriptorFirstValue(elem *Element) int {
+	if mv, ok := asMultiValue(elem.Value); ok {
+		if mv.Len() == 0 {
+			return 0
+		}
+		if n, ok := asInt(mv.item(0)); ok {
+			return n
+		}
+		return 0
+	}
 	switch v := elem.Value.(type) {
 	case int:
 		return v
 	case []int:
 		if len(v) > 0 {
 			return v[0]
-		}
-	case *MultiValue[int]:
-		vals := v.Slice()
-		if len(vals) > 0 {
-			return vals[0]
-		}
-	case *MultiValue[int64]:
-		vals := v.Slice()
-		if len(vals) > 0 {
-			return int(vals[0])
-		}
-	case *MultiValue[uint64]:
-		vals := v.Slice()
-		if len(vals) > 0 {
-			return int(vals[0])
-		}
-	case *MultiValue[any]:
-		vals := v.Slice()
-		if len(vals) > 0 {
-			if i, ok := vals[0].(int); ok {
-				return i
-			}
 		}
 	case []byte:
 		if len(v) >= 2 {

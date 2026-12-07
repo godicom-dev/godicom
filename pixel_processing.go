@@ -288,46 +288,21 @@ func readLUTFromItem(h *Dataset, seqTag tag.Tag, index int, littleEndian bool) (
 	}, true, nil
 }
 
+// lutDescriptorParts splits a LUT Descriptor value into its three numbers.
+//
+// It reads the value with intSliceFromValue instead of switching on the shapes
+// it knows: the switch here handled []int, MultiValue[int] and MultiValue[any],
+// so a descriptor the decoder produced as MultiValue[uint64] -- which is what a
+// multi-valued US becomes -- read as invalid.
 func lutDescriptorParts(v any) (nrEntries, firstMap, depth int, ok bool) {
-	switch x := v.(type) {
-	case []int:
-		if len(x) < 3 {
-			return 0, 0, 0, false
-		}
-		return x[0], x[1], x[2], true
-	case *MultiValue[int]:
-		if x.Len() < 3 {
-			return 0, 0, 0, false
-		}
-		return x.Get(0), x.Get(1), x.Get(2), true
-	case *MultiValue[any]:
-		if x.Len() < 3 {
-			return 0, 0, 0, false
-		}
-		a, oka := asInt(x.Get(0))
-		b, okb := asInt(x.Get(1))
-		c, okc := asInt(x.Get(2))
-		return a, b, c, oka && okb && okc
-	default:
+	vals, ok := intSliceFromValue(v)
+	if !ok || len(vals) < 3 {
 		return 0, 0, 0, false
 	}
+	return vals[0], vals[1], vals[2], true
 }
 
-func asInt(v any) (int, bool) {
-	switch x := v.(type) {
-	case int:
-		return x, true
-	case int64:
-		return int(x), true
-	case uint16:
-		return int(x), true
-	case int16:
-		return int(x), true
-	default:
-		return 0, false
-	}
-}
-
+// unpackLUTData reads LUT Data as 16-bit entries.
 func unpackLUTData(elem *Element, nrEntries int, littleEndian bool) ([]uint16, error) {
 	switch v := elem.Value.(type) {
 	case []int:
@@ -336,26 +311,25 @@ func unpackLUTData(elem *Element, nrEntries int, littleEndian bool) ([]uint16, e
 			out[i] = uint16(n)
 		}
 		return out, nil
-	case *MultiValue[int]:
-		vals := v.Slice()
-		out := make([]uint16, len(vals))
-		for i, n := range vals {
-			out[i] = uint16(n)
-		}
-		return out, nil
 	case []uint16:
 		out := make([]uint16, len(v))
 		copy(out, v)
 		return out, nil
-	case *MultiValue[uint16]:
-		out := make([]uint16, v.Len())
-		copy(out, v.Slice())
-		return out, nil
 	case []byte:
 		return lutEntriesFromOW(v, nrEntries, littleEndian)
-	default:
-		return nil, fmt.Errorf("godicom: unsupported LUT Data type %T", elem.Value)
 	}
+	if mv, ok := asMultiValue(elem.Value); ok {
+		out := make([]uint16, mv.Len())
+		for i := range out {
+			n, ok := asInt(mv.item(i))
+			if !ok {
+				return nil, fmt.Errorf("godicom: unsupported LUT Data type %T", elem.Value)
+			}
+			out[i] = uint16(n)
+		}
+		return out, nil
+	}
+	return nil, fmt.Errorf("godicom: unsupported LUT Data type %T", elem.Value)
 }
 
 func lutEntriesFromOW(b []byte, nrEntries int, littleEndian bool) ([]uint16, error) {

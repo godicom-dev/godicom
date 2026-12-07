@@ -30,6 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `MultiValue.Slice` and `Sequence.ItemsCopy`: a copy of the value or item
   list, so a caller can sort or reshape one without reordering the element.
   `MultiValue.Get` and `Sequence.Get` read a single entry without a copy
+- `ValueItems`: every value of a value as a slice, in order, without naming its
+  `MultiValue[T]` instantiation. It is the exported form of the container view
+  the package uses internally, for a caller that renders element values it did
+  not build itself. `ok` is false for a single value, a sequence and raw bytes
 
 ### Changed
 - `Dataset.Clone` now copies multi-valued elements. It deep-copied sequences
@@ -77,6 +81,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `[]string{"A", "B"}`. Text (including `UID`, `DA`, `TM`, `DT`, `PersonName`),
   integers of either sign, floats (`DS` among them) and tags are compared as
   themselves, matching pydicom's `__eq__`
+- Every remaining reader that recognised a multi-valued value by listing the
+  `MultiValue[T]` instantiations it had seen now asks the container interface,
+  closing the gap `Element.VM` and the writer had. The palette path read a LUT
+  Descriptor decoded as `MultiValue[uint64]` -- what a multi-valued US becomes
+  -- as invalid and refused a `MultiValue[uint64]` LUT Data as an unsupported
+  type; the character-set reader reported `MultiValue[any]` as an unsupported
+  character set and named the container in the error instead of the term;
+  `ReferencedFileID` printed it as `"&{[A B]}"` and split that on a backslash
+  that was not there; `dicomjson` emitted a `MultiValue[UID]` or
+  `MultiValue[PersonName]` as one value of the container's shape; and
+  `SetValue` stored a `MultiValue[DS]` holding a NaN that only failed at Save.
+  The integer readers share one conversion now, so `uint32` converts in all of
+  them or in none
+- `Element.ReprValue` prints the values of any `MultiValue[T]`, not only
+  `MultiValue[any]`: a multi-valued `LO` or `PN` element used to dump as
+  `"&{[A B]}"`, the struct rather than the values, and its length summary never
+  ran. `Element.String` and every dataset dump change with it
 
 ### Removed
 - `DataElement`: use `Element`. A second name for one type only invited callers

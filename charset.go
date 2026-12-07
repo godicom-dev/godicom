@@ -246,15 +246,11 @@ func (e *unknownCharacterSetsError) Error() string {
 // A missing element, an empty value and trailing CS padding are all legal per
 // PS3.5 and are not reported.
 func parseCharacterSetsChecked(value any) ([]string, *unknownCharacterSetsError) {
-	var raw []string
-	switch v := value.(type) {
-	case nil:
+	if value == nil {
 		return []string{DefaultCharacterSet}, nil
-	case string:
-		raw = splitCharacterSetString(v)
-	case *MultiValue[string]:
-		raw = trimCharacterSetValues(v.Slice())
-	default:
+	}
+	raw, ok := characterSetValues(value)
+	if !ok {
 		return []string{DefaultCharacterSet}, &unknownCharacterSetsError{
 			Values: []unknownCharacterSet{{Name: fmt.Sprintf("<%T>", value), Index: -1}},
 		}
@@ -277,6 +273,28 @@ func parseCharacterSetsChecked(value any) ([]string, *unknownCharacterSetsError)
 		return normalized, nil
 	}
 	return normalized, &unknownCharacterSetsError{Values: unknown}
+}
+
+// characterSetValues returns the individual CS values of a SpecificCharacterSet
+// value, and false for a shape that holds no readable term.
+//
+// A multi-valued element is read through the container interface: the case it
+// used to be handled by named MultiValue[string] alone, so the MultiValue[any] a
+// dicomjson decode produces was reported as an unsupported character set even
+// when every item was a charset name.
+func characterSetValues(value any) ([]string, bool) {
+	if s, ok := value.(string); ok {
+		return splitCharacterSetString(s), true
+	}
+	mv, ok := asMultiValue(value)
+	if !ok {
+		return nil, false
+	}
+	parts, ok := stringsOf(mv)
+	if !ok {
+		return nil, false
+	}
+	return trimCharacterSetValues(parts), true
 }
 
 func splitCharacterSetString(s string) []string {

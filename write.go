@@ -1424,15 +1424,7 @@ func reportUnstringableValue(elem *Element, st *writeState) error {
 // reportUnstringableValue reports.
 func stringValueParts(elem *Element) ([]string, bool) {
 	if mv, ok := elem.Value.(multiValue); ok {
-		out := make([]string, mv.Len())
-		for i := 0; i < mv.Len(); i++ {
-			part, ok := textPart(mv.item(i))
-			if !ok {
-				return nil, false
-			}
-			out[i] = part
-		}
-		return out, true
+		return stringsOf(mv)
 	}
 	switch v := elem.Value.(type) {
 	case string:
@@ -1480,6 +1472,24 @@ func textPart(val any) (string, bool) {
 		return v.String(), true
 	}
 	return "", false
+}
+
+// stringsOf returns every value of mv as text, and false for an item whose text
+// this package cannot vouch for (see textPart).
+//
+// It is the multi-value half of stringValueParts, and the character-set reader
+// uses it too: both ask "what do these values say", and both need the same
+// answer for a PersonName, a UID or a plain string.
+func stringsOf(mv multiValue) ([]string, bool) {
+	out := make([]string, mv.Len())
+	for i := range out {
+		part, ok := textPart(mv.item(i))
+		if !ok {
+			return nil, false
+		}
+		out[i] = part
+	}
+	return out, true
 }
 
 // dateTimeParts collects the spelled forms of a multi-valued DA, TM or DT slice.

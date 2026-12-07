@@ -224,95 +224,19 @@ func binaryValue(elem *godicom.Element) []byte {
 	return nil
 }
 
+// valueItems flattens an element value into the values the JSON model lists.
+//
+// godicom.ValueItems does the flattening: it reaches every MultiValue[T] through
+// the package's own container interface. This function used to spell out
+// thirteen instantiations, which meant a UI element holding MultiValue[UID] or a
+// PN holding MultiValue[PersonName] -- neither of them on the list -- reached
+// the JSON as a single value of the container's shape rather than as the values
+// it holds.
 func valueItems(value any) []any {
-	switch v := value.(type) {
-	case nil:
+	if value == nil {
 		return []any{}
-	case *godicom.MultiValue[any]:
-		return v.Slice()
-	case *godicom.MultiValue[int]:
-		vals := v.Slice()
-		items := make([]any, 0, len(vals))
-		for _, item := range vals {
-			items = append(items, item)
-		}
-		return items
-	case *godicom.MultiValue[int64]:
-		vals := v.Slice()
-		items := make([]any, 0, len(vals))
-		for _, item := range vals {
-			items = append(items, item)
-		}
-		return items
-	case *godicom.MultiValue[uint64]:
-		vals := v.Slice()
-		items := make([]any, 0, len(vals))
-		for _, item := range vals {
-			items = append(items, item)
-		}
-		return items
-	case *godicom.MultiValue[float64]:
-		vals := v.Slice()
-		items := make([]any, 0, len(vals))
-		for _, item := range vals {
-			items = append(items, item)
-		}
-		return items
-	case *godicom.MultiValue[godicom.DS]:
-		vals := v.Slice()
-		items := make([]any, 0, len(vals))
-		for _, item := range vals {
-			items = append(items, item)
-		}
-		return items
-	case *godicom.MultiValue[godicom.IS]:
-		vals := v.Slice()
-		items := make([]any, 0, len(vals))
-		for _, item := range vals {
-			items = append(items, item)
-		}
-		return items
-	case *godicom.MultiValue[godicom.Tag]:
-		vals := v.Slice()
-		items := make([]any, 0, len(vals))
-		for _, item := range vals {
-			items = append(items, item)
-		}
-		return items
-	case *godicom.MultiValue[float32]:
-		vals := v.Slice()
-		items := make([]any, 0, len(vals))
-		for _, item := range vals {
-			items = append(items, item)
-		}
-		return items
-	case *godicom.MultiValue[int32]:
-		vals := v.Slice()
-		items := make([]any, 0, len(vals))
-		for _, item := range vals {
-			items = append(items, item)
-		}
-		return items
-	case *godicom.MultiValue[int16]:
-		vals := v.Slice()
-		items := make([]any, 0, len(vals))
-		for _, item := range vals {
-			items = append(items, item)
-		}
-		return items
-	case *godicom.MultiValue[uint16]:
-		vals := v.Slice()
-		items := make([]any, 0, len(vals))
-		for _, item := range vals {
-			items = append(items, item)
-		}
-		return items
-	case *godicom.MultiValue[uint32]:
-		vals := v.Slice()
-		items := make([]any, 0, len(vals))
-		for _, item := range vals {
-			items = append(items, item)
-		}
+	}
+	if items, ok := godicom.ValueItems(value); ok {
 		return items
 	}
 	return []any{value}
