@@ -664,7 +664,7 @@ func writeDatasetState(fp *dicomIO, ds *Dataset, cc codecContext, reencodeValues
 func writeElementFromRaw(fp *dicomIO, elem *DataElement, cc codecContext) error {
 	if !cc.IsImplicitVR && IsAmbiguousVR(elem.VR) {
 		return fmt.Errorf(
-			"godicom: cannot write ambiguous VR %q for tag %s; set the correct VR or use implicit VR transfer syntax",
+			"godicom: cannot write ambiguous VR %q for tag %s; set the correct VR or resolve it with CorrectAmbiguousVR",
 			elem.VR, elem.Tag,
 		)
 	}
@@ -754,7 +754,7 @@ func writeElementState(fp *dicomIO, elem *DataElement, cc codecContext, reencode
 
 	if !cc.IsImplicitVR && IsAmbiguousVR(elem.VR) {
 		return fmt.Errorf(
-			"godicom: cannot write ambiguous VR %q for tag %s; set the correct VR or use implicit VR transfer syntax",
+			"godicom: cannot write ambiguous VR %q for tag %s; set the correct VR or resolve it with CorrectAmbiguousVR",
 			elem.VR, elem.Tag,
 		)
 	}
@@ -969,7 +969,10 @@ func encodeValue(elem *DataElement, cc codecContext, st *writeState) ([]byte, er
 	le := cc.IsLittleEndian
 	switch elem.VR {
 	case VRAE, VRAS, VRCS, VRDA, VRDT, VRLO, VRLT, VRSH, VRST, VRTM, VRUC, VRUR, VRUT:
-		encoded := encodeStringWithCharsets(elem, cc.Charsets)
+		encoded, err := encodeStringWithCharsets(elem, cc.Charsets)
+		if err != nil {
+			return nil, err
+		}
 		if err := reportInvalidStringValue(elem, st); err != nil {
 			return nil, err
 		}
@@ -984,13 +987,19 @@ func encodeValue(elem *DataElement, cc codecContext, st *writeState) ([]byte, er
 		}
 		return encoded, nil
 	case VRUI:
-		encoded := encodeStringWithCharsets(elem, cc.Charsets)
+		encoded, err := encodeStringWithCharsets(elem, cc.Charsets)
+		if err != nil {
+			return nil, err
+		}
 		if err := reportInvalidStringValue(elem, st); err != nil {
 			return nil, err
 		}
 		return encoded, nil
 	case VRPN:
-		encoded := encodePNWithCharsets(elem, cc.Charsets)
+		encoded, err := encodePNWithCharsets(elem, cc.Charsets)
+		if err != nil {
+			return nil, err
+		}
 		if err := reportInvalidStringValue(elem, st); err != nil {
 			return nil, err
 		}
@@ -1018,87 +1027,106 @@ func encodeValue(elem *DataElement, cc codecContext, st *writeState) ([]byte, er
 	case VRSQ:
 		return nil, nil // Handled separately
 	default:
-		return encodeStringWithCharsets(elem, cc.Charsets), nil
+		// Every standard VR has a case above, and the element writer has already
+		// refused an unknown VR, so what reaches here is an ambiguous VR under an
+		// implicit-VR transfer syntax. Its value bytes depend on which of its VRs
+		// it turns out to be -- a US-or-SS holding 512 is two bytes, not "512" --
+		// so encoding it as text would write a value the reader cannot reconstruct.
+		// Byte-preserving round trips never get here: an element that still holds
+		// its RawValue is written verbatim before this point.
+		if IsAmbiguousVR(elem.VR) {
+			return nil, fmt.Errorf("godicom: tag %s has ambiguous VR %q, which has no encoding until it is resolved; call CorrectAmbiguousVR or set the concrete VR", elem.Tag, elem.VR)
+		}
+		return nil, fmt.Errorf("godicom: tag %s has VR %q, which is not a standard VR and has no encoding", elem.Tag, elem.VR)
 	}
 }
 
-func encodeStringWithCharsets(elem *DataElement, charsets []string) []byte {
+// encodeStringWithCharsets renders a value for one of the text VRs.
+//
+// It refuses a Go type the VR has no rendering for instead of formatting it with
+// fmt's default verb. That fallback is how a LO element holding []int{1,2}
+// reached the file as "[1 2]": the validator downstream could not classify the
+// value either, so nothing was reported and the caller's type mistake became
+// patient data. A type that implements Stringer is still accepted, because such
+// a type has declared its own string form -- but reportInvalidStringValue flags
+// it, since that form is not something this package can check.
+func encodeStringWithCharsets(elem *DataElement, charsets []string) ([]byte, error) {
 	if elem.Value == nil {
-		return nil
+		return nil, nil
 	}
 	useCharsets := vrUsesCharacterSet(elem.VR) && needsCharsetEncode(charsets)
 
 	switch v := elem.Value.(type) {
 	case string:
 		if useCharsets {
-			return EncodeBytesWithCharsets(v, charsets)
+			return EncodeBytesWithCharsets(v, charsets), nil
 		}
-		return []byte(v)
+		return []byte(v), nil
 	case []byte:
-		return v
+		return v, nil
 	case []string:
 		if useCharsets {
 			parts := make([][]byte, len(v))
 			for i, part := range v {
 				parts[i] = EncodeBytesWithCharsets(part, charsets)
 			}
-			return bytes.Join(parts, []byte{'\\'})
+			return bytes.Join(parts, []byte{'\\'}), nil
 		}
-		return []byte(strings.Join(v, "\\"))
+		return []byte(strings.Join(v, "\\")), nil
 	case UID:
-		return []byte(string(v))
+		return []byte(string(v)), nil
 	case PersonName:
 		if useCharsets {
-			return EncodePersonNameWithCharsets(v, charsets)
+			return EncodePersonNameWithCharsets(v, charsets), nil
 		}
-		return []byte(v.String())
+		return []byte(v.String()), nil
 	case DA:
-		return []byte(v.String())
+		return []byte(v.String()), nil
 	case TM:
-		return []byte(v.String())
+		return []byte(v.String()), nil
 	case DT:
-		return []byte(v.String())
+		return []byte(v.String()), nil
 	case DS:
-		return []byte(v.String())
+		return []byte(v.String()), nil
 	case IS:
-		return []byte(v.String())
+		return []byte(v.String()), nil
 	case []DA:
-		return []byte(joinStringParts(len(v), func(i int) string { return v[i].String() }))
+		return []byte(joinStringParts(len(v), func(i int) string { return v[i].String() })), nil
 	case []TM:
-		return []byte(joinStringParts(len(v), func(i int) string { return v[i].String() }))
+		return []byte(joinStringParts(len(v), func(i int) string { return v[i].String() })), nil
 	case []DT:
-		return []byte(joinStringParts(len(v), func(i int) string { return v[i].String() }))
+		return []byte(joinStringParts(len(v), func(i int) string { return v[i].String() })), nil
 	case *MultiValue[DA]:
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i].String() }))
+		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i].String() })), nil
 	case *MultiValue[TM]:
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i].String() }))
+		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i].String() })), nil
 	case *MultiValue[DT]:
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i].String() }))
+		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i].String() })), nil
 	case *MultiValue[string]:
 		if useCharsets {
 			parts := make([][]byte, v.Len())
 			for i, part := range v.Values() {
 				parts[i] = EncodeBytesWithCharsets(part, charsets)
 			}
-			return bytes.Join(parts, []byte{'\\'})
+			return bytes.Join(parts, []byte{'\\'}), nil
 		}
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i] }))
+		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i] })), nil
 	case *MultiValue[PersonName]:
 		if useCharsets {
 			parts := make([][]byte, v.Len())
 			for i, pn := range v.Values() {
 				parts[i] = EncodePersonNameWithCharsets(pn, charsets)
 			}
-			return bytes.Join(parts, []byte{'\\'})
+			return bytes.Join(parts, []byte{'\\'}), nil
 		}
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i].String() }))
+		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i].String() })), nil
 	case fmt.Stringer:
 		if useCharsets {
-			return EncodeBytesWithCharsets(v.String(), charsets)
+			return EncodeBytesWithCharsets(v.String(), charsets), nil
 		}
-		return []byte(v.String())
+		return []byte(v.String()), nil
 	}
-	return []byte(fmt.Sprintf("%v", elem.Value))
+	return nil, unencodableValue(elem, elem.Value)
 }
 
 func joinStringParts(n int, part func(int) string) string {
@@ -1112,84 +1140,77 @@ func joinStringParts(n int, part func(int) string) string {
 	return s
 }
 
+// encodeNumberString renders a DS or IS value.
+//
+// An integer of any width has a defined integer-string spelling, so it is
+// rendered and left to reportInvalidNumberString to judge: an IS holding
+// 3000000000 is well-formed but out of the range PS3.5 gives the VR, and that is
+// a diagnostic the caller decides about, not an encoding failure. A value with
+// no numeric spelling at all is refused here.
+//
+// Multi-valued elements are walked through the multiValue interface rather than
+// one case per MultiValue[T]; the per-type cases this replaced had already
+// missed MultiValue[int64] and MultiValue[uint64].
 func encodeNumberString(elem *DataElement) ([]byte, error) {
 	if elem.Value == nil {
 		return nil, nil
 	}
-	switch v := elem.Value.(type) {
-	case string:
-		return []byte(v), nil
-	case int:
-		return []byte(fmt.Sprintf("%d", v)), nil
-	case float64:
-		s, err := formatDecimalString(elem.VR, v)
-		if err != nil {
-			return nil, fmt.Errorf("godicom: %s %s: %w", elem.Tag, elem.VR, err)
-		}
-		return []byte(s), nil
-	case DS:
-		return []byte(v.String()), nil
-	case IS:
-		return []byte(v.String()), nil
-	case *MultiValue[int]:
-		s := ""
-		for i, val := range v.Values() {
-			if i > 0 {
-				s += "\\"
-			}
-			s += fmt.Sprintf("%d", val)
-		}
-		return []byte(s), nil
-	case *MultiValue[float64]:
-		s := ""
-		for i, val := range v.Values() {
-			if i > 0 {
-				s += "\\"
-			}
-			part, err := formatDecimalString(elem.VR, val)
+	if mv, ok := elem.Value.(multiValue); ok {
+		items := mv.items()
+		parts := make([]string, len(items))
+		for i, item := range items {
+			part, err := numberStringPart(elem, item)
 			if err != nil {
 				return nil, fmt.Errorf("godicom: %s %s value %d: %w", elem.Tag, elem.VR, i, err)
 			}
-			s += part
+			parts[i] = part
 		}
-		return []byte(s), nil
-	case *MultiValue[DS]:
-		s := ""
-		for i, val := range v.Values() {
-			if i > 0 {
-				s += "\\"
-			}
-			s += val.String()
-		}
-		return []byte(s), nil
-	case *MultiValue[IS]:
-		s := ""
-		for i, val := range v.Values() {
-			if i > 0 {
-				s += "\\"
-			}
-			s += val.String()
-		}
-		return []byte(s), nil
-	case *MultiValue[interface{}]:
-		s := ""
-		for i, val := range v.Values() {
-			if i > 0 {
-				s += "\\"
-			}
-			if f, ok := val.(float64); ok {
-				part, err := formatDecimalString(elem.VR, f)
-				if err != nil {
-					return nil, fmt.Errorf("godicom: %s %s value %d: %w", elem.Tag, elem.VR, i, err)
-				}
-				s += part
-				continue
-			}
-			s += fmt.Sprintf("%v", val)
-		}
-		return []byte(s), nil
+		return []byte(strings.Join(parts, "\\")), nil
 	}
-	return []byte(fmt.Sprintf("%v", elem.Value)), nil
+	part, err := numberStringPart(elem, elem.Value)
+	if err != nil {
+		return nil, err
+	}
+	return []byte(part), nil
+}
+
+// numberStringPart renders one DS or IS value by its own Go type. DS and IS both
+// hold text on the wire, so a string passes through untouched and is measured by
+// the validator; every numeric type is spelled the way its VR spells it.
+func numberStringPart(elem *DataElement, val interface{}) (string, error) {
+	switch x := val.(type) {
+	case string:
+		return x, nil
+	case int:
+		return strconv.FormatInt(int64(x), 10), nil
+	case int8:
+		return strconv.FormatInt(int64(x), 10), nil
+	case int16:
+		return strconv.FormatInt(int64(x), 10), nil
+	case int32:
+		return strconv.FormatInt(int64(x), 10), nil
+	case int64:
+		return strconv.FormatInt(x, 10), nil
+	case uint:
+		return strconv.FormatUint(uint64(x), 10), nil
+	case uint8:
+		return strconv.FormatUint(uint64(x), 10), nil
+	case uint16:
+		return strconv.FormatUint(uint64(x), 10), nil
+	case uint32:
+		return strconv.FormatUint(uint64(x), 10), nil
+	case uint64:
+		return strconv.FormatUint(x, 10), nil
+	case float32:
+		return formatDecimalString(elem.VR, float64(x))
+	case float64:
+		return formatDecimalString(elem.VR, x)
+	case DS:
+		return x.String(), nil
+	case IS:
+		return x.String(), nil
+	}
+	return "", unencodableValue(elem, val)
 }
 
 // formatDecimalString renders a float for a DS element the way the DS type
@@ -1334,7 +1355,7 @@ func reportInvalidStringValue(elem *DataElement, st *writeState) error {
 
 	parts, ok := stringValueParts(elem)
 	if !ok {
-		return nil
+		return reportUnstringableValue(elem, st)
 	}
 	for _, part := range parts {
 		if err := ValidateValue(elem.VR, part); err != nil {
@@ -1357,6 +1378,29 @@ func reportInvalidStringValue(elem *DataElement, st *writeState) error {
 		}
 	}
 	return nil
+}
+
+// reportUnstringableValue reports a value whose Go type this package has no
+// string rendering for, but which an encoder nevertheless accepted. Today that
+// is only a caller's own fmt.Stringer, since encodeStringWithCharsets and
+// encodePNWithCharsets refuse everything else.
+//
+// Before this, such a value was encoded and then skipped by the validator,
+// silently: stringValueParts could not split it into values, so it was left
+// alone. Being unable to check a value is a reason to say so, not a reason to
+// say nothing -- the caller is the only one who can decide whether that Stringer
+// produces DICOM text.
+func reportUnstringableValue(elem *DataElement, st *writeState) error {
+	d := Diagnostic{
+		Kind: DiagnosticInvalidValue,
+		Tag:  elem.Tag,
+		VR:   elem.VR,
+		Err:  fmt.Errorf("%T has no string form this package can validate", elem.Value),
+	}
+	if st.valueValidation == ValidationRaise {
+		return d
+	}
+	return st.report(d)
 }
 
 // stringValueParts flattens elem.Value into the individual values PS3.5 lets a
@@ -1421,36 +1465,40 @@ func dateTimeParts(n int, at func(int) string) []string {
 	return out
 }
 
-func encodePNWithCharsets(elem *DataElement, charsets []string) []byte {
+// encodePNWithCharsets renders a Person Name value. Like
+// encodeStringWithCharsets it refuses an unrenderable Go type rather than
+// formatting it: a PN element holding an int used to reach the file as "42",
+// which reads back as a patient name nobody wrote.
+func encodePNWithCharsets(elem *DataElement, charsets []string) ([]byte, error) {
 	if elem.Value == nil {
-		return nil
+		return nil, nil
 	}
 	useCharsets := needsCharsetEncode(charsets)
 	switch v := elem.Value.(type) {
 	case PersonName:
 		if useCharsets {
-			return EncodePersonNameWithCharsets(v, charsets)
+			return EncodePersonNameWithCharsets(v, charsets), nil
 		}
-		return []byte(v.String())
+		return []byte(v.String()), nil
 	case string:
 		if useCharsets {
-			return EncodeBytesWithCharsets(v, charsets)
+			return EncodeBytesWithCharsets(v, charsets), nil
 		}
-		return []byte(v)
+		return []byte(v), nil
 	case []byte:
 		// Already-encoded PN bytes (mirrors pydicom write_PN raw path).
-		return v
+		return v, nil
 	case *MultiValue[PersonName]:
 		if useCharsets {
 			parts := make([][]byte, v.Len())
 			for i, pn := range v.Values() {
 				parts[i] = EncodePersonNameWithCharsets(pn, charsets)
 			}
-			return bytes.Join(parts, []byte{'\\'})
+			return bytes.Join(parts, []byte{'\\'}), nil
 		}
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i].String() }))
+		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i].String() })), nil
 	}
-	return []byte(fmt.Sprintf("%v", elem.Value))
+	return nil, unencodableValue(elem, elem.Value)
 }
 
 func encodeFloats(elem *DataElement, le bool, size int) ([]byte, error) {

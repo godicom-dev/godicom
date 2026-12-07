@@ -291,6 +291,18 @@ func (d *Dataset) Iter() []*DataElement {
 
 // --- Convenience getters ---
 
+// GetString returns the element's value as a string, and false when the value
+// has no single string form this method can report honestly.
+//
+// It accepts the text VRs' Go types, and renders a single numeric or boolean
+// value in its DICOM spelling ("512" for a US, not the address of a struct).
+// Everything else is refused: a multi-valued element, raw bytes, a sequence and
+// any other composite have no single string, and the method this replaced
+// formatted them with %v -- a US element holding three values came back as
+// "&{[1 2 3]}", which is a Go print format, not DICOM data.
+//
+// A multi-valued element is not an error, it is just not one value: use
+// GetStrings to read all of them, or Get for the value's own type.
 func (d *Dataset) GetString(tag Tag) (string, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return "", false
@@ -299,7 +311,62 @@ func (d *Dataset) GetString(tag Tag) (string, bool) {
 	if !ok || e.Value == nil {
 		return "", false
 	}
-	switch v := e.Value.(type) {
+	return stringFromValue(e.Value)
+}
+
+// GetStrings returns every value of a multi-valued element in its string form,
+// and false when any of them has no string form this method can report
+// honestly.
+//
+// It is the plural of GetString, which is what a caller reading ImageType
+// (CS, VM 2) needs: that element holds "ORIGINAL" and "PRIMARY", and GetString
+// correctly refuses to invent a single string out of them. A single-valued
+// element comes back as a one-element slice, so callers that do not want to
+// branch on VM can use this everywhere GetString was used for reading text.
+//
+// Raw bytes and sequences are refused rather than rendered: they have no string
+// form, and GetBytes/GetSequence are the methods for them.
+func (d *Dataset) GetStrings(tag Tag) ([]string, bool) {
+	if err := d.loadDeferred(tag); err != nil {
+		return nil, false
+	}
+	e, ok := d.elements[tag]
+	if !ok || e.Value == nil {
+		return nil, false
+	}
+	// The decoder's own container. Asking the interface avoids both a type
+	// switch over every T and the reflect fallback below.
+	if mv, ok := e.Value.(multiValue); ok {
+		items := mv.items()
+		out := make([]string, len(items))
+		for i, item := range items {
+			s, ok := stringFromValue(item)
+			if !ok {
+				return nil, false
+			}
+			out[i] = s
+		}
+		return out, true
+	}
+	// A plain []string is what the writer accepts and what tests build by hand.
+	// Handled before the single-value path so it does not read as one value.
+	if parts, ok := e.Value.([]string); ok {
+		out := make([]string, len(parts))
+		copy(out, parts)
+		return out, true
+	}
+	s, ok := stringFromValue(e.Value)
+	if !ok {
+		return nil, false
+	}
+	return []string{s}, true
+}
+
+// stringFromValue renders one DICOM value in its string form. It is the single
+// place that knows which Go types have one, so GetString and GetStrings cannot
+// disagree about what is readable.
+func stringFromValue(value interface{}) (string, bool) {
+	switch v := value.(type) {
 	case string:
 		return v, true
 	case PersonName:
@@ -316,9 +383,43 @@ func (d *Dataset) GetString(tag Tag) (string, bool) {
 		return v.String(), true
 	case UID:
 		return string(v), true
-	default:
-		return fmt.Sprintf("%v", v), true
 	}
+	return stringFromScalar(value)
+}
+
+// stringFromScalar renders one scalar value in its DICOM spelling: an integer
+// and a float have a defined string form in this format, so Rows (US) 512 is
+// "512". A composite does not, which is the whole point of refusing it.
+func stringFromScalar(value interface{}) (string, bool) {
+	switch v := value.(type) {
+	case int:
+		return strconv.Itoa(v), true
+	case int8:
+		return strconv.FormatInt(int64(v), 10), true
+	case int16:
+		return strconv.FormatInt(int64(v), 10), true
+	case int32:
+		return strconv.FormatInt(int64(v), 10), true
+	case int64:
+		return strconv.FormatInt(v, 10), true
+	case uint:
+		return strconv.FormatUint(uint64(v), 10), true
+	case uint8:
+		return strconv.FormatUint(uint64(v), 10), true
+	case uint16:
+		return strconv.FormatUint(uint64(v), 10), true
+	case uint32:
+		return strconv.FormatUint(uint64(v), 10), true
+	case uint64:
+		return strconv.FormatUint(v, 10), true
+	case float32:
+		return strconv.FormatFloat(float64(v), 'g', -1, 32), true
+	case float64:
+		return strconv.FormatFloat(v, 'g', -1, 64), true
+	case bool:
+		return strconv.FormatBool(v), true
+	}
+	return "", false
 }
 
 func (d *Dataset) GetInt(tag Tag) (int, bool) {
@@ -493,6 +594,10 @@ func (d *Dataset) GetFloat(tag Tag) (float64, bool) {
 }
 
 // GetFloats returns all floating values for a DS/FD/FL multi-valued element.
+//
+// A multi-valued element is walked through the multiValue interface, so every
+// MultiValue[T] the decoder can produce is covered -- including
+// MultiValue[uint64], which the per-type cases here did not list.
 func (d *Dataset) GetFloats(tag Tag) ([]float64, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return nil, false
@@ -500,6 +605,18 @@ func (d *Dataset) GetFloats(tag Tag) ([]float64, bool) {
 	e, ok := d.elements[tag]
 	if !ok || e.Value == nil {
 		return nil, false
+	}
+	if mv, ok := e.Value.(multiValue); ok {
+		items := mv.items()
+		out := make([]float64, 0, len(items))
+		for _, item := range items {
+			f, ok := floatFromValue(item)
+			if !ok {
+				return nil, false
+			}
+			out = append(out, f)
+		}
+		return out, true
 	}
 	switch v := e.Value.(type) {
 	case float64:
@@ -514,46 +631,14 @@ func (d *Dataset) GetFloats(tag Tag) ([]float64, bool) {
 			return nil, false
 		}
 		return []float64{ds.Value}, true
-	case *MultiValue[float64]:
-		out := make([]float64, v.Len())
-		copy(out, v.Values())
-		return out, true
-	case *MultiValue[float32]:
-		out := make([]float64, v.Len())
-		for i, f := range v.Values() {
-			out[i] = float64(f)
-		}
-		return out, true
-	case *MultiValue[DS]:
-		out := make([]float64, v.Len())
-		for i, ds := range v.Values() {
-			out[i] = ds.Value
-		}
-		return out, true
-	case *MultiValue[string]:
-		out := make([]float64, 0, v.Len())
-		for _, s := range v.Values() {
-			ds, err := ParseDS(s)
-			if err != nil {
-				return nil, false
-			}
-			out = append(out, ds.Value)
-		}
-		return out, true
-	case *MultiValue[interface{}]:
-		out := make([]float64, 0, v.Len())
-		for _, item := range v.Values() {
-			f, ok := floatFromValue(item)
-			if !ok {
-				return nil, false
-			}
-			out = append(out, f)
-		}
-		return out, true
 	}
 	return nil, false
 }
 
+// floatFromValue reduces one numeric value to a float, reporting false for a
+// value that is not a number. Every integer width the decoder can produce is
+// here for the same reason GetFloats walks multiValue: a US element decodes to
+// uint64, and a table that stops at int64 refuses it.
 func floatFromValue(v interface{}) (float64, bool) {
 	switch x := v.(type) {
 	case float64:
@@ -562,9 +647,27 @@ func floatFromValue(v interface{}) (float64, bool) {
 		return float64(x), true
 	case DS:
 		return x.Value, true
+	case IS:
+		return float64(x.Value), true
 	case int:
 		return float64(x), true
+	case int8:
+		return float64(x), true
+	case int16:
+		return float64(x), true
+	case int32:
+		return float64(x), true
 	case int64:
+		return float64(x), true
+	case uint:
+		return float64(x), true
+	case uint8:
+		return float64(x), true
+	case uint16:
+		return float64(x), true
+	case uint32:
+		return float64(x), true
+	case uint64:
 		return float64(x), true
 	case string:
 		ds, err := ParseDS(x)

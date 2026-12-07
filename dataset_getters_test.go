@@ -166,3 +166,150 @@ func TestGetStringOnMissingAndEmptyElements(t *testing.T) {
 		t.Fatal("missing element reported floats")
 	}
 }
+
+// GetString has to answer with DICOM data or say it cannot. The fallback this
+// pins down used to be fmt's default verb, which answered a multi-valued element
+// with "&{[ORIGINAL PRIMARY]}" -- Go's print format for the container -- and
+// reported ok=true, as if that were the value. A caller reading ImageType got
+// text no other DICOM implementation would produce.
+func TestGetStringRefusesCompositeValues(t *testing.T) {
+	cases := []struct {
+		name  string
+		tg    Tag
+		value interface{}
+	}{
+		{"multi-valued string", tag.ImageType, NewMultiValue([]string{"ORIGINAL", "PRIMARY"})},
+		{"multi-valued number", tag.LUTDescriptor, NewMultiValue([]uint64{256, 0, 16})},
+		{"raw bytes", tag.PixelData, []byte{1, 2, 3}},
+		{"sequence", tag.ReferencedStudySequence, NewSequence([]*Dataset{NewDataset()})},
+		{"unknown struct", tag.Manufacturer, struct{ X int }{1}},
+	}
+	ds := NewDataset()
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ds.Set(NewDataElement(tc.tg, VRLO, tc.value))
+			got, ok := ds.GetString(tc.tg)
+			if ok {
+				t.Fatalf("GetString(%s) = %q, true; want false for %T", tc.tg, got, tc.value)
+			}
+		})
+	}
+}
+
+// A single numeric value does have a DICOM spelling -- DICOM JSON writes a US as
+// "512" too -- so refusing it would break a use the format supports. This is the
+// line the blanket fallback was standing in for.
+func TestGetStringRendersScalarNumbers(t *testing.T) {
+	cases := []struct {
+		value interface{}
+		want  string
+	}{
+		{512, "512"},
+		{uint16(512), "512"},
+		{uint64(512), "512"},
+		{int64(-3), "-3"},
+		{float32(1.5), "1.5"},
+		{float64(1.5), "1.5"},
+		{true, "true"},
+	}
+	for _, tc := range cases {
+		ds := NewDataset()
+		ds.Set(NewDataElement(tag.Rows, VRUS, tc.value))
+		got, ok := ds.GetString(tag.Rows)
+		if !ok || got != tc.want {
+			t.Errorf("GetString(%T %v) = %q, %v; want %q", tc.value, tc.value, got, ok, tc.want)
+		}
+	}
+}
+
+// GetStrings is the plural of GetString, and exists because refusing a
+// multi-valued element left ImageType -- CS, VM 2, present in almost every
+// image -- readable only by asserting on the container type. Every value the
+// decoder can produce has to come back in order, and anything with no string
+// form has to be refused rather than printed.
+func TestGetStrings(t *testing.T) {
+	cases := []struct {
+		name  string
+		tg    Tag
+		value interface{}
+		want  []string
+		ok    bool
+	}{
+		{"multi-valued text", tag.ImageType, NewMultiValue([]string{"ORIGINAL", "PRIMARY"}), []string{"ORIGINAL", "PRIMARY"}, true},
+		{"multi-valued US", tag.LUTDescriptor, NewMultiValue([]uint64{256, 0, 16}), []string{"256", "0", "16"}, true},
+		{"plain string slice", tag.ImageType, []string{"A", "B"}, []string{"A", "B"}, true},
+		{"single number", tag.Rows, uint16(512), []string{"512"}, true},
+		{"single text", tag.Manufacturer, "ACME", []string{"ACME"}, true},
+		{"single UID", tag.SOPInstanceUID, UID("1.2.3"), []string{"1.2.3"}, true},
+		{"raw bytes", tag.PixelData, []byte{1, 2, 3}, nil, false},
+		{"sequence", tag.ReferencedStudySequence, NewSequence([]*Dataset{NewDataset()}), nil, false},
+		{"unknown struct", tag.Manufacturer, struct{ X int }{1}, nil, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ds := NewDataset()
+			ds.Set(NewDataElement(tc.tg, VRLO, tc.value))
+			got, ok := ds.GetStrings(tc.tg)
+			if ok != tc.ok {
+				t.Fatalf("GetStrings(%s) ok = %v, want %v (got %q)", tc.tg, ok, tc.ok, got)
+			}
+			if !tc.ok {
+				return
+			}
+			if len(got) != len(tc.want) {
+				t.Fatalf("GetStrings(%s) = %q, want %q", tc.tg, got, tc.want)
+			}
+			for i := range tc.want {
+				if got[i] != tc.want[i] {
+					t.Fatalf("GetStrings(%s) = %q, want %q", tc.tg, got, tc.want)
+				}
+			}
+		})
+	}
+}
+
+func TestGetStringsMissingAndEmpty(t *testing.T) {
+	ds := NewDataset()
+	if got, ok := ds.GetStrings(tag.ImageType); ok || got != nil {
+		t.Errorf("missing element: got %q, %v; want nil, false", got, ok)
+	}
+	ds.Set(NewDataElement(tag.ImageType, VRCS, nil))
+	if got, ok := ds.GetStrings(tag.ImageType); ok || got != nil {
+		t.Errorf("empty element: got %q, %v; want nil, false", got, ok)
+	}
+}
+
+// The returned slice is the caller's. Mutating it must not reach the element,
+// or a caller sorting or trimming a value would corrupt the dataset it read
+// from.
+func TestGetStringsReturnsCopy(t *testing.T) {
+	ds := NewDataset()
+	ds.Set(NewDataElement(tag.ImageType, VRCS, NewMultiValue([]string{"ORIGINAL", "PRIMARY"})))
+	got, ok := ds.GetStrings(tag.ImageType)
+	if !ok {
+		t.Fatal("GetStrings failed")
+	}
+	got[0] = "CHANGED"
+	again, _ := ds.GetStrings(tag.ImageType)
+	if again[0] != "ORIGINAL" {
+		t.Fatalf("mutating the returned slice changed the element: %q", again)
+	}
+}
+
+// GetString and GetStrings share one renderer, so a value readable by one is
+// readable by the other as its single element.
+func TestGetStringsAgreesWithGetString(t *testing.T) {
+	values := []interface{}{"ACME", uint64(512), 1.5, true, UID("1.2.3"), PersonName{Alphabetic: "Doe^John"}}
+	for _, v := range values {
+		ds := NewDataset()
+		ds.Set(NewDataElement(tag.Manufacturer, VRLO, v))
+		single, ok1 := ds.GetString(tag.Manufacturer)
+		plural, ok2 := ds.GetStrings(tag.Manufacturer)
+		if ok1 != ok2 {
+			t.Fatalf("%T: GetString ok=%v, GetStrings ok=%v", v, ok1, ok2)
+		}
+		if ok1 && (len(plural) != 1 || plural[0] != single) {
+			t.Fatalf("%T: GetString = %q, GetStrings = %q", v, single, plural)
+		}
+	}
+}

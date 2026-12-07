@@ -45,10 +45,31 @@ func TestChangedCharacterSet(t *testing.T) {
 	}
 }
 
+// mustEncodePN and mustEncodeText keep the pydicom-ported cases below focused
+// on the bytes they compare. Both encoders now return an error for a value they
+// cannot render, and none of these cases is about that path.
+func mustEncodePN(t *testing.T, elem *DataElement, charsets []string) []byte {
+	t.Helper()
+	out, err := encodePNWithCharsets(elem, charsets)
+	if err != nil {
+		t.Fatalf("encodePNWithCharsets(%v): %v", elem.Value, err)
+	}
+	return out
+}
+
+func mustEncodeText(t *testing.T, elem *DataElement, charsets []string) []byte {
+	t.Helper()
+	out, err := encodeStringWithCharsets(elem, charsets)
+	if err != nil {
+		t.Fatalf("encodeStringWithCharsets(%v): %v", elem.Value, err)
+	}
+	return out
+}
+
 // pydicom.tests.test_filewriter.TestWritePN.test_no_encoding
 func TestWritePNNoEncoding(t *testing.T) {
 	elem := NewDataElement(MustTag(0x00100010), VRPN, "Test")
-	got := padToEven(VRPN, encodePNWithCharsets(elem, []string{DefaultCharacterSet}))
+	got := padToEven(VRPN, mustEncodePN(t, elem, []string{DefaultCharacterSet}))
 	if !bytes.Equal(got, []byte("Test")) {
 		t.Fatalf("got = %q", got)
 	}
@@ -60,7 +81,7 @@ func TestWritePNMultiCharsetGroups(t *testing.T) {
 	want := []byte("Dionysios=\x1b\x2d\x46\xc4\xe9\xef\xed\xf5\xf3\xe9\xef\xf2")
 
 	elem := NewDataElement(MustTag(0x00100010), VRPN, want)
-	got := encodePNWithCharsets(elem, encodings)
+	got := mustEncodePN(t, elem, encodings)
 	if !bytes.Equal(got, want) {
 		t.Fatalf("raw pass-through = %q, want %q", got, want)
 	}
@@ -69,7 +90,7 @@ func TestWritePNMultiCharsetGroups(t *testing.T) {
 		Alphabetic:  "Dionysios",
 		Ideographic: "Διονυσιος",
 	})
-	got = encodePNWithCharsets(elem, encodings)
+	got = mustEncodePN(t, elem, encodings)
 	if !bytes.Equal(got, want) {
 		t.Fatalf("decoded encode = %q, want %q", got, want)
 	}
@@ -91,7 +112,7 @@ func TestWritePNMultiCharsetValues(t *testing.T) {
 		{Alphabetic: "Люкceмбypг"},
 	})
 	elem := NewDataElement(MustTag(0x00100060), VRPN, mv)
-	got := encodePNWithCharsets(elem, encodings)
+	got := mustEncodePN(t, elem, encodings)
 	if !bytes.Equal(got, want) {
 		t.Fatalf("got = %q, want %q", got, want)
 	}
@@ -101,7 +122,7 @@ func TestWritePNMultiCharsetValues(t *testing.T) {
 func TestWriteTextMultiCharset(t *testing.T) {
 	encodings := []string{"ISO 2022 IR 100", "ISO 2022 IR 126"}
 	elem := NewDataElement(MustTag(0x00081039), VRLO, "Dionysios is Διονυσιος")
-	encoded := encodeStringWithCharsets(elem, encodings)
+	encoded := mustEncodeText(t, elem, encodings)
 	got := DecodeBytesWithDelimiters(encoded, encodings, textVRDelims)
 	if got != "Dionysios is Διονυσιος" {
 		t.Fatalf("roundtrip = %q", got)
@@ -113,7 +134,7 @@ func TestWriteTextMixedCharsets(t *testing.T) {
 	encodings := []string{"ISO 2022 IR 100", "ISO 2022 IR 149", "ISO 2022 IR 87", "ISO 2022 IR 127"}
 	decoded := "山田-قباني-吉洞-لنزار"
 	elem := NewDataElement(MustTag(0x00081039), VRLO, decoded)
-	encoded := encodeStringWithCharsets(elem, encodings)
+	encoded := mustEncodeText(t, elem, encodings)
 	got := DecodeBytesWithDelimiters(encoded, encodings, textVRDelims)
 	if got != decoded {
 		t.Fatalf("roundtrip = %q, want %q", got, decoded)
@@ -125,7 +146,7 @@ func TestWriteTextMultiCharsetMultiValue(t *testing.T) {
 	encodings := []string{"ISO 2022 IR 100", "ISO 2022 IR 144", "ISO 2022 IR 126"}
 	decoded := []string{"Buc^Jérôme", "Διονυσιος", "Люкceмбypг"}
 	elem := NewDataElement(MustTag(0x00081039), VRLO, NewMultiValue(decoded))
-	encoded := encodeStringWithCharsets(elem, encodings)
+	encoded := mustEncodeText(t, elem, encodings)
 	parts := bytes.Split(encoded, []byte{'\\'})
 	if len(parts) != 3 {
 		t.Fatalf("encoded parts = %d (%q)", len(parts), encoded)

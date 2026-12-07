@@ -1,7 +1,10 @@
 package godicom
 
 import (
+	"bytes"
 	"fmt"
+	"math"
+	"reflect"
 )
 
 // Element holds a single DICOM data element.
@@ -113,6 +116,13 @@ func (e *Element) Keyword() string {
 	return ""
 }
 
+// VM returns the value multiplicity, mirroring pydicom DataElement.VM.
+//
+// The multi-valued cases go through the multiValue interface rather than one
+// case per MultiValue[T], because that enumeration had already gone stale: the
+// decoder produces MultiValue[uint64] for a multi-valued US, while the cases
+// here listed uint16 and uint32, so a three-valued LUT Descriptor (0028,3002)
+// reported VM 1 where pydicom reports 3.
 func (e *Element) VM() int {
 	if e.VR == VRSQ {
 		if seq, ok := e.Value.(*Sequence); ok {
@@ -122,6 +132,9 @@ func (e *Element) VM() int {
 	}
 	if e.Value == nil {
 		return 0
+	}
+	if mv, ok := e.Value.(multiValue); ok {
+		return mv.Len()
 	}
 	switch v := e.Value.(type) {
 	case string:
@@ -139,27 +152,27 @@ func (e *Element) VM() int {
 			return 0
 		}
 		return 1
-	case *MultiValue[interface{}]:
-		return v.Len()
-	case *MultiValue[string]:
-		return v.Len()
-	case *MultiValue[int]:
-		return v.Len()
-	case *MultiValue[float64]:
-		return v.Len()
-	case *MultiValue[PersonName]:
-		return v.Len()
-	case *MultiValue[uint16]:
-		return v.Len()
-	case *MultiValue[uint32]:
-		return v.Len()
-	case *MultiValue[Tag]:
-		return v.Len()
 	case *Sequence:
 		return v.Len()
-	default:
-		return 1
 	}
+	// A plain slice used as a value holds one DICOM value per element, as
+	// pydicom's VM counts any list-like value. Counting it with reflect keeps
+	// this from becoming another []T list that has to be extended whenever the
+	// writer learns a new shape.
+	if n, ok := sliceLen(e.Value); ok {
+		return n
+	}
+	return 1
+}
+
+// sliceLen returns the length of v when it is a slice, and false otherwise.
+// []byte never reaches it: binary VRs count as one value, whatever their length.
+func sliceLen(v interface{}) (int, bool) {
+	rv := reflect.ValueOf(v)
+	if rv.Kind() != reflect.Slice {
+		return 0, false
+	}
+	return rv.Len(), true
 }
 
 func (e *Element) IsEmpty() bool {
@@ -183,9 +196,22 @@ func (e *Element) Equal(other *Element) bool {
 	return elementValuesEqual(e.Value, other.Value)
 }
 
+// elementValuesEqual compares two element values the way pydicom's __eq__ does:
+// by DICOM value, not by Go type and never by formatted output.
+//
+// It used to end with fmt.Sprintf("%v", a) == fmt.Sprintf("%v", b). That made the
+// answer depend on fmt's printing of the container instead of the values in it:
+// MultiValue[string]{"A","B"} printed "&{[A B]}" and []string{"A","B"} printed
+// "[A B]", so two equal values compared unequal, and changing MultiValue's
+// struct layout would have silently changed element equality.
+//
+// Two shapes are compared as themselves -- a sequence item by item, raw bytes
+// byte by byte -- and everything else is flattened to its values and compared
+// one at a time. A container is only ever equal to another container: VM 1 is a
+// scalar, and pydicom agrees (MultiValue(["A"]) != "A").
 func elementValuesEqual(a, b interface{}) bool {
 	if a == nil || b == nil {
-		return a == b
+		return a == nil && b == nil
 	}
 	switch av := a.(type) {
 	case *Sequence:
@@ -201,24 +227,176 @@ func elementValuesEqual(a, b interface{}) bool {
 		return true
 	case []byte:
 		bv, ok := b.([]byte)
-		if !ok {
+		return ok && bytes.Equal(av, bv)
+	}
+
+	ai, aMulti := valueItems(a)
+	bi, bMulti := valueItems(b)
+	if aMulti || bMulti {
+		if !aMulti || !bMulti || len(ai) != len(bi) {
 			return false
 		}
-		if len(av) != len(bv) {
-			return false
-		}
-		for i := range av {
-			if av[i] != bv[i] {
+		for i := range ai {
+			if !scalarEqual(ai[i], bi[i]) {
 				return false
 			}
 		}
 		return true
-	case PersonName:
-		bv, ok := b.(PersonName)
-		return ok && av == bv
-	default:
-		return fmt.Sprintf("%v", a) == fmt.Sprintf("%v", b)
 	}
+	return scalarEqual(a, b)
+}
+
+// valueItems flattens a multi-valued container into its values. The bool is
+// false for a single value: scalars, sequences and raw bytes are not containers.
+func valueItems(v interface{}) ([]interface{}, bool) {
+	if mv, ok := v.(multiValue); ok {
+		return mv.items(), true
+	}
+	rv := reflect.ValueOf(v)
+	if rv.Kind() != reflect.Slice {
+		return nil, false
+	}
+	if _, isBytes := v.([]byte); isBytes {
+		return nil, false
+	}
+	out := make([]interface{}, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		out[i] = rv.Index(i).Interface()
+	}
+	return out, true
+}
+
+// scalar is one DICOM value reduced to a comparable form. The kinds are the
+// value families pydicom's types fall into: text (str subclasses UID, DA, TM,
+// DT, PersonName), signed and unsigned integers, floats (DS is a float), and
+// AT, which pydicom compares as a tag.
+type scalar struct {
+	kind byte
+	s    string
+	i    int64
+	u    uint64
+	f    float64
+}
+
+const (
+	scalarText    = 's'
+	scalarInt     = 'i'
+	scalarUint    = 'u'
+	scalarFloat   = 'f'
+	scalarTagKind = 't'
+)
+
+// scalarOf reduces one value, reporting false for a Go type that has no DICOM
+// value semantics -- a struct, a map, a pointer to something unknown. Such a
+// value compares unequal to everything, including itself, rather than comparing
+// equal by accident of its printed form.
+func scalarOf(v interface{}) (scalar, bool) {
+	switch x := v.(type) {
+	case string:
+		return scalar{kind: scalarText, s: x}, true
+	case UID:
+		return scalar{kind: scalarText, s: string(x)}, true
+	case PersonName:
+		return scalar{kind: scalarText, s: x.String()}, true
+	case DA:
+		return scalar{kind: scalarText, s: x.String()}, true
+	case TM:
+		return scalar{kind: scalarText, s: x.String()}, true
+	case DT:
+		return scalar{kind: scalarText, s: x.String()}, true
+	case DS:
+		return scalar{kind: scalarFloat, f: x.Value}, true
+	case IS:
+		return scalar{kind: scalarInt, i: x.Value}, true
+	case int:
+		return scalar{kind: scalarInt, i: int64(x)}, true
+	case int8:
+		return scalar{kind: scalarInt, i: int64(x)}, true
+	case int16:
+		return scalar{kind: scalarInt, i: int64(x)}, true
+	case int32:
+		return scalar{kind: scalarInt, i: int64(x)}, true
+	case int64:
+		return scalar{kind: scalarInt, i: x}, true
+	case uint:
+		return scalar{kind: scalarUint, u: uint64(x)}, true
+	case uint8:
+		return scalar{kind: scalarUint, u: uint64(x)}, true
+	case uint16:
+		return scalar{kind: scalarUint, u: uint64(x)}, true
+	case uint32:
+		return scalar{kind: scalarUint, u: uint64(x)}, true
+	case uint64:
+		return scalar{kind: scalarUint, u: x}, true
+	case float32:
+		return scalar{kind: scalarFloat, f: float64(x)}, true
+	case float64:
+		return scalar{kind: scalarFloat, f: x}, true
+	case Tag:
+		return scalar{kind: scalarTagKind, u: uint64(x)}, true
+	}
+	return scalar{}, false
+}
+
+func scalarEqual(a, b interface{}) bool {
+	ak, aok := scalarOf(a)
+	bk, bok := scalarOf(b)
+	if !aok || !bok || ak.kind != bk.kind {
+		return aok && bok && isNumericKind(ak.kind) && isNumericKind(bk.kind) && numericEqual(ak, bk)
+	}
+	switch ak.kind {
+	case scalarText:
+		return ak.s == bk.s
+	case scalarInt:
+		return ak.i == bk.i
+	case scalarUint, scalarTagKind:
+		return ak.u == bk.u
+	case scalarFloat:
+		return ak.f == bk.f
+	}
+	return false
+}
+
+func isNumericKind(k byte) bool {
+	return k == scalarInt || k == scalarUint || k == scalarFloat
+}
+
+// numericEqual compares across the integer and float kinds, as pydicom does:
+// an IS value of 3 equals a float 3.0, and a US of 512 equals a plain int 512.
+// Integers are compared exactly, and an integer against a float only when both
+// can represent the other, so 2^53+1 does not equal itself rounded to a float.
+func numericEqual(a, b scalar) bool {
+	switch {
+	case a.kind == scalarFloat && b.kind == scalarFloat:
+		return a.f == b.f
+	case a.kind == scalarFloat:
+		return intFloatEqual(b, a.f)
+	case b.kind == scalarFloat:
+		return intFloatEqual(a, b.f)
+	case a.kind == scalarInt && b.kind == scalarInt:
+		return a.i == b.i
+	case a.kind == scalarUint && b.kind == scalarUint:
+		return a.u == b.u
+	case a.kind == scalarInt:
+		return a.i >= 0 && uint64(a.i) == b.u
+	default:
+		return b.i >= 0 && uint64(b.i) == a.u
+	}
+}
+
+// intFloatEqual reports whether the integer equals the float exactly. A float
+// outside int64's range, or one with a fractional part, is never equal to an
+// integer; inside the range the round trip through int64 catches the values
+// float64 cannot represent.
+func intFloatEqual(v scalar, f float64) bool {
+	if math.IsNaN(f) || f != math.Trunc(f) || f < -9223372036854775808.0 || f >= 9223372036854775808.0 {
+		return false
+	}
+	n := int64(f)
+	if v.kind == scalarUint {
+		return n >= 0 && uint64(n) == v.u && v.u <= math.MaxInt64 && f == float64(v.u)
+	}
+	return n == v.i && f == float64(v.i)
 }
 
 func (e *Element) IsRaw() bool {

@@ -247,3 +247,75 @@ func TestRawDataElementHasNoDecodedValue(t *testing.T) {
 		t.Fatal("Value should stay nil on a raw element")
 	}
 }
+
+// VM used to switch on MultiValue[T] with a fixed list of Ts, and that list had
+// already gone stale: convertInts produces MultiValue[uint64] for a multi-valued
+// US, while the cases stopped at uint32, so a three-valued LUT Descriptor
+// reported 1 where pydicom reports 3. These are the instantiations the decoder
+// actually produces, so a new one cannot reintroduce the same bug silently.
+func TestDataElementVMDecodedInstantiation(t *testing.T) {
+	// Decoder outputs: convertInts (uint64 / int64), convertFloats (float64),
+	// convertTag (Tag), the string converters (string / PersonName / DA / TM /
+	// DT), and dicomjson (MultiValue[interface{}]).
+	tests := []struct {
+		name  string
+		value interface{}
+		want  int
+	}{
+		{"multi-valued US decodes to MultiValue[uint64]", NewMultiValue([]uint64{256, 0, 16}), 3},
+		{"multi-valued SS decodes to MultiValue[int64]", NewMultiValue([]int64{-1, -2}), 2},
+		{"multi-valued floats", NewMultiValue([]float64{1.5, 2.5, 3.5}), 3},
+		{"multi-valued tags", NewMultiValue([]Tag{MustTag(0x00100010), MustTag(0x00100020)}), 2},
+		{"dicomjson untyped multi-value", NewMultiValue([]interface{}{int64(1), float64(2)}), 2},
+		{"a plain string slice", []string{"A", "B"}, 2},
+		{"an empty plain slice", []string(nil), 0},
+		// Binary VRs count as one value however long they are, which is why
+		// []byte is answered before the slice check.
+		{"binary stays one value", []byte{1, 2, 3}, 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := NewElement(MustTag(0x00091001), VRUS, tt.value).VM(); got != tt.want {
+				t.Fatalf("VM() = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+// Element.Equal used to end in fmt.Sprintf("%v", a) == fmt.Sprintf("%v", b), so
+// the answer depended on Go's printing of the container rather than the DICOM
+// values in it: MultiValue[string]{"A","B"} printed "&{[A B]}" and never equalled
+// []string{"A","B"}. pydicom's __eq__ compares values, and knows UID is a string
+// and DS a float, so these pairs are equal there and have to be equal here.
+func TestElementEqualComparesValuesNotContainers(t *testing.T) {
+	lo := MustTag(0x00091001)
+	cases := []struct {
+		name string
+		a, b interface{}
+		want bool
+	}{
+		{"container shape does not matter", NewMultiValue([]string{"A", "B"}), []string{"A", "B"}, true},
+		{"UID and its plain string", UID("1.2.3"), "1.2.3", true},
+		{"DS and its float", DS{Value: 1.5, Original: "1.5"}, 1.5, true},
+		{"IS and its float", IS{Value: 3, Original: "3"}, 3.0, true},
+		{"signed and unsigned integers", 512, uint64(512), true},
+		{"same container, different values", NewMultiValue([]string{"A"}), NewMultiValue([]string{"B"}), false},
+		// A container is not its single value: VM 1 is a scalar and pydicom
+		// answers False for MultiValue(["A"]) == "A" too.
+		{"container is not its one value", NewMultiValue([]string{"A"}), "A", false},
+		// 2^53+1 has no float64 spelling, so it must not equal the rounded value.
+		{"integer beyond float precision", int64(1<<53 + 1), float64(1 << 53), false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			a := NewElement(lo, VRLO, tc.a)
+			b := NewElement(lo, VRLO, tc.b)
+			if got := a.Equal(b); got != tc.want {
+				t.Fatalf("Equal(%v, %v) = %v, want %v", tc.a, tc.b, got, tc.want)
+			}
+			if got := b.Equal(a); got != tc.want {
+				t.Fatalf("Equal reversed(%v, %v) = %v, want %v", tc.b, tc.a, got, tc.want)
+			}
+		})
+	}
+}
