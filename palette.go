@@ -413,22 +413,22 @@ func intSliceFromValue(v interface{}) ([]int, bool) {
 		if x == nil {
 			return nil, false
 		}
-		return append([]int(nil), x.Values()...), true
+		return x.Slice(), true
 	case *MultiValue[int64]:
 		if x == nil {
 			return nil, false
 		}
-		return intsFrom64(x.Values()), true
+		return intsFrom64(x.Slice()), true
 	case *MultiValue[uint64]:
 		if x == nil {
 			return nil, false
 		}
-		return intsFromU64(x.Values()), true
+		return intsFromU64(x.Slice()), true
 	case *MultiValue[uint16]:
 		if x == nil {
 			return nil, false
 		}
-		vals := x.Values()
+		vals := x.Slice()
 		out := make([]int, len(vals))
 		for i, n := range vals {
 			out[i] = int(n)

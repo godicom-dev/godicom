@@ -48,7 +48,7 @@ func TestSequenceItems(t *testing.T) {
 	ds1 := NewDataset()
 	ds2 := NewDataset()
 	s := NewSequence([]*Dataset{ds1, ds2})
-	items := s.Items()
+	items := s.ItemsCopy()
 	if len(items) != 2 {
 		t.Errorf("got %d items", len(items))
 	}

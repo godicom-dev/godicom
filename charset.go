@@ -253,7 +253,7 @@ func parseCharacterSetsChecked(value interface{}) ([]string, *unknownCharacterSe
 	case string:
 		raw = splitCharacterSetString(v)
 	case *MultiValue[string]:
-		raw = trimCharacterSetValues(v.Values())
+		raw = trimCharacterSetValues(v.Slice())
 	default:
 		return []string{DefaultCharacterSet}, &unknownCharacterSetsError{
 			Values: []unknownCharacterSet{{Name: fmt.Sprintf("<%T>", value), Index: -1}},

@@ -265,7 +265,7 @@ func (fs *FileSet) parseRecords(opts *FileSetOptions) error {
 	}
 	byOffset := make(map[uint64]*RecordNode, seq.Len())
 	var records []*RecordNode
-	for _, item := range seq.Items() {
+	for _, item := range seq.ItemsCopy() {
 		if item == nil || item.ItemOffset == 0 {
 			return fmt.Errorf("godicom: directory record is missing its file offset")
 		}
@@ -508,7 +508,7 @@ func referencedFileID(ds *Dataset) ([]string, bool) {
 	case []string:
 		raw = v
 	case *MultiValue[string]:
-		raw = v.Values()
+		raw = v.Slice()
 	default:
 		s := strings.TrimRight(fmt.Sprint(v), " \x00")
 		if s == "" {

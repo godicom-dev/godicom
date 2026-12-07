@@ -175,7 +175,7 @@ func TestSetFloatOnDSWritesValidDecimalString(t *testing.T) {
 	if mv.Len() != 2 {
 		t.Fatalf("PixelSpacing has %d values, want 2", mv.Len())
 	}
-	for i, v := range mv.Values() {
+	for i, v := range mv.Slice() {
 		if !IsValidDS(v.Original) {
 			t.Errorf("PixelSpacing[%d] = %q, which IsValidDS rejects", i, v.Original)
 		}

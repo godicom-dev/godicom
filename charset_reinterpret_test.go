@@ -185,7 +185,7 @@ func TestReinterpretCharacterSetDecodesMultiValue(t *testing.T) {
 		t.Fatalf("InstitutionName type = %T, want *MultiValue[string]", elem.Value)
 	}
 	want := []string{"北京", "上海"}
-	got := values.Values()
+	got := values.Slice()
 	if len(got) != len(want) {
 		t.Fatalf("values = %v, want %v", got, want)
 	}
@@ -215,10 +215,10 @@ func TestReinterpretCharacterSetDecodesInsideSequence(t *testing.T) {
 		t.Fatal("sequence missing")
 	}
 	seq := seqElem.Value.(*Sequence)
-	if len(seq.Items()) != 1 {
-		t.Fatalf("items = %d", len(seq.Items()))
+	if len(seq.ItemsCopy()) != 1 {
+		t.Fatalf("items = %d", len(seq.ItemsCopy()))
 	}
-	if got := textOf(t, seq.Items()[0], "PatientName"); got != "王^小东" {
+	if got := textOf(t, seq.ItemsCopy()[0], "PatientName"); got != "王^小东" {
 		t.Fatalf("item PatientName = %q", got)
 	}
 }

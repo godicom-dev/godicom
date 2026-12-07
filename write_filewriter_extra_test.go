@@ -298,7 +298,7 @@ func TestWriteDateTimeRoundtrip(t *testing.T) {
 	if !ok || mv.Len() != 2 {
 		t.Fatalf("CalibrationDate = %#v, want *MultiValue[DA] len 2", calElem.Value)
 	}
-	dates := mv.Values()
+	dates := mv.Slice()
 	if dates[0].Time != time.Date(1961, 8, 4, 0, 0, 0, 0, time.UTC) {
 		t.Fatalf("CalibrationDate[0] = %v", dates[0].Time)
 	}

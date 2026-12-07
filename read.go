@@ -695,7 +695,7 @@ func captureOriginalCharsets(ds *Dataset) {
 		if !ok || seq == nil {
 			continue
 		}
-		for _, item := range seq.Items() {
+		for _, item := range seq.ItemsCopy() {
 			captureOriginalCharsets(item)
 		}
 	}
@@ -721,7 +721,7 @@ func propagateEncoding(ds *Dataset, enc EncodingInfo) {
 		if !ok {
 			continue
 		}
-		for _, item := range seq.Items() {
+		for _, item := range seq.ItemsCopy() {
 			propagateEncoding(item, enc)
 		}
 	}

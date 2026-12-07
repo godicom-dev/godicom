@@ -369,7 +369,7 @@ func TestReadersAgreeOnOverlongSequenceLength(t *testing.T) {
 					if seq.Len() != tc.items {
 						t.Fatalf("sequence has %d items, want %d", seq.Len(), tc.items)
 					}
-					for i, item := range seq.Items() {
+					for i, item := range seq.ItemsCopy() {
 						uid, ok := item.GetString(MustTag("SOPInstanceUID"))
 						if !ok || uid != "1.2" {
 							t.Errorf("item %d SOPInstanceUID = %q (present %v), want %q", i, uid, ok, "1.2")

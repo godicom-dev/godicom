@@ -303,13 +303,13 @@ func tagsToStrings(value interface{}) []string {
 		return []string{v.JSONKey()}
 	case *godicom.MultiValue[godicom.Tag]:
 		out := make([]string, 0, v.Len())
-		for _, tag := range v.Values() {
+		for _, tag := range v.Slice() {
 			out = append(out, tag.JSONKey())
 		}
 		return out
 	case *godicom.MultiValue[interface{}]:
 		out := make([]string, 0, v.Len())
-		for _, item := range v.Values() {
+		for _, item := range v.Slice() {
 			if tag, ok := item.(godicom.Tag); ok {
 				out = append(out, tag.JSONKey())
 			}

@@ -14,14 +14,14 @@ func intValuesFromElement(t *testing.T, elem *Element) []int {
 	case []int:
 		return v
 	case *MultiValue[int64]:
-		vals := v.Values()
+		vals := v.Slice()
 		out := make([]int, len(vals))
 		for i, x := range vals {
 			out[i] = int(x)
 		}
 		return out
 	case *MultiValue[uint64]:
-		vals := v.Values()
+		vals := v.Slice()
 		out := make([]int, len(vals))
 		for i, x := range vals {
 			out[i] = int(x)

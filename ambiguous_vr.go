@@ -197,22 +197,22 @@ func lutDescriptorFirstValue(elem *Element) int {
 			return v[0]
 		}
 	case *MultiValue[int]:
-		vals := v.Values()
+		vals := v.Slice()
 		if len(vals) > 0 {
 			return vals[0]
 		}
 	case *MultiValue[int64]:
-		vals := v.Values()
+		vals := v.Slice()
 		if len(vals) > 0 {
 			return int(vals[0])
 		}
 	case *MultiValue[uint64]:
-		vals := v.Values()
+		vals := v.Slice()
 		if len(vals) > 0 {
 			return int(vals[0])
 		}
 	case *MultiValue[interface{}]:
-		vals := v.Values()
+		vals := v.Slice()
 		if len(vals) > 0 {
 			if i, ok := vals[0].(int); ok {
 				return i
@@ -247,7 +247,7 @@ func CorrectAmbiguousVRPreservingRaw(ds *Dataset, isLittleEndian bool, ancestors
 			if !ok || seq == nil {
 				continue
 			}
-			for _, item := range seq.Items() {
+			for _, item := range seq.ItemsCopy() {
 				childAncestors := append([]*Dataset{item}, ancestors...)
 				if err := CorrectAmbiguousVRPreservingRaw(item, isLittleEndian, childAncestors); err != nil {
 					return err
@@ -287,7 +287,7 @@ func CorrectAmbiguousVR(ds *Dataset, isLittleEndian bool, ancestors []*Dataset) 
 			if !ok || seq == nil {
 				continue
 			}
-			for _, item := range seq.Items() {
+			for _, item := range seq.ItemsCopy() {
 				childAncestors := append([]*Dataset{item}, ancestors...)
 				if err := CorrectAmbiguousVR(item, isLittleEndian, childAncestors); err != nil {
 					return err

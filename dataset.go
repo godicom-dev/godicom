@@ -11,6 +11,10 @@ import (
 )
 
 // Dataset represents a DICOM Dataset - a collection of DataElements keyed by Tag.
+//
+// A Dataset is not safe for concurrent use. Get loads a deferred value on first
+// access and writes it into the element, so concurrent reads of the same tag
+// race; see the package documentation.
 type Dataset struct {
 	elements                      map[Tag]*Element
 	privateBlocks                 map[privateBlockKey]*PrivateBlock
@@ -156,6 +160,15 @@ func NewFileMetaDataset() *FileMetaDataset {
 
 // --- Element access ---
 
+// Get returns the element for tag, and false when the dataset has none.
+//
+// The element is the dataset's own: setting a field on it, or calling Set on a
+// MultiValue or *Sequence it holds, changes this dataset. Clone the dataset, or
+// copy the value, to change one without touching the original.
+//
+// The first call for a tag whose value was left on the source by the reader
+// loads that value here, which is why this cannot run against the same dataset
+// from two goroutines.
 func (d *Dataset) Get(tag Tag) (*Element, bool) {
 	if err := d.loadDeferred(tag); err != nil {
 		return nil, false
@@ -207,12 +220,21 @@ func (d *Dataset) deferredFailed(elem *Element, cause error) error {
 	return cause
 }
 
+// Set stores element under its tag, replacing any element already there.
+//
+// It takes ownership of element: the dataset keeps the pointer, does not copy
+// the value, and keeps using it for every later Get. A caller that keeps a
+// reference and edits it afterwards is editing this dataset. Use SetCopy when
+// the element belongs to someone else.
+//
+// Setting a sequence element points its items back at this dataset, which is
+// what resolves an ambiguous VR in an item against its parent's context.
 func (d *Dataset) Set(element *Element) {
 	if element.VR == VRSQ {
 		if seq, ok := element.Value.(*Sequence); ok && seq != nil {
 			seq.owner = d
-			for _, item := range seq.Items() {
-				if item != nil {
+			for i := 0; i < seq.Len(); i++ {
+				if item := seq.Get(i); item != nil {
 					item.parent = seq
 				}
 			}
@@ -228,6 +250,20 @@ func (d *Dataset) Set(element *Element) {
 	if len(d.privateBlocks) > 0 && element.Tag.IsPrivateCreator() {
 		d.invalidatePrivateBlocks()
 	}
+}
+
+// SetCopy stores a deep copy of element under its tag.
+//
+// The copy shares no value with element: its raw bytes, sequence items and
+// multi-values are copied, so editing element afterwards does not change what
+// this dataset holds. Set is the cheaper call and the one to use when the
+// element was built for this dataset; this one is for storing an element that
+// belongs to a caller, another dataset, or a template.
+func (d *Dataset) SetCopy(element *Element) {
+	if element == nil {
+		return
+	}
+	d.Set(cloneElement(element))
 }
 
 func (d *Dataset) ambiguousVRAncestors() []*Dataset {
@@ -775,7 +811,7 @@ func checkRepresentable(tag Tag, vr VR, value interface{}) error {
 			return fmt.Errorf("godicom: tag %s has VR DS, which cannot represent %g", tag, v)
 		}
 	case *MultiValue[float64]:
-		for i, f := range v.Values() {
+		for i, f := range v.Slice() {
 			if bad(f) {
 				return fmt.Errorf("godicom: tag %s has VR DS, which cannot represent %g (value %d)", tag, f, i)
 			}
@@ -927,7 +963,7 @@ func (d *Dataset) prettyString(indent int, topLevelOnly bool) string {
 			if topLevelOnly || !ok {
 				continue
 			}
-			for _, item := range seq.Items() {
+			for _, item := range seq.ItemsCopy() {
 				if item == nil {
 					lines = append(lines, nextIndentStr+"---------")
 					continue
@@ -997,7 +1033,7 @@ func (d *Dataset) walk(fn WalkFunc, recursive bool) {
 		if !ok {
 			continue
 		}
-		for _, item := range seq.Items() {
+		for _, item := range seq.ItemsCopy() {
 			item.walk(fn, recursive)
 		}
 	}

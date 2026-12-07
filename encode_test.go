@@ -122,7 +122,7 @@ func TestEncodeDataset_ATTagRoundTrip(t *testing.T) {
 			if !ok {
 				t.Fatalf("value type = %T, want *MultiValue[Tag]", elem.Value)
 			}
-			if got := mv.Values(); len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+			if got := mv.Slice(); len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 				t.Fatalf("AT values = %v, want %v", got, want)
 			}
 		})

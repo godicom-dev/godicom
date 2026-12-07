@@ -155,7 +155,7 @@ func TestReadCharsetFrenMultiValues(t *testing.T) {
 	if mv.Len() != 2 {
 		t.Fatalf("(0010,1000) len = %d, want 2", mv.Len())
 	}
-	vals := mv.Values()
+	vals := mv.Slice()
 	if vals[0] != "eggs" || vals[1] != "spam" {
 		t.Fatalf("(0010,1000) = %q, want [eggs spam]", vals)
 	}
@@ -170,7 +170,7 @@ func TestReadCharsetFrenMultiValues(t *testing.T) {
 	if pnMV.Len() != 2 {
 		t.Fatalf("(0010,1001) len = %d, want 2", pnMV.Len())
 	}
-	for i, pn := range pnMV.Values() {
+	for i, pn := range pnMV.Slice() {
 		if pn.String() != "Buc^Jérôme" {
 			t.Fatalf("PN[%d] = %q, want Buc^Jérôme", i, pn.String())
 		}
@@ -193,7 +193,7 @@ func TestReadCharsetSequenceEncoding(t *testing.T) {
 			if !ok || seq.Len() == 0 {
 				t.Fatalf("sequence type = %T len = %d", seqElem.Value, seq.Len())
 			}
-			itemPN, ok := seq.Items()[0].Get(MustTag(0x00100010))
+			itemPN, ok := seq.ItemsCopy()[0].Get(MustTag(0x00100010))
 			if !ok {
 				t.Fatal("sequence item PatientName missing")
 			}

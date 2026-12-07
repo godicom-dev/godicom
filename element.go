@@ -66,7 +66,7 @@ func (e *Element) ReprValue() string {
 		if v.Len() > 16 {
 			return fmt.Sprintf("Array of %d elements", v.Len())
 		}
-		return fmt.Sprintf("%v", v.Values())
+		return fmt.Sprintf("%v", v.Slice())
 	case string:
 		if e.VR == VRUI {
 			return UID(v).Name()

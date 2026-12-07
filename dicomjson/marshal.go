@@ -113,7 +113,7 @@ func elementValues(elem *godicom.Element, opts options) ([]json.RawMessage, erro
 			return []json.RawMessage{}, nil
 		}
 		values := make([]json.RawMessage, 0, seq.Len())
-		for _, item := range seq.Items() {
+		for _, item := range seq.ItemsCopy() {
 			m, err := datasetToMap(item, opts)
 			if err != nil {
 				return nil, err
@@ -228,86 +228,86 @@ func valueItems(value interface{}) []interface{} {
 	case nil:
 		return []interface{}{}
 	case *godicom.MultiValue[interface{}]:
-		return v.Values()
+		return v.Slice()
 	case *godicom.MultiValue[int]:
-		vals := v.Values()
+		vals := v.Slice()
 		items := make([]interface{}, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[int64]:
-		vals := v.Values()
+		vals := v.Slice()
 		items := make([]interface{}, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[uint64]:
-		vals := v.Values()
+		vals := v.Slice()
 		items := make([]interface{}, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[float64]:
-		vals := v.Values()
+		vals := v.Slice()
 		items := make([]interface{}, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[godicom.DS]:
-		vals := v.Values()
+		vals := v.Slice()
 		items := make([]interface{}, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[godicom.IS]:
-		vals := v.Values()
+		vals := v.Slice()
 		items := make([]interface{}, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[godicom.Tag]:
-		vals := v.Values()
+		vals := v.Slice()
 		items := make([]interface{}, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[float32]:
-		vals := v.Values()
+		vals := v.Slice()
 		items := make([]interface{}, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[int32]:
-		vals := v.Values()
+		vals := v.Slice()
 		items := make([]interface{}, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[int16]:
-		vals := v.Values()
+		vals := v.Slice()
 		items := make([]interface{}, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[uint16]:
-		vals := v.Values()
+		vals := v.Slice()
 		items := make([]interface{}, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)
 		}
 		return items
 	case *godicom.MultiValue[uint32]:
-		vals := v.Values()
+		vals := v.Slice()
 		items := make([]interface{}, 0, len(vals))
 		for _, item := range vals {
 			items = append(items, item)

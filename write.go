@@ -798,7 +798,7 @@ func writeElementState(fp *dicomIO, elem *Element, cc codecContext, reencodeValu
 			sqFp := newDicomWriter(sqBuf)
 			sqFp.SetByteOrder(cc.IsLittleEndian)
 
-			for i, item := range seq.Items() {
+			for i, item := range seq.ItemsCopy() {
 				if err := sqFp.WriteTag(ItemTag); err != nil {
 					return err
 				}
@@ -892,7 +892,7 @@ func writeElementState(fp *dicomIO, elem *Element, cc codecContext, reencodeValu
 		st.sqDepth++
 		if !isCircular && st.sqDepth <= 100 {
 			if seq, ok := elem.Value.(*Sequence); ok && seq != nil && !seq.IsEmpty() {
-				for i, item := range seq.Items() {
+				for i, item := range seq.ItemsCopy() {
 					var itemBuf bytes.Buffer
 					itemFp := newDicomWriter(&itemBuf)
 					itemFp.SetByteOrder(cc.IsLittleEndian)
@@ -1097,29 +1097,29 @@ func encodeStringWithCharsets(elem *Element, charsets []string) ([]byte, error) 
 	case []DT:
 		return []byte(joinStringParts(len(v), func(i int) string { return v[i].String() })), nil
 	case *MultiValue[DA]:
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i].String() })), nil
+		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Get(i).String() })), nil
 	case *MultiValue[TM]:
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i].String() })), nil
+		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Get(i).String() })), nil
 	case *MultiValue[DT]:
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i].String() })), nil
+		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Get(i).String() })), nil
 	case *MultiValue[string]:
 		if useCharsets {
 			parts := make([][]byte, v.Len())
-			for i, part := range v.Values() {
+			for i, part := range v.Slice() {
 				parts[i] = EncodeBytesWithCharsets(part, charsets)
 			}
 			return bytes.Join(parts, []byte{'\\'}), nil
 		}
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i] })), nil
+		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Get(i) })), nil
 	case *MultiValue[PersonName]:
 		if useCharsets {
 			parts := make([][]byte, v.Len())
-			for i, pn := range v.Values() {
+			for i, pn := range v.Slice() {
 				parts[i] = EncodePersonNameWithCharsets(pn, charsets)
 			}
 			return bytes.Join(parts, []byte{'\\'}), nil
 		}
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i].String() })), nil
+		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Get(i).String() })), nil
 	case fmt.Stringer:
 		if useCharsets {
 			return EncodeBytesWithCharsets(v.String(), charsets), nil
@@ -1422,11 +1422,11 @@ func stringValueParts(elem *Element) ([]string, bool) {
 	case []string:
 		return v, true
 	case *MultiValue[string]:
-		return v.Values(), true
+		return v.Slice(), true
 	case PersonName:
 		return []string{v.String()}, true
 	case *MultiValue[PersonName]:
-		vals := v.Values()
+		vals := v.Slice()
 		out := make([]string, len(vals))
 		for i, pn := range vals {
 			out[i] = pn.String()
@@ -1447,11 +1447,11 @@ func stringValueParts(elem *Element) ([]string, bool) {
 	case []DT:
 		return dateTimeParts(len(v), func(i int) string { return v[i].String() }), true
 	case *MultiValue[DA]:
-		return dateTimeParts(v.Len(), func(i int) string { return v.Values()[i].String() }), true
+		return dateTimeParts(v.Len(), func(i int) string { return v.Get(i).String() }), true
 	case *MultiValue[TM]:
-		return dateTimeParts(v.Len(), func(i int) string { return v.Values()[i].String() }), true
+		return dateTimeParts(v.Len(), func(i int) string { return v.Get(i).String() }), true
 	case *MultiValue[DT]:
-		return dateTimeParts(v.Len(), func(i int) string { return v.Values()[i].String() }), true
+		return dateTimeParts(v.Len(), func(i int) string { return v.Get(i).String() }), true
 	}
 	return nil, false
 }
@@ -1491,12 +1491,12 @@ func encodePNWithCharsets(elem *Element, charsets []string) ([]byte, error) {
 	case *MultiValue[PersonName]:
 		if useCharsets {
 			parts := make([][]byte, v.Len())
-			for i, pn := range v.Values() {
+			for i, pn := range v.Slice() {
 				parts[i] = EncodePersonNameWithCharsets(pn, charsets)
 			}
 			return bytes.Join(parts, []byte{'\\'}), nil
 		}
-		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Values()[i].String() })), nil
+		return []byte(joinStringParts(v.Len(), func(i int) string { return v.Get(i).String() })), nil
 	}
 	return nil, unencodableValue(elem, elem.Value)
 }
@@ -1516,9 +1516,9 @@ func encodeFloats(elem *Element, le bool, size int) ([]byte, error) {
 	case int:
 		floats = []float64{float64(v)}
 	case *MultiValue[float64]:
-		floats = v.Values()
+		floats = v.Slice()
 	case *MultiValue[interface{}]:
-		for _, item := range v.Values() {
+		for _, item := range v.Slice() {
 			switch x := item.(type) {
 			case float64:
 				floats = append(floats, x)
@@ -1572,7 +1572,7 @@ func encodeInts(elem *Element, le bool, size int, signed bool) ([]byte, error) {
 	case uint64:
 		ints = []uint64{v}
 	case *MultiValue[int]:
-		for _, x := range v.Values() {
+		for _, x := range v.Slice() {
 			ints = append(ints, uint64(x))
 		}
 	case []int:
@@ -1594,13 +1594,13 @@ func encodeInts(elem *Element, le bool, size int, signed bool) ([]byte, error) {
 	case []uint64:
 		ints = append(ints, v...)
 	case *MultiValue[int64]:
-		for _, x := range v.Values() {
+		for _, x := range v.Slice() {
 			ints = append(ints, uint64(x))
 		}
 	case *MultiValue[uint64]:
-		ints = v.Values()
+		ints = v.Slice()
 	case *MultiValue[interface{}]:
-		for _, item := range v.Values() {
+		for _, item := range v.Slice() {
 			switch x := item.(type) {
 			case int:
 				ints = append(ints, uint64(x))
@@ -1692,13 +1692,13 @@ func encodeAT(elem *Element, le bool) ([]byte, error) {
 			tags = append(tags, Tag(x))
 		}
 	case *MultiValue[Tag]:
-		tags = v.Values()
+		tags = v.Slice()
 	case *MultiValue[int]:
-		for _, x := range v.Values() {
+		for _, x := range v.Slice() {
 			tags = append(tags, Tag(x))
 		}
 	case *MultiValue[interface{}]:
-		for _, item := range v.Values() {
+		for _, item := range v.Slice() {
 			switch x := item.(type) {
 			case Tag:
 				tags = append(tags, x)

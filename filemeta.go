@@ -2,6 +2,7 @@ package godicom
 
 import (
 	"fmt"
+	"reflect"
 )
 
 // ValidateFileMeta validates File Meta Information elements.
@@ -94,7 +95,19 @@ func cloneElement(elem *Element) *Element {
 	return copied
 }
 
+// cloneElementValue copies a value deeply enough that the copy cannot be used
+// to change the original.
+//
+// It used to handle only *Sequence and []byte and return everything else as it
+// was, which made Dataset.Clone share its MultiValue with the dataset it cloned:
+// Set on the copy changed the original element. The multiValue branch fixes
+// that, and the slice branch catches the plain []T values the writer also
+// accepts. reflect is used for one thing only -- copying a slice of a type this
+// function does not know -- and Clone is an explicit call, not a read-path cost.
 func cloneElementValue(value interface{}) interface{} {
+	if mv, ok := value.(multiValue); ok {
+		return mv.clone()
+	}
 	switch v := value.(type) {
 	case *Sequence:
 		items := make([]*Dataset, len(v.items))
@@ -104,9 +117,13 @@ func cloneElementValue(value interface{}) interface{} {
 		return &Sequence{items: items, IsUndefinedLength: v.IsUndefinedLength}
 	case []byte:
 		return append([]byte(nil), v...)
-	default:
-		return value
 	}
+	if rv := reflect.ValueOf(value); rv.Kind() == reflect.Slice && rv.Len() > 0 {
+		out := reflect.MakeSlice(rv.Type(), rv.Len(), rv.Len())
+		reflect.Copy(out, rv)
+		return out.Interface()
+	}
+	return value
 }
 
 func cloneDataset(ds *Dataset) *Dataset {

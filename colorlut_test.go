@@ -552,16 +552,16 @@ func mustDescriptor(t *testing.T, ds *godicom.FileDataset) []int {
 	case []int:
 		return append([]int(nil), v...)
 	case *godicom.MultiValue[int]:
-		return append([]int(nil), v.Values()...)
+		return append([]int(nil), v.Slice()...)
 	case *godicom.MultiValue[uint64]:
 		out := make([]int, v.Len())
-		for i, n := range v.Values() {
+		for i, n := range v.Slice() {
 			out[i] = int(n)
 		}
 		return out
 	case *godicom.MultiValue[int64]:
 		out := make([]int, v.Len())
-		for i, n := range v.Values() {
+		for i, n := range v.Slice() {
 			out[i] = int(n)
 		}
 		return out

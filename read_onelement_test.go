@@ -25,7 +25,7 @@ func populatedSequence(t *testing.T, path string) (Tag, int) {
 		if !ok || seq == nil || seq.Len() == 0 {
 			continue
 		}
-		if n := seq.Items()[0].Len(); n > 0 {
+		if n := seq.ItemsCopy()[0].Len(); n > 0 {
 			return elem.Tag, n
 		}
 	}
@@ -58,7 +58,7 @@ func TestSpecificTagsKeepsSequenceItems(t *testing.T) {
 	if !ok || seq.Len() == 0 {
 		t.Fatalf("%s is not a populated sequence: %#v", seqTag, elem.Value)
 	}
-	if got := seq.Items()[0].Len(); got != wantItemLen {
+	if got := seq.ItemsCopy()[0].Len(); got != wantItemLen {
 		t.Errorf("%s item 0 has %d elements, want %d (SpecificTags must not filter inside a sequence)",
 			seqTag, got, wantItemLen)
 	}
@@ -194,7 +194,7 @@ func TestOnElementSkipsInsideSequence(t *testing.T) {
 	if seq.Len() == 0 {
 		t.Fatalf("%s lost its items", seqTag)
 	}
-	if got := seq.Items()[0].Len(); got != 0 {
+	if got := seq.ItemsCopy()[0].Len(); got != 0 {
 		t.Errorf("%s item 0 kept %d of %d elements, want 0", seqTag, got, wantItemLen)
 	}
 }
@@ -309,7 +309,7 @@ func TestOnElementValueTellInsideSequence(t *testing.T) {
 		t.Skip("CT_small.dcm has no Other Patient IDs Sequence to descend into")
 	}
 	nested := MustTag("PatientID")
-	wantElem, ok := seq.Items()[0].Get(nested)
+	wantElem, ok := seq.ItemsCopy()[0].Get(nested)
 	if !ok {
 		t.Skipf("item 0 has no %s", nested)
 	}

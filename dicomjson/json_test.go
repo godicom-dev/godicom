@@ -131,7 +131,7 @@ func TestATToAndFromJSON(t *testing.T) {
 		t.Fatalf("AT value type = %T", elem.Value)
 	}
 	if mv.Get(0) != godicom.MustTag("PatientName") || mv.Get(1) != godicom.MustTag("PatientID") {
-		t.Fatalf("AT values = %#v", mv.Values())
+		t.Fatalf("AT values = %#v", mv.Slice())
 	}
 }
 

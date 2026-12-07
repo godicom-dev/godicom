@@ -337,7 +337,7 @@ func unpackLUTData(elem *Element, nrEntries int, littleEndian bool) ([]uint16, e
 		}
 		return out, nil
 	case *MultiValue[int]:
-		vals := v.Values()
+		vals := v.Slice()
 		out := make([]uint16, len(vals))
 		for i, n := range vals {
 			out[i] = uint16(n)
@@ -349,7 +349,7 @@ func unpackLUTData(elem *Element, nrEntries int, littleEndian bool) ([]uint16, e
 		return out, nil
 	case *MultiValue[uint16]:
 		out := make([]uint16, v.Len())
-		copy(out, v.Values())
+		copy(out, v.Slice())
 		return out, nil
 	case []byte:
 		return lutEntriesFromOW(v, nrEntries, littleEndian)

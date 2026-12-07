@@ -382,7 +382,7 @@ func TestSequenceCharsetInheritance(t *testing.T) {
 	if sq.Len() != 1 {
 		t.Fatalf("sequence len = %d", sq.Len())
 	}
-	itemPN, ok := sq.Items()[0].Get(MustTag(0x00100010))
+	itemPN, ok := sq.ItemsCopy()[0].Get(MustTag(0x00100010))
 	if !ok {
 		t.Fatal("item PatientName missing")
 	}

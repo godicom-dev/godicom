@@ -71,7 +71,7 @@ func TestReadFileRTPlanSequence(t *testing.T) {
 		t.Fatalf("LeafJawPositions type = %T, want *MultiValue[DS]", leafElem.Value)
 	}
 	if leafJawPositions.Len() != 2 || leafJawPositions.Get(0).Value != -100 || leafJawPositions.Get(1).Value != 100 {
-		t.Fatalf("LeafJawPositions = %v, want [-100 100]", leafJawPositions.Values())
+		t.Fatalf("LeafJawPositions = %v, want [-100 100]", leafJawPositions.Slice())
 	}
 }
 
@@ -149,7 +149,7 @@ func TestReadFileMRValues(t *testing.T) {
 		t.Fatalf("PixelSpacing type = %T, want *MultiValue[DS]", elem.Value)
 	}
 	if spacing.Len() != 2 || spacing.Get(0).Value != 0.3125 || spacing.Get(1).Value != 0.3125 {
-		t.Fatalf("PixelSpacing = %v, want [0.3125 0.3125]", spacing.Values())
+		t.Fatalf("PixelSpacing = %v, want [0.3125 0.3125]", spacing.Slice())
 	}
 }
 

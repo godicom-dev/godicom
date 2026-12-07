@@ -72,3 +72,21 @@ func BenchmarkElementEqualMultiValue(b *testing.B) {
 		}
 	}
 }
+
+// Clone deep-copies every value, including the MultiValue ones that used to be
+// shared. This measures what that costs on a dataset of the size a report reads:
+// 100 elements, half of them multi-valued.
+func BenchmarkDatasetClone(b *testing.B) {
+	ds := NewDataset()
+	for i := 0; i < 50; i++ {
+		ds.Set(NewElement(Tag(uint16(0x0010+i)), VRLO, "value"))
+		ds.Set(NewElement(Tag(uint16(0x1000+i)), VRCS, NewMultiValue([]string{"A", "B", "C"})))
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if got := ds.Clone(); got.Len() != 100 {
+			b.Fatalf("clone has %d elements, want 100", got.Len())
+		}
+	}
+}

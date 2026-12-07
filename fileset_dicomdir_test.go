@@ -45,7 +45,7 @@ func TestEncodeDICOMDIROffsetsLinkTheRecords(t *testing.T) {
 		t.Fatal("the written DICOMDIR has no directory records")
 	}
 
-	items := seq.Items()
+	items := seq.ItemsCopy()
 	positions := make(map[uint64]bool, len(items))
 	for _, item := range items {
 		positions[uint64(item.ItemOffset)] = true

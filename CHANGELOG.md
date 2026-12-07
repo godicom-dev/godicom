@@ -24,6 +24,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   value -- `ImageType` (CS, VM 2) used to come back as `"&{[ORIGINAL PRIMARY]}"`
   -- and this is the method that reads those. A single-valued element returns a
   one-element slice, so a caller does not have to branch on VM
+- `Dataset.SetCopy`: stores a deep copy of an element, for an element that
+  belongs to a caller, another dataset, or a template. `Set` stays the cheap
+  call and keeps taking ownership of the pointer it is given
+- `MultiValue.Slice` and `Sequence.ItemsCopy`: a copy of the value or item
+  list, so a caller can sort or reshape one without reordering the element.
+  `MultiValue.Get` and `Sequence.Get` read a single entry without a copy
+
+### Changed
+- `Dataset.Clone` now copies multi-valued elements. It deep-copied sequences
+  and raw bytes and returned every other value as it was, which made a clone
+  share its `MultiValue` with the dataset it came from: `Set` on the clone
+  changed the original. Values are still handed back as the same `MultiValue[T]`
+  instantiation, so type assertions are unaffected
+- The package documentation states the concurrency contract: a `Dataset` is not
+  safe for concurrent use, because `Get` loads a deferred value and writes it
+  into the element, so two goroutines reading one tag race. It also states the
+  ownership contract: `Set` keeps the pointer, `Get` returns the dataset's own
+  element, and `Clone` / `SetCopy` are the isolation calls
 
 ### Changed
 - `Dataset.GetString` no longer formats a value it does not understand with
@@ -70,6 +88,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ListVR`, `AllowBackslash` and `BufferableVRs`: unreferenced. `AllowBackslash`
   also gave a different answer than `valueAllowsBackslash`, which stays as the
   single statement of the backslash rule
+- `MultiValue.Values` and `Sequence.Items`: both returned the slice the element
+  holds, so a caller sorting a value list reordered the dataset. Use `Get` for
+  one entry, or `Slice` / `ItemsCopy` for a copy. `NewMultiValue` and
+  `NewSequence` still take ownership of the slice they are given rather than
+  copying it, which the documentation now says
 
 ## [0.40.0] - 2026-11-13
 
