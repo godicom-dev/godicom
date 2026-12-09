@@ -124,6 +124,64 @@ func TestConvertCharacterSets(t *testing.T) {
 	}
 }
 
+func TestNeedsCharsetDecodeCanonicalSingleton(t *testing.T) {
+	tests := []struct {
+		name     string
+		value    []byte
+		charsets []string
+		want     bool
+	}{
+		{name: "implicit default", charsets: nil, want: false},
+		{name: "canonical default", charsets: []string{DefaultCharacterSet}, want: false},
+		{name: "ISO 2022 default", charsets: []string{"ISO 2022 IR 6"}, want: false},
+		{name: "canonical non-default", charsets: []string{"ISO_IR 100"}, want: true},
+		{name: "alias fallback", charsets: []string{"ISOIR100"}, want: true},
+		{name: "unknown fallback", charsets: []string{"PRIVATE"}, want: false},
+		{name: "escape sequence", value: []byte{esc}, charsets: []string{DefaultCharacterSet}, want: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := needsCharsetDecode(tt.value, tt.charsets); got != tt.want {
+				t.Fatalf("needsCharsetDecode(%q, %v) = %t, want %t",
+					tt.value, tt.charsets, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestReadCanonicalCharsetKeepsMutableValueAndRawBytes(t *testing.T) {
+	var data []byte
+	appendShort := func(tag Tag, vr string, value []byte) {
+		data = append(data,
+			byte(tag.Group()), byte(tag.Group()>>8),
+			byte(tag.Element()), byte(tag.Element()>>8),
+			vr[0], vr[1], byte(len(value)), byte(len(value)>>8))
+		data = append(data, value...)
+	}
+	appendShort(MustTag("SpecificCharacterSet"), "CS", []byte("ISO_IR 100"))
+	appendShort(MustTag("PatientID"), "LO", []byte{0xc4, '\\', 0xd6, ' '})
+
+	ds, err := Read(bytes.NewReader(data), &ReadOptions{Force: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	elem, ok := ds.Get(MustTag("PatientID"))
+	if !ok {
+		t.Fatal("PatientID missing")
+	}
+	value, ok := elem.Value.(*MultiValue[string])
+	if !ok {
+		t.Fatalf("PatientID value is %T, want *MultiValue[string]", elem.Value)
+	}
+	if value.Len() != 2 || value.Get(0) != "Ä" || value.Get(1) != "Ö" {
+		t.Fatalf("PatientID = %q, want [Ä Ö]", value.Slice())
+	}
+	value.Set(0, "CHANGED")
+	if got, want := string(elem.RawValue), string([]byte{0xc4, '\\', 0xd6, ' '}); got != want {
+		t.Fatalf("RawValue = % x, want % x", elem.RawValue, []byte(want))
+	}
+}
+
 func TestParseCharacterSets(t *testing.T) {
 	got := ParseCharacterSets("ISO 2022 IR 100\\ISO 2022 IR 126")
 	want := []string{"ISO 2022 IR 100", "ISO 2022 IR 126"}

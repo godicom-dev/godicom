@@ -682,12 +682,15 @@ func readBytes(ctx context.Context, data []byte, filename string, modTime int64,
 	return fd, nil
 }
 
+// both walk the elements looking for sequences and none of their results depend
+// on order, so they read the map instead of Iter(): Iter sorts every tag, and
+// that sort showed up as 11% of a read in the CPU profile.
 func captureOriginalCharsets(ds *Dataset) {
 	if ds == nil {
 		return
 	}
 	ds.originalCharsets = datasetCharacterSets(ds)
-	for _, elem := range ds.Iter() {
+	for _, elem := range ds.elements {
 		if elem.VR != VRSQ {
 			continue
 		}
@@ -714,7 +717,9 @@ func datasetCharacterSets(ds *Dataset) []string {
 
 func propagateEncoding(ds *Dataset, enc EncodingInfo) {
 	ds.originalEnc = enc
-	for _, elem := range ds.Iter() {
+	// Unsorted for the same reason as captureOriginalCharsets: this only
+	// recurses into sequences, and which one it visits first changes nothing.
+	for _, elem := range ds.elements {
 		if elem.VR != VRSQ {
 			continue
 		}
@@ -1140,12 +1145,22 @@ func cloneElementBytes(value []byte) []byte {
 }
 
 func assignElementBytes(elem *Element, value []byte, vr VR, cc codecContext, rc *readContext, valueStart int64) error {
-	elem.RawValue = cloneElementBytes(value)
-	var decodeCharsets []string
-	if vrUsesCharacterSet(vr) {
-		decodeCharsets = cc.Charsets
-	}
-	raw := &RawDataElement{
+	return assignElementBytesWithOwnership(elem, value, vr, cc, rc, valueStart, false)
+}
+
+// assignOwnedElementBytes avoids cloning parser-owned bytes when conversion
+// produces an immutable Go value. Byte values, failed conversions, and hooks
+// keep an independent RawValue copy.
+func assignOwnedElementBytes(elem *Element, value []byte, vr VR, cc codecContext, rc *readContext, valueStart int64) error {
+	return assignElementBytesWithOwnership(elem, value, vr, cc, rc, valueStart, true)
+}
+
+// newRawDataElement describes one element the way pydicom's RawDataElement
+// does at conversion time. It returns a value, not a pointer: the default read
+// path only hands it to code that reads it, so it stays in the caller's frame,
+// while a ConvertValue hook is given its address and may keep it.
+func newRawDataElement(elem *Element, value []byte, vr VR, cc codecContext) RawDataElement {
+	return RawDataElement{
 		Tag:            elem.Tag,
 		VR:             vr,
 		Length:         uint32(len(value)),
@@ -1154,8 +1169,55 @@ func assignElementBytes(elem *Element, value []byte, vr VR, cc codecContext, rc 
 		IsLittleEndian: cc.IsLittleEndian,
 		IsRaw:          true,
 	}
-	converted, err := convertElementValue(raw, decodeCharsets, rc.hooksFrom())
+}
+
+// assignElementBytesWithOwnership converts one element and decides what
+// RawValue keeps.
+func assignElementBytesWithOwnership(
+	elem *Element,
+	value []byte,
+	vr VR,
+	cc codecContext,
+	rc *readContext,
+	valueStart int64,
+	valueOwned bool,
+) error {
+	hooks := rc.hooksFrom()
+	keepRawCopy := !valueOwned || (hooks != nil && hooks.ConvertValue != nil)
+	if keepRawCopy {
+		elem.RawValue = cloneElementBytes(value)
+	}
+	var decodeCharsets []string
+	if vrUsesCharacterSet(vr) {
+		decodeCharsets = cc.Charsets
+	}
+	// Two branches, not one, because of where raw lives. A ConvertValue hook
+	// takes *RawDataElement and may hold on to it, so that one has to escape;
+	// the default path only hands it to a converter that never keeps it, and
+	// builds it here in the caller's frame. Written as one variable the escape
+	// analysis marks it heap for both paths, which cost one 48-byte object per
+	// element -- 257 of them on CT_small, 16% of all objects.
+	var (
+		converted any
+		err       error
+		// convertedVR is the VR the value was converted under: the hook is
+		// allowed to switch it (RetryValue does), the default path is not.
+		convertedVR = vr
+	)
+	if hooks != nil && hooks.ConvertValue != nil {
+		raw := newRawDataElement(elem, value, vr, cc)
+		converted, err = hooks.ConvertValue(&raw, decodeCharsets, func() (any, error) {
+			return convertValueWithCharsets(&raw, decodeCharsets)
+		})
+		convertedVR = raw.VR
+	} else {
+		raw := newRawDataElement(elem, value, vr, cc)
+		converted, err = convertValueWithCharsets(&raw, decodeCharsets)
+	}
 	if err != nil {
+		if !keepRawCopy {
+			elem.RawValue = cloneElementBytes(value)
+		}
 		// Keep the historical fallback -- the raw bytes as the element value,
 		// with RawValue still intact -- but stop pretending the conversion
 		// succeeded. A strict caller can now reject the dataset before its
@@ -1166,14 +1228,21 @@ func assignElementBytes(elem *Element, value []byte, vr VR, cc codecContext, rc 
 		}
 		return rc.reportInvalidCharacterData(elem.Tag, vr, valueStart, err)
 	}
+	if !keepRawCopy {
+		if _, isBytes := converted.([]byte); isBytes {
+			elem.RawValue = cloneElementBytes(value)
+		} else {
+			elem.RawValue = value
+		}
+	}
 	elem.Value = converted
 	// A ConvertValue hook that switched VRs -- RetryValue is the one that
 	// ships -- records the VR the value converted under, pydicom's
 	// data["VR"] = candidate, so the element and its value agree. Without a
-	// hook raw.VR is never touched, and the check costs a comparison.
-	if raw.VR != vr {
-		elem.VR = raw.VR
-		vr = raw.VR
+	// hook convertedVR is vr, and the check costs a comparison.
+	if convertedVR != vr {
+		elem.VR = convertedVR
+		vr = convertedVR
 	}
 	// A mode the caller set has the value checked against PS3.5 Table 6.2-1
 	// now that it is a Go value; the wrong-length bytes that never converted

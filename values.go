@@ -115,6 +115,18 @@ func needsCharsetDecode(b []byte, charsets []string) bool {
 	if bytes.Contains(b, []byte{esc}) {
 		return true
 	}
+	// Canonical singleton sets need no normalized copy; aliases use the fallback.
+	if len(charsets) == 0 {
+		return false
+	}
+	if len(charsets) == 1 {
+		if isDefaultCharacterSet(charsets[0]) {
+			return false
+		}
+		if _, canonical := dicomEncodings[charsets[0]]; canonical {
+			return true
+		}
+	}
 	normalized := ConvertCharacterSets(charsets)
 	if len(normalized) > 1 {
 		return true

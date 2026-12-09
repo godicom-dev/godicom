@@ -343,14 +343,16 @@ func TestOnElementValueTellInsideSequence(t *testing.T) {
 
 // countingReaderAt counts the bytes a parse actually pulls from the source.
 type countingReaderAt struct {
-	ra    io.ReaderAt
-	size  int64
-	bytes int64
+	ra      io.ReaderAt
+	size    int64
+	bytes   int64
+	offsets []int64
 }
 
 func (c *countingReaderAt) ReadAt(p []byte, off int64) (int, error) {
 	n, err := c.ra.ReadAt(p, off)
 	c.bytes += int64(n)
+	c.offsets = append(c.offsets, off)
 	return n, err
 }
 

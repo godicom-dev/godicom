@@ -19,14 +19,13 @@ import "bytes"
 // over their configuration, so there is nothing to register: build the hook
 // with what it needs.
 //
-// Neither hook fires when the encoding itself named the VR and the value
-// converted. ResolveVR is the reader asking the only question it cannot answer
-// alone -- what VR does this element have when the file did not say -- and
-// ConvertValue is the conversion of the bytes the header promised. pydicom's
-// callbacks see every raw element conversion, including the ones where the
-// answer was already on the wire; here an explicit VR is the file speaking,
-// and godicom keeps what the file says, the same rule the VR-mismatch
-// diagnostic follows.
+// ResolveVR never fires when the encoding itself named the VR and the value
+// converted: the file already answered the only question the hook exists to
+// ask. ConvertValue is not conditional that way -- it runs for every element
+// the read converts, explicit VR or not, the same way pydicom's
+// raw_element_value does; what an explicit VR settles is which VR the value
+// converts under, since a VR the file stated is the file speaking, and godicom
+// keeps what the file says, the same rule the VR-mismatch diagnostic follows.
 type Hooks struct {
 	// ResolveVR determines the VR for an element whose encoding did not carry
 	// one: implicit VR, or an explicit header whose VR bytes are not two
@@ -59,18 +58,6 @@ type Hooks struct {
 	// reinterpretation pass, which re-decodes bytes that already converted
 	// once and carries its own error handling.
 	ConvertValue func(raw *RawDataElement, charsets []string, convert func() (any, error)) (any, error)
-}
-
-// convertElementValue converts raw's bytes, running the read's ConvertValue
-// hook when there is one. hooks may be nil -- a deferred load passes nil, and
-// keeps the historical fallback.
-func convertElementValue(raw *RawDataElement, charsets []string, hooks *Hooks) (any, error) {
-	if hooks != nil && hooks.ConvertValue != nil {
-		return hooks.ConvertValue(raw, charsets, func() (any, error) {
-			return convertValueWithCharsets(raw, charsets)
-		})
-	}
-	return convertValueWithCharsets(raw, charsets)
 }
 
 // FixSeparatorValue returns a ConvertValue middleware that replaces separator

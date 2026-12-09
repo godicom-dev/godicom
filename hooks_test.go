@@ -295,6 +295,88 @@ func TestConvertValueNotOnDeferredReload(t *testing.T) {
 	}
 }
 
+// TestConvertValueSeesTheRawElement pins what the ConvertValue hook is handed:
+// every field of RawDataElement, not just the bytes it converts. The mapping
+// lives in newRawDataElement, which the hooked and the unhooked path both build
+// -- the unhooked one no longer looks at the struct after converting, so a
+// field dropped there would show up only as a hook quietly reading zero values.
+//
+// The big endian case is the one that can tell IsLittleEndian from a constant:
+// the same uint16 encodes to 00 02 or 02 00 depending on it.
+func TestConvertValueSeesTheRawElement(t *testing.T) {
+	t.Parallel()
+	ds := NewDataset()
+	ds.Set(NewDataElement(MustTag("Rows"), VRUS, uint16(512)))
+
+	for _, tc := range []struct {
+		name         string
+		ts           UID
+		implicit     bool
+		littleEndian bool
+		wantRaw      []byte
+	}{
+		{"explicit little", ExplicitVRLittleEndian, false, true, []byte{0x00, 0x02}},
+		{"implicit little", ImplicitVRLittleEndian, true, true, []byte{0x00, 0x02}},
+		{"explicit big", ExplicitVRBigEndian, false, false, []byte{0x02, 0x00}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			data, err := EncodeDataset(ds, tc.ts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var seen []RawDataElement
+			opts := &ReadOptions{
+				Force: true,
+				Hooks: &Hooks{ConvertValue: func(raw *RawDataElement, _ []string, convert func() (any, error)) (any, error) {
+					seen = append(seen, *raw)
+					return convert()
+				}},
+			}
+			fd, err := ReadBytes(data, opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(seen) != 1 {
+				t.Fatalf("hook fired %d times, want 1", len(seen))
+			}
+			raw := seen[0]
+			if raw.Tag != MustTag("Rows") {
+				t.Errorf("Tag = %s, want Rows", raw.Tag)
+			}
+			if raw.VR != VRUS {
+				t.Errorf("VR = %s, want US", raw.VR)
+			}
+			if raw.Length != 2 {
+				t.Errorf("Length = %d, want 2", raw.Length)
+			}
+			if string(raw.Value) != string(tc.wantRaw) {
+				t.Errorf("Value = % x, want % x", raw.Value, tc.wantRaw)
+			}
+			if raw.IsImplicitVR != tc.implicit {
+				t.Errorf("IsImplicitVR = %v, want %v", raw.IsImplicitVR, tc.implicit)
+			}
+			if raw.IsLittleEndian != tc.littleEndian {
+				t.Errorf("IsLittleEndian = %v, want %v", raw.IsLittleEndian, tc.littleEndian)
+			}
+			if !raw.IsRaw {
+				t.Error("IsRaw = false, want true -- the value came off the wire")
+			}
+			// The hook's view agrees with what the element ended up holding.
+			elem, ok := fd.Dataset.Get(MustTag("Rows"))
+			if !ok {
+				t.Fatal("Rows missing")
+			}
+			if got, ok := elem.Value.(uint64); !ok || got != 512 {
+				t.Errorf("Rows = %#v, want 512", elem.Value)
+			}
+			if string(elem.RawValue) != string(tc.wantRaw) {
+				t.Errorf("RawValue = % x, want % x", elem.RawValue, tc.wantRaw)
+			}
+		})
+	}
+}
+
 func equalDSs(a, b []DS) bool {
 	if len(a) != len(b) {
 		return false

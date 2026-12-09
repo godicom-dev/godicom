@@ -80,6 +80,18 @@ func (s seekerReaderAt) ReadAt(p []byte, off int64) (int, error) {
 	return io.ReadFull(s.rs, p)
 }
 
+// residentParseMax is the size up to which ReadFile hands the byte parser one
+// resident buffer instead of walking the file through atView.
+//
+// The byte parser is defined on a slice, so a file source must be copied into
+// one before any sequence can be parsed: readUndefinedSequenceAt copies the
+// region of every undefined-length sequence, and each nesting level copies the
+// levels inside it again. Reading the file once removes all of that, and turns
+// every element value into a slice of the buffer instead of a copy of a cache
+// block. Above this size the streaming path is the only option; the parts that
+// would fix it there are the cursor rework, not this constant.
+const residentParseMax = 8 << 20
+
 func readFile(ctx context.Context, filename string, opts *ReadOptions) (*FileDataset, error) {
 	f, err := os.Open(filename)
 	if err != nil {
@@ -91,12 +103,61 @@ func readFile(ctx context.Context, filename string, opts *ReadOptions) (*FileDat
 	if err != nil {
 		return nil, err
 	}
+	if size := info.Size(); size > 0 && size <= residentParseMax && !optsSkipsValues(opts) {
+		data := make([]byte, size)
+		if _, err := io.ReadFull(io.NewSectionReader(f, 0, size), data); err != nil {
+			return nil, err
+		}
+		return readBytes(ctx, data, filename, info.ModTime().Unix(), opts)
+	}
 	return readReaderAt(ctx, f, info.Size(), filename, info.ModTime().Unix(), opts)
 }
 
+const (
+	atViewCacheBlockSize          = 64 * 1024
+	atViewSelectiveCacheBlockSize = 4 * 1024
+	atViewCacheMaxRead            = 128 // Larger values bypass read-ahead.
+)
+
+// atViewCache shares one bounded source block across copies of an atView.
+// Deferred reloads retain the original ReaderAt and do not depend on this cache.
+// The cache belongs to one parse and is not safe for concurrent access.
+type atViewCache struct {
+	start int64
+	n     int
+	valid bool
+	err   error
+	data  []byte
+}
+
+// optsSkipsValues reports whether the options can leave a value unread. Those
+// callers asked for the bytes *not* to be held, so a resident copy of the whole
+// file is the wrong shape for them no matter how small the file is.
+func optsSkipsValues(opts *ReadOptions) bool {
+	return opts != nil && (opts.DeferSize > 0 ||
+		opts.StopBeforePixels ||
+		len(opts.SpecificTags) > 0 ||
+		opts.OnElement != nil ||
+		opts.OnDiagnostic != nil)
+}
+
+// newAtViewCache avoids large speculative reads whenever options can skip,
+// defer, stop at, or reject an element before its value is consumed.
+func newAtViewCache(opts *ReadOptions, size int64) *atViewCache {
+	blockSize := atViewCacheBlockSize
+	if optsSkipsValues(opts) {
+		blockSize = atViewSelectiveCacheBlockSize
+	}
+	if size > 0 && size < int64(blockSize) {
+		blockSize = int(size)
+	}
+	return &atViewCache{data: make([]byte, blockSize)}
+}
+
 type atView struct {
-	ra   io.ReaderAt
-	size int64
+	ra    io.ReaderAt
+	size  int64
+	cache *atViewCache
 }
 
 func (v atView) inRange(pos, n int64) bool {
@@ -111,8 +172,70 @@ func (v atView) bytes(pos, n int64) ([]byte, error) {
 		return nil, io.ErrUnexpectedEOF
 	}
 	buf := make([]byte, n)
+	if n <= atViewCacheMaxRead {
+		_, err := v.readCached(pos, buf)
+		return buf, err
+	}
 	_, err := io.ReadFull(io.NewSectionReader(v.ra, pos, n), buf)
 	return buf, err
+}
+
+// readCached serves small ranges from one block at a time, filling another block
+// only when a request crosses a boundary or jumps to a new offset.
+func (v atView) readCached(pos int64, dst []byte) (int, error) {
+	if len(dst) == 0 {
+		return 0, nil
+	}
+	if !v.inRange(pos, int64(len(dst))) {
+		return 0, io.ErrUnexpectedEOF
+	}
+	if v.cache == nil {
+		return io.ReadFull(io.NewSectionReader(v.ra, pos, int64(len(dst))), dst)
+	}
+
+	read := 0
+	for read < len(dst) {
+		current := pos + int64(read)
+		cache := v.cache
+		cacheBlockSize := int64(len(cache.data))
+		if cacheBlockSize == 0 {
+			return read, io.ErrUnexpectedEOF
+		}
+		if !cache.valid || current < cache.start || current >= cache.start+int64(cache.n) {
+			blockStart := current / cacheBlockSize * cacheBlockSize
+			blockLen := min(cacheBlockSize, v.size-blockStart)
+			n, err := v.ra.ReadAt(cache.data[:blockLen], blockStart)
+			if n == int(blockLen) {
+				err = nil
+			} else if err == nil || (err == io.EOF && n > 0) {
+				err = io.ErrUnexpectedEOF
+			}
+			cache.start = blockStart
+			cache.n = n
+			cache.valid = true
+			cache.err = err
+		}
+
+		blockEnd := cache.start + int64(cache.n)
+		if current >= blockEnd {
+			if cache.err != nil {
+				return read, cache.err
+			}
+			return read, io.ErrUnexpectedEOF
+		}
+		n := min(len(dst)-read, int(blockEnd-current))
+		start := int(current - cache.start)
+		copy(dst[read:read+n], cache.data[start:start+n])
+		read += n
+
+		if read < len(dst) && current+int64(n) < cache.start+cacheBlockSize {
+			if cache.err != nil {
+				return read, cache.err
+			}
+			return read, io.ErrUnexpectedEOF
+		}
+	}
+	return read, nil
 }
 
 func (v atView) tag(pos int64, littleEndian bool) (Tag, error) {
@@ -127,12 +250,14 @@ func (v atView) tag(pos int64, littleEndian bool) (Tag, error) {
 	return NewTag(int(order.Uint16(b[0:2])), int(order.Uint16(b[2:4]))), nil
 }
 
-func (v atView) hasExplicitVR(pos int64) bool {
-	b, err := v.bytes(pos+4, 2)
-	if err != nil {
-		return false
+func (v atView) header(pos int64, dst []byte) ([]byte, error) {
+	n := min(int64(len(dst)), v.size-pos)
+	if n <= 0 {
+		return nil, io.ErrUnexpectedEOF
 	}
-	return b[0] >= 0x41 && b[0] <= 0x5A && b[1] >= 0x41 && b[1] <= 0x5A
+	buf := dst[:n]
+	read, err := v.readCached(pos, buf)
+	return buf[:read], err
 }
 
 func readReaderAt(ctx context.Context, ra io.ReaderAt, size int64, filename string, modTime int64, opts *ReadOptions) (*FileDataset, error) {
@@ -144,7 +269,7 @@ func readReaderAt(ctx context.Context, ra io.ReaderAt, size int64, filename stri
 		return nil, &InvalidDICOMError{Message: "file too small"}
 	}
 
-	v := atView{ra: ra, size: size}
+	v := atView{ra: ra, size: size, cache: newAtViewCache(opts, size)}
 	var preamble []byte
 	pos := int64(0)
 
@@ -176,10 +301,7 @@ func readReaderAt(ctx context.Context, ra io.ReaderAt, size int64, filename stri
 
 	cc := codecContext{EncodingInfo: EncodingInfo{IsLittleEndian: true}}
 	inFileMeta := true
-
-	if pos+6 <= size {
-		cc.IsImplicitVR = !v.hasExplicitVR(pos)
-	}
+	firstHeader := true
 
 	allElements := make([]*Element, 0)
 	cc.Charsets = []string{DefaultCharacterSet}
@@ -200,10 +322,25 @@ func readReaderAt(ctx context.Context, ra io.ReaderAt, size int64, filename stri
 	}
 	resolve := elementsResolver(readCtx, &allElements)
 
+	// Hoisted out of the loop: header() takes the destination as a parameter and
+	// returns a slice into it, which escape analysis cannot prove, so declaring
+	// it inside allocated a new 12-byte object for every element -- 256 of them
+	// per CT_small read, a sixth of all allocations. The slice is used up within
+	// the iteration, so one buffer serves every element.
+	var headerBuf [12]byte
 	for pos+4 <= size {
-		currentTag, err := v.tag(pos, cc.IsLittleEndian)
-		if err != nil {
+		// The tag and element header share this slice; the cache amortizes source
+		// reads across nearby small fields while larger values remain direct reads.
+		header, headerErr := v.header(pos, headerBuf[:])
+		if len(header) < 4 {
 			break
+		}
+		currentTag := readTagBytes(header, 0, cc.IsLittleEndian)
+		if firstHeader {
+			if pos+6 <= size {
+				cc.IsImplicitVR = !hasExplicitVRAt(header, 0)
+			}
+			firstHeader = false
 		}
 
 		if inFileMeta && currentTag.Group() != 0x0002 {
@@ -227,21 +364,16 @@ func readReaderAt(ctx context.Context, ra io.ReaderAt, size int64, filename stri
 					IsImplicitVR:   ts.IsImplicitVR(),
 					IsLittleEndian: ts.IsLittleEndian(),
 				}
-				currentTag, err = v.tag(pos, cc.IsLittleEndian)
-				if err != nil {
-					break
-				}
+				currentTag = readTagBytes(header, 0, cc.IsLittleEndian)
 			} else {
-				littleTag, err1 := v.tag(pos, true)
-				bigTag, err2 := v.tag(pos, false)
-				if err1 != nil || err2 != nil {
-					break
-				}
+				littleTag := readTagBytes(header, 0, true)
+				bigTag := readTagBytes(header, 0, false)
+				explicitVR := hasExplicitVRAt(header, 0)
 				switch {
-				case v.hasExplicitVR(pos) && !dictionaryHasTag(littleTag) && dictionaryHasTag(bigTag):
+				case explicitVR && !dictionaryHasTag(littleTag) && dictionaryHasTag(bigTag):
 					cc.EncodingInfo = EncodingInfo{IsImplicitVR: false, IsLittleEndian: false}
 					currentTag = bigTag
-				case v.hasExplicitVR(pos):
+				case explicitVR:
 					cc.IsImplicitVR = false
 					currentTag = littleTag
 				default:
@@ -255,7 +387,7 @@ func readReaderAt(ctx context.Context, ra io.ReaderAt, size int64, filename stri
 			break
 		}
 
-		h, header, need, ok := readElementHeaderAt(v, pos, cc.EncodingInfo, currentTag, resolve)
+		h, need, ok := readElementHeaderAt(header, headerErr, cc.EncodingInfo, currentTag, resolve)
 		if !ok {
 			if err := readCtx.report(truncatedHeader(currentTag, pos, need, size)); err != nil {
 				return nil, err
@@ -273,7 +405,7 @@ func readReaderAt(ctx context.Context, ra io.ReaderAt, size int64, filename stri
 		if err := readCtx.reportVRMismatch(currentTag, vr, pos, cc.IsImplicitVR); err != nil {
 			return nil, err
 		}
-		logElementHeader(ctx, pos, header, currentTag, vr, length)
+		logElementHeader(ctx, pos, header[:hdrSize], currentTag, vr, length)
 
 		elem := NewDataElement(currentTag, vr, nil)
 
@@ -321,7 +453,7 @@ func readReaderAt(ctx context.Context, ra io.ReaderAt, size int64, filename stri
 						markElementDeferred(elem, valueStart, uint32(len(encapsulated)), cc)
 					} else {
 						logElementValue(ctx, valueStart, encapsulated)
-						if err := assignElementBytes(elem, encapsulated, vr, cc, readCtx, valueStart); err != nil {
+						if err := assignOwnedElementBytes(elem, encapsulated, vr, cc, readCtx, valueStart); err != nil {
 							return nil, err
 						}
 					}
@@ -382,7 +514,7 @@ func readReaderAt(ctx context.Context, ra io.ReaderAt, size int64, filename stri
 					break
 				}
 				logElementValue(ctx, valueStart, value)
-				if err := assignElementBytes(elem, value, vr, cc, readCtx, valueStart); err != nil {
+				if err := assignOwnedElementBytes(elem, value, vr, cc, readCtx, valueStart); err != nil {
 					return nil, err
 				}
 			}
@@ -406,30 +538,24 @@ func readReaderAt(ctx context.Context, ra io.ReaderAt, size int64, filename stri
 	return fd, nil
 }
 
-// readElementHeaderAt decodes the header at pos by pulling the at most 12 bytes
-// a header can occupy and handing them to the shared decoder, so the streaming
-// reader and the in-memory reader agree on every malformed case. The header
-// bytes are returned for logging, saving a second read.
+// readElementHeaderAt decodes a header already read by the ReaderAt loop through
+// the shared decoder, so the streaming and in-memory readers agree on malformed
+// cases. readErr preserves the streaming reader's truncated-read behavior.
 func readElementHeaderAt(
-	v atView,
-	pos int64,
+	header []byte,
+	readErr error,
 	enc EncodingInfo,
 	currentTag Tag,
 	vr vrResolver,
-) (h elementHeader, header []byte, need int64, ok bool) {
-	n := int64(12)
-	if pos+n > v.size {
-		n = v.size - pos
+) (h elementHeader, need int64, ok bool) {
+	if readErr != nil {
+		return elementHeader{}, 8, false
 	}
-	buf, err := v.bytes(pos, n)
-	if err != nil {
-		return elementHeader{}, nil, 8, false
-	}
-	h, need, ok = decodeElementHeader(buf, 0, currentTag, enc, vr)
+	h, need, ok = decodeElementHeader(header, 0, currentTag, enc, vr)
 	if !ok {
-		return elementHeader{}, nil, need, false
+		return elementHeader{}, need, false
 	}
-	return h, buf[:h.Size], need, true
+	return h, need, true
 }
 
 func readUndefinedSequenceAt(
@@ -477,14 +603,17 @@ func readUndefinedSequenceAt(
 			itemLen = binary.BigEndian.Uint32(b)
 		}
 		if itemLen == 0xFFFFFFFF {
-			// Nested undefined item: buffer from here and reuse the byte parser
-			// (stops at SequenceDelimiter / non-Item, does not require EOF).
-			rest, err := v.bytes(offset, v.size-offset)
+			// Nested undefined item. The byte parser needs one contiguous chunk,
+			// and it only needs it up to the delimiter that closes this sequence:
+			// handing it everything to the end of the file made each nesting
+			// level copy the whole remainder, so a 1 MB dataset nested three
+			// deep copied 5.9 MB per read (69% of everything it allocated).
+			chunk, err := undefinedSequenceChunk(v, offset, cc.EncodingInfo)
 			if err != nil {
 				return nil, pos, err
 			}
-			seq, end, err := readSequenceItems(rest, 0, cc, opts, ctx)
-			return seq, offset + end, err
+			seq, parsed, err := readSequenceItems(chunk, 0, cc, opts, ctx)
+			return seq, offset + parsed, err
 		}
 		pos += 8 + int64(itemLen)
 	}
@@ -494,6 +623,108 @@ func readUndefinedSequenceAt(
 	}
 	seq, end, err := readSequenceItems(chunk, 0, cc, opts, ctx)
 	return seq, offset + end, err
+}
+
+// undefinedSequenceChunk reads the undefined-length sequence at offset into one
+// buffer that ends at the delimiter closing it, which is the chunk the byte
+// parser wants.
+//
+// Headers are walked as the bytes arrive, so every byte of the sequence is read
+// from the source exactly once and nothing past its end is read at all. Scanning
+// first and copying afterwards -- the obvious shape, and the one that regressed
+// file reads by 2x before this comment existed -- reads the whole region twice,
+// because a block read costs the same whether it answers a 12-byte header or a
+// whole value.
+//
+// depth counts the undefined-length constructs still open: the sequence itself,
+// plus every nested undefined item or undefined-length value. Either delimiter
+// closes one of them, which is the balance readDatasetElements keeps when it
+// stops on ItemDelimiterTag or SequenceDelimiterTag.
+func undefinedSequenceChunk(v atView, offset int64, enc EncodingInfo) ([]byte, error) {
+	limit := v.size - offset
+	if limit < 0 {
+		return nil, io.ErrUnexpectedEOF
+	}
+	buf := make([]byte, 0, min(limit, atViewCacheBlockSize))
+
+	// grow makes buf cover [offset, upTo). Reads are whole blocks so that the
+	// values between two headers -- bytes the parser is going to be handed
+	// anyway -- come in with the header instead of costing a read of their own.
+	grow := func(upTo int64) error {
+		upTo = min(upTo, v.size)
+		for offset+int64(len(buf)) < upTo {
+			have := int64(len(buf))
+			want := min(have+max(have, atViewCacheBlockSize), limit)
+			if want <= have {
+				return io.ErrUnexpectedEOF
+			}
+			if int64(cap(buf)) < want {
+				next := make([]byte, have, want)
+				copy(next, buf)
+				buf = next
+			}
+			buf = buf[:want]
+			if _, err := io.ReadFull(io.NewSectionReader(v.ra, offset+have, want-have), buf[have:want]); err != nil {
+				buf = buf[:have]
+				return err
+			}
+		}
+		return nil
+	}
+
+	depth := 1
+	pos := offset
+	for pos+8 <= v.size {
+		// One read serves the tag, an item length and a data element header: 12
+		// bytes is the widest any header can be.
+		if err := grow(pos + 12); err != nil {
+			return nil, err
+		}
+		b := buf[pos-offset : min(pos-offset+12, int64(len(buf)))]
+		tag := readTagBytes(b, 0, enc.IsLittleEndian)
+		if tag == SequenceDelimiterTag || tag == ItemDelimiterTag {
+			depth--
+			pos += 8
+			if depth == 0 {
+				return buf[:pos-offset], nil
+			}
+			continue
+		}
+		var (
+			hdrSize int64
+			length  uint32
+		)
+		if tag == ItemTag {
+			hdrSize, length = 8, uint32At(b, 4, enc.IsLittleEndian)
+		} else {
+			// Only the header width matters here, and that comes from the wire:
+			// implicit is always 8 bytes, explicit is 12 exactly when the
+			// encoded VR carries a 32-bit length. The VR itself is irrelevant,
+			// which is why the resolver is the zero value.
+			h, _, ok := decodeElementHeader(b, 0, tag, enc, vrResolver{})
+			if !ok {
+				// Truncated header: hand over everything that is there and let
+				// the parser report it the way it always has.
+				if err := grow(v.size); err != nil {
+					return nil, err
+				}
+				return buf, nil
+			}
+			hdrSize, length = int64(h.Size), h.Length
+		}
+		if length == 0xFFFFFFFF {
+			depth++
+			pos += hdrSize
+			continue
+		}
+		pos += hdrSize + int64(length)
+	}
+	// Ran out of bytes before the delimiter: same chunk the caller used to hand
+	// over unconditionally, so the truncation is diagnosed as before.
+	if err := grow(v.size); err != nil {
+		return nil, err
+	}
+	return buf, nil
 }
 
 // readOrSkipEncapsulated finds the end of encapsulated pixel data.

@@ -2,8 +2,10 @@ package godicom
 
 import (
 	"bytes"
+	"encoding/binary"
 	"io"
 	"os"
+	"slices"
 	"testing"
 )
 
@@ -31,6 +33,97 @@ func TestRead_FromFileMatchesReadFile(t *testing.T) {
 	b, _ := viaFile.GetBytes(MustTag("PixelData"))
 	if !bytes.Equal(a, b) {
 		t.Fatalf("PixelData mismatch: %d vs %d bytes", len(a), len(b))
+	}
+}
+
+func TestRead_OwnedBytesKeepRawValueIndependent(t *testing.T) {
+	t.Parallel()
+
+	// Explicit VR little endian Pixel Data with a two-byte OB value.
+	data := []byte{0xe0, 0x7f, 0x10, 0x00, 'O', 'B', 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 'A', 'B'}
+	ds, err := Read(bytes.NewReader(data), &ReadOptions{Force: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	elem, ok := ds.Get(MustTag("PixelData"))
+	if !ok {
+		t.Fatal("PixelData missing")
+	}
+	value, ok := elem.Value.([]byte)
+	if !ok {
+		t.Fatalf("PixelData value is %T, want []byte", elem.Value)
+	}
+	value[0] = 'Z'
+	if got := string(elem.RawValue); got != "AB" {
+		t.Fatalf("RawValue changed with Value: %q, want %q", got, "AB")
+	}
+}
+
+func TestRead_OwnedBytesHookPreservesRawValue(t *testing.T) {
+	t.Parallel()
+
+	// Explicit VR little endian Patient ID with a two-byte LO value.
+	data := []byte{0x10, 0x00, 0x20, 0x00, 'L', 'O', 0x02, 0x00, 'A', 'B'}
+	ds, err := Read(bytes.NewReader(data), &ReadOptions{
+		Force: true,
+		Hooks: &Hooks{ConvertValue: func(raw *RawDataElement, _ []string, convert func() (any, error)) (any, error) {
+			raw.Value[0] = 'Z'
+			return convert()
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	elem, ok := ds.Get(MustTag("PatientID"))
+	if !ok {
+		t.Fatal("PatientID missing")
+	}
+	if got, ok := elem.Value.(string); !ok || got != "ZB" {
+		t.Fatalf("PatientID value = %#v, want %q", elem.Value, "ZB")
+	}
+	if got := string(elem.RawValue); got != "AB" {
+		t.Fatalf("RawValue changed by hook: %q, want %q", got, "AB")
+	}
+}
+
+func TestRead_OwnedBytesConversionFailureKeepsRawValueIndependent(t *testing.T) {
+	t.Parallel()
+
+	// Explicit VR little endian Rows with an invalid one-byte US value.
+	data := []byte{0x28, 0x00, 0x10, 0x00, 'U', 'S', 0x01, 0x00, 'A'}
+	ds, err := Read(bytes.NewReader(data), &ReadOptions{Force: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	elem, ok := ds.Get(MustTag("Rows"))
+	if !ok {
+		t.Fatal("Rows missing")
+	}
+	value, ok := elem.Value.([]byte)
+	if !ok {
+		t.Fatalf("Rows value is %T, want raw []byte fallback", elem.Value)
+	}
+	value[0] = 'Z'
+	if got := string(elem.RawValue); got != "A" {
+		t.Fatalf("RawValue changed with failed-conversion fallback: %q, want %q", got, "A")
+	}
+}
+
+func TestReadBytes_RawValueDoesNotAliasInput(t *testing.T) {
+	t.Parallel()
+
+	data := []byte{0x10, 0x00, 0x20, 0x00, 'L', 'O', 0x02, 0x00, 'A', 'B'}
+	ds, err := ReadBytes(data, &ReadOptions{Force: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data[len(data)-1] = 'Z'
+	elem, ok := ds.Get(MustTag("PatientID"))
+	if !ok {
+		t.Fatal("PatientID missing")
+	}
+	if got := string(elem.RawValue); got != "AB" {
+		t.Fatalf("RawValue followed caller input: %q, want %q", got, "AB")
 	}
 }
 
@@ -214,6 +307,152 @@ func TestRead_SectionReaderIgnoresSurroundingBytes(t *testing.T) {
 	}
 	if err := datasetsEqual(ds, want); err != nil {
 		t.Errorf("dataset differs from ReadBytes: %v", err)
+	}
+}
+
+func TestRead_HeaderCrossingCacheBoundary(t *testing.T) {
+	t.Parallel()
+
+	data := make([]byte, 0, atViewCacheBlockSize+18)
+	appendShort := func(tag Tag, vr string, value []byte) {
+		var tagBytes [4]byte
+		binary.LittleEndian.PutUint16(tagBytes[0:2], uint16(tag.Group()))
+		binary.LittleEndian.PutUint16(tagBytes[2:4], uint16(tag.Element()))
+		data = append(data, tagBytes[:]...)
+		data = append(data, vr...)
+		data = append(data, byte(len(value)), byte(len(value)>>8))
+		data = append(data, value...)
+	}
+
+	appendShort(MustTag("PatientName"), "PN", bytes.Repeat([]byte{'A'}, atViewCacheBlockSize-12))
+	data = append(data, 0xe0, 0x7f, 0x10, 0x00, 'O', 'B', 0x00, 0x00)
+	data = append(data, 0, 0, 0, 0)
+	appendShort(MustTag("PatientID"), "LO", []byte("AB"))
+
+	source := &countingReaderAt{ra: bytes.NewReader(data), size: int64(len(data))}
+	ds, err := Read(source, &ReadOptions{Force: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := ds.GetString(MustTag("PatientID")); !ok || got != "AB" {
+		t.Fatalf("PatientID = %q, %t; want AB, true", got, ok)
+	}
+
+	nextBlockReads := 0
+	for _, offset := range source.offsets {
+		if offset == atViewCacheBlockSize {
+			nextBlockReads++
+		}
+	}
+	if nextBlockReads != 1 {
+		t.Errorf("crossed block was read %d times, want one cache fill", nextBlockReads)
+	}
+}
+
+func TestAtViewBlockCacheMissesAndBoundaries(t *testing.T) {
+	t.Parallel()
+
+	data := make([]byte, 3*atViewCacheBlockSize+2)
+	for i := range data {
+		data[i] = byte(i % 251)
+	}
+	source := &countingReaderAt{ra: bytes.NewReader(data), size: int64(len(data))}
+	view := atView{ra: source, size: int64(len(data)), cache: newAtViewCache(nil, int64(len(data)))}
+
+	first, err := view.bytes(10, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hit, err := view.bytes(100, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(first, data[10:14]) || !bytes.Equal(hit, data[100:104]) {
+		t.Fatal("cache hit returned incorrect bytes")
+	}
+
+	var headerBuf [12]byte
+	header, err := view.header(atViewCacheBlockSize-4, headerBuf[:])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(header, data[atViewCacheBlockSize-4:atViewCacheBlockSize+8]) {
+		t.Fatal("cross-block header returned incorrect bytes")
+	}
+
+	jump, err := view.bytes(2*atViewCacheBlockSize+20, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(jump, data[2*atViewCacheBlockSize+20:2*atViewCacheBlockSize+24]) {
+		t.Fatal("non-contiguous cache miss returned incorrect bytes")
+	}
+
+	eofPos := int64(len(data) - 2)
+	tail, err := view.header(eofPos, headerBuf[:])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tail) != 2 || !bytes.Equal(tail, data[len(data)-2:]) {
+		t.Fatalf("header at EOF = %v, want final two bytes %v", tail, data[len(data)-2:])
+	}
+
+	wantOffsets := []int64{0, atViewCacheBlockSize, 2 * atViewCacheBlockSize, 3 * atViewCacheBlockSize}
+	if !slices.Equal(source.offsets, wantOffsets) {
+		t.Fatalf("cache fills at offsets %v, want %v", source.offsets, wantOffsets)
+	}
+}
+
+func TestAtViewCacheUsesSmallBlocksForSelectiveReads(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name string
+		opts *ReadOptions
+	}{
+		{name: "StopBeforePixels", opts: &ReadOptions{StopBeforePixels: true}},
+		{name: "SpecificTags", opts: &ReadOptions{SpecificTags: []Tag{MustTag("PatientID")}}},
+		{name: "DeferSize", opts: &ReadOptions{DeferSize: 1}},
+		{name: "OnElement", opts: &ReadOptions{OnElement: func(RawDataElement, []PathStep) ElementAction {
+			return ElementKeep
+		}}},
+		{name: "OnDiagnostic", opts: &ReadOptions{OnDiagnostic: func(Diagnostic) error { return nil }}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cache := newAtViewCache(tc.opts, 4*atViewCacheBlockSize)
+			if got := len(cache.data); got != atViewSelectiveCacheBlockSize {
+				t.Fatalf("cache block size = %d, want conservative %d", got, atViewSelectiveCacheBlockSize)
+			}
+		})
+	}
+
+	for _, opts := range []*ReadOptions{nil, {}, {Logger: nil}, {ValueValidation: ValidationWarn}} {
+		if got := len(newAtViewCache(opts, 4*atViewCacheBlockSize).data); got != atViewCacheBlockSize {
+			t.Errorf("eager-read cache block size = %d, want %d", got, atViewCacheBlockSize)
+		}
+	}
+}
+
+func TestRead_PartialReaderAtHeaderReportsTruncation(t *testing.T) {
+	t.Parallel()
+
+	data := []byte{0xe0, 0x7f, 0x10, 0x00, 'O', 'B', 0x00, 0x00}
+	source := &countingReaderAt{ra: bytes.NewReader(data), size: 12}
+	var diagnostics []Diagnostic
+	_, err := Read(source, &ReadOptions{
+		Force: true,
+		OnDiagnostic: func(d Diagnostic) error {
+			diagnostics = append(diagnostics, d)
+			return nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(diagnostics) != 1 || diagnostics[0].Kind != DiagnosticTruncatedHeader {
+		t.Fatalf("diagnostics = %#v, want one truncated-header diagnostic", diagnostics)
 	}
 }
 
