@@ -11,9 +11,17 @@ import (
 // Read parses a DICOM Part 10 dataset from r.
 //
 // Prefer a seekable source (*os.File, io.ReadSeeker, io.ReaderAt): the parser
-// walks tags without io.ReadAll, so StopBeforePixels / DeferSize / SpecificTags
-// can skip large values without buffering them. Deferred elements are reloaded
-// later by reopening the path when r is an *os.File (see ReadFile).
+// then knows the extent up front, which is what lets StopBeforePixels /
+// DeferSize / SpecificTags skip large values without buffering them. Deferred
+// elements are reloaded later by reopening the path when r is an *os.File (see
+// ReadFile).
+//
+// A seekable source that can be held whole -- and an *os.File -- is read once
+// into one buffer and parsed from it, the same way ReadFile treats a small
+// file: the byte parser copies nothing per element and copies no sequence
+// region per nesting level, which is several times cheaper than walking the
+// source through atView. Sources above residentParseMax, and options that can
+// leave a value unread, keep the streaming path.
 //
 // For any other seekable reader there is no path to reopen, so the returned
 // dataset retains r itself for deferred loads: keep it open until every deferred
@@ -38,6 +46,13 @@ func ReadContext(ctx context.Context, r io.Reader, opts *ReadOptions) (*FileData
 		if err != nil {
 			return nil, err
 		}
+		if isResidentEligible(info.Size(), opts) {
+			data, err := residentBytes(f, info.Size())
+			if err != nil {
+				return nil, err
+			}
+			return readBytesOwned(ctx, data, f.Name(), info.ModTime().Unix(), opts, true)
+		}
 		return readReaderAt(ctx, f, info.Size(), f.Name(), info.ModTime().Unix(), opts)
 	}
 	if sized, ok := r.(interface {
@@ -48,6 +63,13 @@ func ReadContext(ctx context.Context, r io.Reader, opts *ReadOptions) (*FileData
 		// random access over a known extent, which is all the parser wants. Using
 		// them directly skips the seekerReaderAt wrapper below, so parsing and
 		// deferred loads leave the caller's offset alone.
+		if isResidentEligible(sized.Size(), opts) {
+			data, err := residentBytes(sized, sized.Size())
+			if err != nil {
+				return nil, err
+			}
+			return readBytesOwned(ctx, data, "", 0, opts, true)
+		}
 		return readReaderAt(ctx, sized, sized.Size(), "", 0, opts)
 	}
 	if rs, ok := r.(io.ReadSeeker); ok {
@@ -57,6 +79,13 @@ func ReadContext(ctx context.Context, r io.Reader, opts *ReadOptions) (*FileData
 		}
 		if _, err := rs.Seek(0, io.SeekStart); err != nil {
 			return nil, err
+		}
+		if isResidentEligible(size, opts) {
+			data := make([]byte, size)
+			if _, err := io.ReadFull(rs, data); err != nil {
+				return nil, err
+			}
+			return readBytesOwned(ctx, data, "", 0, opts, true)
 		}
 		return readReaderAt(ctx, seekerReaderAt{rs: rs}, size, "", 0, opts)
 	}
@@ -103,14 +132,30 @@ func readFile(ctx context.Context, filename string, opts *ReadOptions) (*FileDat
 	if err != nil {
 		return nil, err
 	}
-	if size := info.Size(); size > 0 && size <= residentParseMax && !optsSkipsValues(opts) {
-		data := make([]byte, size)
-		if _, err := io.ReadFull(io.NewSectionReader(f, 0, size), data); err != nil {
+	if isResidentEligible(info.Size(), opts) {
+		data, err := residentBytes(f, info.Size())
+		if err != nil {
 			return nil, err
 		}
 		return readBytesOwned(ctx, data, filename, info.ModTime().Unix(), opts, true)
 	}
 	return readReaderAt(ctx, f, info.Size(), filename, info.ModTime().Unix(), opts)
+}
+
+// isResidentEligible reports whether a source of this size should be read into
+// one buffer and handed to the byte parser rather than walked through atView.
+func isResidentEligible(size int64, opts *ReadOptions) bool {
+	return size > 0 && size <= residentParseMax && !optsSkipsValues(opts)
+}
+
+// residentBytes reads the whole extent of src into one buffer. The buffer
+// belongs to the read that asked for it, so values may point into it.
+func residentBytes(src io.ReaderAt, size int64) ([]byte, error) {
+	data := make([]byte, size)
+	if _, err := io.ReadFull(io.NewSectionReader(src, 0, size), data); err != nil {
+		return nil, err
+	}
+	return data, nil
 }
 
 const (

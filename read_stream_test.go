@@ -2,6 +2,7 @@ package godicom
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"io"
 	"os"
@@ -411,6 +412,36 @@ func TestRead_SectionReaderIgnoresSurroundingBytes(t *testing.T) {
 	}
 }
 
+// A seekable source small enough to hold is read once into one buffer rather
+// than walked through atView. The parser is defined on a slice, so holding the
+// source costs one copy of the file; streaming costs a copy of every value out
+// of a cache block, which measured four times dearer on a 1 MB file.
+//
+// The dataset is deliberately larger than one cache block: below that the
+// streaming path reads the whole extent in one go too, and the test could not
+// tell the two apart.
+func TestRead_ReadsSmallSizedSourceOnce(t *testing.T) {
+	t.Parallel()
+
+	data := make([]byte, 0, atViewCacheBlockSize+4096)
+	for size := 0; size < atViewCacheBlockSize+4096; size += 9 {
+		// Explicit VR little endian LO with a one-byte value.
+		data = append(data, 0x10, 0x00, 0x10, 0x00, 'L', 'O', 0x01, 0x00, 'X')
+	}
+	source := &countingReaderAt{ra: bytes.NewReader(data), size: int64(len(data))}
+	ds, err := Read(source, &ReadOptions{Force: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := ds.GetString(MustTag("PatientName")); !ok {
+		t.Fatal("PatientName missing")
+	}
+	if len(source.offsets) != 1 || source.offsets[0] != 0 || source.bytes != int64(len(data)) {
+		t.Fatalf("source read in %d chunks %v totalling %d bytes; want the %d-byte extent once",
+			len(source.offsets), source.offsets, source.bytes, len(data))
+	}
+}
+
 func TestRead_HeaderCrossingCacheBoundary(t *testing.T) {
 	t.Parallel()
 
@@ -431,7 +462,9 @@ func TestRead_HeaderCrossingCacheBoundary(t *testing.T) {
 	appendShort(MustTag("PatientID"), "LO", []byte("AB"))
 
 	source := &countingReaderAt{ra: bytes.NewReader(data), size: int64(len(data))}
-	ds, err := Read(source, &ReadOptions{Force: true})
+	// Through readReaderAt, not Read: Read buffers a source this small and the
+	// cache belongs to the streaming parser, which is what this test is about.
+	ds, err := readReaderAt(context.Background(), source, int64(len(data)), "", 0, &ReadOptions{Force: true})
 	if err != nil {
 		t.Fatal(err)
 	}
