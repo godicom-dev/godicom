@@ -36,7 +36,10 @@ func TestRead_FromFileMatchesReadFile(t *testing.T) {
 	}
 }
 
-func TestRead_OwnedBytesKeepRawValueIndependent(t *testing.T) {
+// A binary VR's value *is* its encoding, so Value and RawValue are one array:
+// no second copy, and no way for the two to disagree about what the element
+// holds.
+func TestRead_BinaryValueSharesRawValue(t *testing.T) {
 	t.Parallel()
 
 	// Explicit VR little endian Pixel Data with a two-byte OB value.
@@ -53,9 +56,68 @@ func TestRead_OwnedBytesKeepRawValueIndependent(t *testing.T) {
 	if !ok {
 		t.Fatalf("PixelData value is %T, want []byte", elem.Value)
 	}
-	value[0] = 'Z'
-	if got := string(elem.RawValue); got != "AB" {
-		t.Fatalf("RawValue changed with Value: %q, want %q", got, "AB")
+	if !sameBackingArray(value, elem.RawValue) {
+		t.Fatalf("Value = %p and RawValue = %p are separate arrays; a binary value is its own encoding",
+			value, elem.RawValue)
+	}
+}
+
+// The reason the two are one array: an edit has to reach the file. With two,
+// the write path's RawValue-first rule wrote what the file originally held and
+// the edit vanished without a word.
+func TestInPlacePixelEditIsWritten(t *testing.T) {
+	t.Parallel()
+
+	// Explicit VR little endian Pixel Data with a two-byte OB value. Each
+	// subtest gets its own copy, because ReadBytes hands the dataset slices of
+	// the source it was given and the edit writes through them.
+	encoded := []byte{0xe0, 0x7f, 0x10, 0x00, 'O', 'B', 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 'A', 'B'}
+	readers := []struct {
+		name string
+		read func(data []byte) (*Dataset, error)
+	}{
+		{"Read", func(data []byte) (*Dataset, error) {
+			ds, err := Read(bytes.NewReader(data), &ReadOptions{Force: true})
+			if err != nil {
+				return nil, err
+			}
+			return ds.Dataset, nil
+		}},
+		{"ReadBytes", func(data []byte) (*Dataset, error) {
+			ds, err := ReadBytes(data, &ReadOptions{Force: true})
+			if err != nil {
+				return nil, err
+			}
+			return ds.Dataset, nil
+		}},
+		{"Clone", func(data []byte) (*Dataset, error) {
+			ds, err := Read(bytes.NewReader(data), &ReadOptions{Force: true})
+			if err != nil {
+				return nil, err
+			}
+			return ds.Clone(), nil
+		}},
+	}
+	for _, tc := range readers {
+		t.Run(tc.name, func(t *testing.T) {
+			ds, err := tc.read(bytes.Clone(encoded))
+			if err != nil {
+				t.Fatal(err)
+			}
+			value, ok := ds.GetBytes(MustTag("PixelData"))
+			if !ok {
+				t.Fatal("PixelData missing")
+			}
+			value[0] = 'Z'
+
+			out, err := EncodeDataset(ds, ExplicitVRLittleEndian)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.HasSuffix(out, []byte("ZB")) {
+				t.Fatalf("encoded dataset ends % q, want the edited value %q", out[len(out)-2:], "ZB")
+			}
+		})
 	}
 }
 
@@ -86,7 +148,47 @@ func TestRead_OwnedBytesHookPreservesRawValue(t *testing.T) {
 	}
 }
 
-func TestRead_OwnedBytesConversionFailureKeepsRawValueIndependent(t *testing.T) {
+// A hook is the one case where a binary value keeps two arrays: it may edit the
+// bytes before converting them, so RawValue has to be a snapshot taken first.
+// Without a hook those bytes are shared (TestRead_BinaryValueSharesRawValue).
+func TestRead_HookKeepsRawValueIndependentForBinaryValue(t *testing.T) {
+	t.Parallel()
+
+	// Explicit VR little endian Pixel Data with a two-byte OB value.
+	data := []byte{0xe0, 0x7f, 0x10, 0x00, 'O', 'B', 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 'A', 'B'}
+	ds, err := Read(bytes.NewReader(data), &ReadOptions{
+		Force: true,
+		Hooks: &Hooks{ConvertValue: func(raw *RawDataElement, _ []string, convert func() (any, error)) (any, error) {
+			raw.Value[0] = 'Z'
+			return convert()
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	elem, ok := ds.Get(MustTag("PixelData"))
+	if !ok {
+		t.Fatal("PixelData missing")
+	}
+	value, ok := elem.Value.([]byte)
+	if !ok {
+		t.Fatalf("PixelData value is %T, want []byte", elem.Value)
+	}
+	if got := string(value); got != "ZB" {
+		t.Fatalf("PixelData value = %q, want the hook's edit %q", got, "ZB")
+	}
+	if got := string(elem.RawValue); got != "AB" {
+		t.Fatalf("RawValue = %q, want the bytes the file held %q", got, "AB")
+	}
+	if sameBackingArray(value, elem.RawValue) {
+		t.Fatal("RawValue shares the edited array; the hook's edit would be written back")
+	}
+}
+
+// A value that failed to convert falls back to its own bytes, so RawValue is
+// those same bytes: there is no other record to keep, and the write path
+// reproduces them either way.
+func TestRead_FailedConversionKeepsRawValueAsTheValue(t *testing.T) {
 	t.Parallel()
 
 	// Explicit VR little endian Rows with an invalid one-byte US value.
@@ -103,9 +205,8 @@ func TestRead_OwnedBytesConversionFailureKeepsRawValueIndependent(t *testing.T) 
 	if !ok {
 		t.Fatalf("Rows value is %T, want raw []byte fallback", elem.Value)
 	}
-	value[0] = 'Z'
-	if got := string(elem.RawValue); got != "A" {
-		t.Fatalf("RawValue changed with failed-conversion fallback: %q, want %q", got, "A")
+	if !sameBackingArray(value, elem.RawValue) {
+		t.Fatalf("Value = %p and RawValue = %p are separate arrays; the fallback value is the raw bytes", value, elem.RawValue)
 	}
 }
 

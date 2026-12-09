@@ -40,6 +40,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a caller sorting the result cannot reorder what the next caller sees
 
 ### Changed
+- `Element.RawValue` for a binary VR is the same slice as `Element.Value`,
+  where it used to be a private copy. A binary DICOM value *is* its encoding,
+  so the second array bought nothing and cost the size of the file -- eCT
+  allocated 2.2 MB for a 1 MB instance -- while pydicom and dcm4che both keep
+  one. It also lost edits in silence: the writer writes `RawValue` verbatim
+  when it is set, without looking at `Value`, so a pixel value edited in place
+  was written back as the file's original bytes. A caller that wants a
+  snapshot, or that edits the bytes and expects `Value` to follow, must copy
+  it. A read with `Hooks.ConvertValue` keeps the separate array, because the
+  hook may edit the bytes before converting them
 - `Dataset.Clone` now copies multi-valued elements. It deep-copied sequences
   and raw bytes and returned every other value as it was, which made a clone
   share its `MultiValue` with the dataset it came from: `Set` on the clone

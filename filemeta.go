@@ -90,9 +90,23 @@ func cloneElement(elem *Element) *Element {
 		PrivateCreator:    elem.PrivateCreator,
 	}
 	if elem.RawValue != nil {
-		copied.RawValue = append([]byte(nil), elem.RawValue...)
+		if original, ok := elem.Value.([]byte); ok && sameBackingArray(original, elem.RawValue) {
+			// The original held one array for both. Copying it twice would make
+			// an edit of the copy's value invisible to the copy's Save, which is
+			// the regression the shared representation exists to prevent. The
+			// copy's value was cloned by cloneElementValue, so it is now the only
+			// copy and can serve as RawValue.
+			copied.RawValue = copied.Value.([]byte)
+		} else {
+			copied.RawValue = append([]byte(nil), elem.RawValue...)
+		}
 	}
 	return copied
+}
+
+// sameBackingArray reports whether two byte slices start at the same element.
+func sameBackingArray(a, b []byte) bool {
+	return len(a) > 0 && len(b) > 0 && &a[0] == &b[0]
 }
 
 // cloneElementValue copies a value deeply enough that the copy cannot be used

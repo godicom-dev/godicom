@@ -9,10 +9,21 @@ import (
 
 // Element holds a single DICOM data element.
 type Element struct {
-	Tag               Tag
-	VR                VR
-	Value             any
-	RawValue          []byte // original value bytes from read; written verbatim when set
+	Tag Tag
+	VR  VR
+	// Value is the converted value. For a binary VR it is the encoded bytes
+	// themselves, not a copy made for the caller.
+	Value any
+	// RawValue is the encoded bytes of the value; the write path writes them
+	// verbatim when set, without looking at Value.
+	//
+	// For a binary VR it is the same slice as Value, so a pixel edit made
+	// through one is seen through the other -- which is what Save writes. For
+	// any other VR it is a separate array that preserves the encoding, and
+	// editing Value does not touch it. A read with a ConvertValue hook always
+	// keeps the separate array, because the hook may edit the bytes before
+	// converting them.
+	RawValue          []byte
 	ValueTell         int64  // value offset in source; used for deferred reads
 	ValueLength       uint32 // byte length when deferred
 	Deferred          bool   // value not yet loaded from source

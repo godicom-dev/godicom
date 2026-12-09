@@ -64,7 +64,7 @@ func ReadContext(ctx context.Context, r io.Reader, opts *ReadOptions) (*FileData
 	if err != nil {
 		return nil, err
 	}
-	return readBytes(ctx, data, "", 0, opts)
+	return readBytesOwned(ctx, data, "", 0, opts, true)
 }
 
 // seekerReaderAt adapts a ReadSeeker to ReaderAt via Seek+Read.
@@ -108,7 +108,7 @@ func readFile(ctx context.Context, filename string, opts *ReadOptions) (*FileDat
 		if _, err := io.ReadFull(io.NewSectionReader(f, 0, size), data); err != nil {
 			return nil, err
 		}
-		return readBytes(ctx, data, filename, info.ModTime().Unix(), opts)
+		return readBytesOwned(ctx, data, filename, info.ModTime().Unix(), opts, true)
 	}
 	return readReaderAt(ctx, f, info.Size(), filename, info.ModTime().Unix(), opts)
 }
@@ -810,7 +810,7 @@ func finishDeflated(
 		// them properly.
 		sub.Dictionary = opts.Dictionary
 	}
-	rest, err := readBytes(ctx, inflated, filename, modTime, sub)
+	rest, err := readBytesOwned(ctx, inflated, filename, modTime, sub, true)
 	if err != nil {
 		return nil, err
 	}

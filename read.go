@@ -389,7 +389,17 @@ func ReadBytesContext(ctx context.Context, data []byte, opts *ReadOptions) (*Fil
 	return readBytes(ctx, data, "", 0, opts)
 }
 
+// readBytes parses a dataset whose bytes belong to the caller. Elements may
+// point into data -- a binary value always does -- so the caller must not reuse
+// the slice while the dataset is alive.
 func readBytes(ctx context.Context, data []byte, filename string, modTime int64, opts *ReadOptions) (*FileDataset, error) {
+	return readBytesOwned(ctx, data, filename, modTime, opts, false)
+}
+
+// readBytesOwned is readBytes for a buffer this read allocated and keeps (see
+// readContext.owned), which lets a converted value's RawValue point into it
+// instead of being cloned.
+func readBytesOwned(ctx context.Context, data []byte, filename string, modTime int64, opts *ReadOptions, owned bool) (*FileDataset, error) {
 	if opts == nil {
 		opts = &ReadOptions{}
 	}
@@ -430,6 +440,7 @@ func readBytes(ctx context.Context, data []byte, filename string, modTime int64,
 		data:                 data,
 		filename:             filename,
 		modTime:              modTime,
+		owned:                owned,
 		ctx:                  ctx,
 		onDiag:               diagnosticHook(opts),
 		dict:                 readDictionary(opts),
@@ -459,6 +470,9 @@ func readBytes(ctx context.Context, data []byte, filename string, modTime int64,
 					// buffer made a deferred load read whatever byte happened to
 					// live at that offset before decompression.
 					readCtx.data = data
+					// The inflated bytes are this read's own allocation, whatever
+					// the compressed source was.
+					readCtx.owned = true
 					pos = 0
 					cc.EncodingInfo = EncodingInfo{IsImplicitVR: false, IsLittleEndian: true}
 					currentTag = readTagBytes(data, pos, cc.IsLittleEndian)
@@ -1148,9 +1162,8 @@ func assignElementBytes(elem *Element, value []byte, vr VR, cc codecContext, rc 
 	return assignElementBytesWithOwnership(elem, value, vr, cc, rc, valueStart, false)
 }
 
-// assignOwnedElementBytes avoids cloning parser-owned bytes when conversion
-// produces an immutable Go value. Byte values, failed conversions, and hooks
-// keep an independent RawValue copy.
+// assignOwnedElementBytes is assignElementBytes for a value whose bytes belong
+// to this read: the parser allocated them, or copied them out already.
 func assignOwnedElementBytes(elem *Element, value []byte, vr VR, cc codecContext, rc *readContext, valueStart int64) error {
 	return assignElementBytesWithOwnership(elem, value, vr, cc, rc, valueStart, true)
 }
@@ -1173,6 +1186,20 @@ func newRawDataElement(elem *Element, value []byte, vr VR, cc codecContext) RawD
 
 // assignElementBytesWithOwnership converts one element and decides what
 // RawValue keeps.
+//
+// RawValue is the encoded bytes of the element. When the value *is* those bytes
+// -- every binary VR, and a value whose conversion failed -- RawValue is the
+// same slice as Value: a second copy of bytes the element already holds buys
+// nothing, and for pixel data it costs the size of the file. Sharing is also
+// what makes an in-place edit of a pixel value show up in what Save writes;
+// with two arrays the writer's RawValue-first rule silently dropped the edit.
+// A value that converted to something else (text, numbers) keeps a separate
+// RawValue, which points into the source buffer when this read owns it and is
+// cloned when it does not.
+//
+// A ConvertValue hook overrides both cases: it may edit raw.Value before
+// converting, so RawValue is cloned first and stays the record of what the file
+// said. That is the one place the element holds two arrays on purpose.
 func assignElementBytesWithOwnership(
 	elem *Element,
 	value []byte,
@@ -1183,8 +1210,9 @@ func assignElementBytesWithOwnership(
 	valueOwned bool,
 ) error {
 	hooks := rc.hooksFrom()
-	keepRawCopy := !valueOwned || (hooks != nil && hooks.ConvertValue != nil)
-	if keepRawCopy {
+	hooked := hooks != nil && hooks.ConvertValue != nil
+	owned := valueOwned || (rc != nil && rc.owned)
+	if hooked {
 		elem.RawValue = cloneElementBytes(value)
 	}
 	var decodeCharsets []string
@@ -1215,8 +1243,9 @@ func assignElementBytesWithOwnership(
 		converted, err = convertValueWithCharsets(&raw, decodeCharsets)
 	}
 	if err != nil {
-		if !keepRawCopy {
-			elem.RawValue = cloneElementBytes(value)
+		if !hooked {
+			// Value is these bytes, so RawValue is too.
+			elem.RawValue = value
 		}
 		// Keep the historical fallback -- the raw bytes as the element value,
 		// with RawValue still intact -- but stop pretending the conversion
@@ -1228,11 +1257,11 @@ func assignElementBytesWithOwnership(
 		}
 		return rc.reportInvalidCharacterData(elem.Tag, vr, valueStart, err)
 	}
-	if !keepRawCopy {
-		if _, isBytes := converted.([]byte); isBytes {
-			elem.RawValue = cloneElementBytes(value)
-		} else {
+	if !hooked {
+		if _, isBytes := converted.([]byte); isBytes || owned {
 			elem.RawValue = value
+		} else {
+			elem.RawValue = cloneElementBytes(value)
 		}
 	}
 	elem.Value = converted

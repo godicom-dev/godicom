@@ -42,6 +42,14 @@ type readContext struct {
 	filename string // reopen path for streaming ReadFile
 	modTime  int64
 	size     int64 // file size when filename is used without data
+	// owned says data is a buffer this read allocated and the dataset keeps,
+	// so a converted value may keep its RawValue pointing into it rather than
+	// holding a copy. Read's io.ReadAll, ReadFile's resident parse, and the
+	// inflated bytes of a Deflated transfer syntax qualify. ReadBytes parses a
+	// slice the caller handed over and leaves this false: a dataset that pins
+	// that slice for the sake of one small value would keep the caller's whole
+	// array alive.
+	owned bool
 	// src is the random-access source a seekable Read parsed from, kept so
 	// deferred values remain loadable when there is no path to reopen (for
 	// example an io.ReadSeeker that is not an *os.File). When it is the
