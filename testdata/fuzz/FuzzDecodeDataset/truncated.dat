@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("\b\x00\b\x00CS\x10\x00ORIGINAL\\PRIMARY\b\x00 \x00DA\b\x0020240101\x10\x00 \x00LO\x06\x00")
