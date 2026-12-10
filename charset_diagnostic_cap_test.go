@@ -138,10 +138,10 @@ func TestInvalidCharacterDataIsCappedWithSummary(t *testing.T) {
 	}
 	// The data is untouched: every element is still there, undecoded bytes and
 	// all. The cap is about reporting, not about parsing.
-	if fd.Dataset.Len() < DefaultMaxInvalidCharacterDataDiagnostics {
-		t.Errorf("dataset has %d elements, want at least %d", fd.Dataset.Len(), bad)
+	if fd.Len() < DefaultMaxInvalidCharacterDataDiagnostics {
+		t.Errorf("dataset has %d elements, want at least %d", fd.Len(), bad)
 	}
-	if got := fd.Dataset.Len(); got != 1+bad { // (0008,0005) plus the bad ones
+	if got := fd.Len(); got != 1+bad { // (0008,0005) plus the bad ones
 		t.Errorf("dataset has %d elements, want %d", got, 1+bad)
 	}
 }

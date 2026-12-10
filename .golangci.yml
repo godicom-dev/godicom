@@ -1,0 +1,36 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+
+  settings:
+    errcheck:
+      # An explicit `_ = f()` is how these paths say "best effort, on purpose";
+      # without this, every deliberate ignore would need a nolint comment.
+      check-blank: false
+      check-type-assertions: false
+      exclude-functions:
+        # The CLI prints human output to a terminal. A failed write to stdout
+        # has no recovery path and no report better than what the process
+        # already gives; only the CLI writes with fmt.Fprint*.
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+
+  exclusions:
+    # The dictionary tables are generated; a lint finding there is a generator
+    # bug to fix in generate_*.py, not something to work around per line.
+    generated: lax
+    rules:
+      # Tests assert with helpers that return an error, and checking every
+      # assertion would bury the assertion that matters. The library code they
+      # exercise is still checked.
+      - path: _test.go
+        linters:
+          - errcheck

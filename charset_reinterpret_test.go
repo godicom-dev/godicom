@@ -176,7 +176,7 @@ func TestReinterpretCharacterSetDecodesMultiValue(t *testing.T) {
 	if _, err := fd.ReinterpretCharacterSet("GB18030"); err != nil {
 		t.Fatalf("reinterpret: %v", err)
 	}
-	elem, ok := fd.Dataset.Get(MustTag("InstitutionName"))
+	elem, ok := fd.Get(MustTag("InstitutionName"))
 	if !ok {
 		t.Fatal("InstitutionName missing")
 	}
@@ -210,7 +210,7 @@ func TestReinterpretCharacterSetDecodesInsideSequence(t *testing.T) {
 	if n != 1 {
 		t.Fatalf("reinterpreted %d elements, want the one inside the item", n)
 	}
-	seqElem, ok := fd.Dataset.Get(MustTag("ReferencedSeriesSequence"))
+	seqElem, ok := fd.Get(MustTag("ReferencedSeriesSequence"))
 	if !ok {
 		t.Fatal("sequence missing")
 	}

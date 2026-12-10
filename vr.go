@@ -3,6 +3,9 @@ package godicom
 // VR represents a DICOM Value Representation.
 type VR string
 
+// The value representations defined in PS3.5 Section 6.2. The last block holds
+// the ambiguous VRs, spelled as "US or SS" and friends, which implicit VR data
+// needs until its bytes settle the question.
 const (
 	VRAE VR = "AE"
 	VRAS VR = "AS"

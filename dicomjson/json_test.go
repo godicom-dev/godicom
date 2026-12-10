@@ -567,7 +567,7 @@ func TestMarshalDatasetStringSortOrder(t *testing.T) {
 	idIndex := strings.Index(jsonText, "00100020")
 	birthDateIndex := strings.Index(jsonText, "00100030")
 	sexIndex := strings.Index(jsonText, "00100040")
-	if !(nameIndex < idIndex && idIndex < birthDateIndex && birthDateIndex < sexIndex) {
+	if nameIndex >= idIndex || idIndex >= birthDateIndex || birthDateIndex >= sexIndex {
 		t.Fatalf("JSON keys not sorted: %s", jsonText)
 	}
 }

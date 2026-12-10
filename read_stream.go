@@ -126,7 +126,9 @@ func readFile(ctx context.Context, filename string, opts *ReadOptions) (*FileDat
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	// A read-only file has nothing to flush: a Close error here would not mean
+	// the data was lost.
+	defer func() { _ = f.Close() }()
 
 	info, err := f.Stat()
 	if err != nil {

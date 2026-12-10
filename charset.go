@@ -163,8 +163,13 @@ var pnDelims = map[byte]bool{
 	'^': true,
 }
 
+// DefaultCharacterSet is the DICOM defined term for the default repertoire,
+// ISO_IR 6, which limits text to ASCII.
 var DefaultCharacterSet = "ISO_IR 6"
 
+// DecodeString decodes b with the named DICOM character set. An unknown name
+// falls back to the default repertoire rather than failing, matching how the
+// reader treats an unrecognised (0008,0005) value.
 func DecodeString(b []byte, encodingName string) (string, error) {
 	enc, ok := dicomEncodings[encodingName]
 	if !ok {
@@ -174,6 +179,9 @@ func DecodeString(b []byte, encodingName string) (string, error) {
 	return decoder.String(string(b))
 }
 
+// EncodeString encodes s with the named DICOM character set. It fails when the
+// default repertoire is asked to carry a non-ASCII byte; an unknown name falls
+// back to the default repertoire, as [DecodeString] does.
 func EncodeString(s string, encodingName string) ([]byte, error) {
 	name := resolveCharacterSetName(encodingName)
 

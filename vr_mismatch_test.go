@@ -67,7 +67,7 @@ func TestReadReportsVRDictionaryDisagreement(t *testing.T) {
 	}
 
 	// The parse is unchanged: godicom kept the VR the file gave it.
-	elem, ok := fd.Dataset.Get(tag)
+	elem, ok := fd.Get(tag)
 	if !ok {
 		t.Fatal("the element was dropped")
 	}
@@ -107,7 +107,7 @@ func TestReadVRMismatchSilentWithoutHook(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read without a hook failed: %v", err)
 	}
-	elem, ok := fd.Dataset.Get(tag)
+	elem, ok := fd.Get(tag)
 	if !ok {
 		t.Fatal("the element was dropped")
 	}
@@ -241,7 +241,7 @@ func TestVRMismatchCorpusIsQuiet(t *testing.T) {
 		if fd.Dataset == nil {
 			continue
 		}
-		for _, tg := range fd.Dataset.SortedTags() {
+		for _, tg := range fd.SortedTags() {
 			if want, err := dictionaryVR(tg); err == nil && strings.Contains(string(want), " or ") {
 				compound++
 			}

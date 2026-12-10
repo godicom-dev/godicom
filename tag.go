@@ -11,6 +11,8 @@ import (
 // Tag represents a DICOM element (group, element) tag as a 32-bit integer.
 type Tag = tag.Tag
 
+// Tags godicom refers to by name on the read and write paths, re-exported from
+// the tag package.
 const (
 	ItemTag              Tag = tag.Item
 	ItemDelimiterTag     Tag = tag.ItemDelimiter

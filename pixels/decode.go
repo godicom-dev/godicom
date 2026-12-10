@@ -174,7 +174,8 @@ func maybeProcessFrame(frame []byte, desc Descriptor, opts DecodeOptions) ([]byt
 
 func decodeDeflatedFrame(src []byte) ([]byte, error) {
 	r := flate.NewReader(bytes.NewReader(src))
-	defer r.Close()
+	// The reader is backed by memory: Close has nothing to flush and cannot fail.
+	defer func() { _ = r.Close() }()
 	return io.ReadAll(r)
 }
 

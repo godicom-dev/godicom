@@ -56,7 +56,7 @@ func gb18030Bytes(t *testing.T, s string) []byte {
 
 func patientNameOf(t *testing.T, fd *FileDataset) PersonName {
 	t.Helper()
-	elem, ok := fd.Dataset.Get(MustTag("PatientName"))
+	elem, ok := fd.Get(MustTag("PatientName"))
 	if !ok {
 		t.Fatal("PatientName missing")
 	}
@@ -312,7 +312,7 @@ func TestInvalidCharacterDataReportsDiagnostic(t *testing.T) {
 	if d.Tag != MustTag("PatientName") || d.VR != VRPN {
 		t.Errorf("Tag/VR = %s/%s, want PatientName/PN", d.Tag, d.VR)
 	}
-	elem, ok := fd.Dataset.Get(MustTag("PatientName"))
+	elem, ok := fd.Get(MustTag("PatientName"))
 	if !ok {
 		t.Fatal("PatientName missing")
 	}

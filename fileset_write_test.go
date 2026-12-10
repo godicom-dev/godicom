@@ -572,7 +572,7 @@ func TestDirectoryRecordsRefusesAMissingType1Element(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			inst := ctInstance(t)
-			inst.Dataset.Delete(MustTag(tc.drop))
+			inst.Delete(MustTag(tc.drop))
 			_, err := DirectoryRecords(inst)
 			if err == nil {
 				t.Fatal("expected an error")
@@ -592,7 +592,7 @@ func TestDirectoryRecordsRefusesAMissingType1Element(t *testing.T) {
 // produce a record that points at a patient with no ID.
 func TestDirectoryRecordsRefusesAnEmptyType1Element(t *testing.T) {
 	inst := ctInstance(t)
-	inst.Dataset.Set(NewDataElement(tag.PatientID, VRLO, nil))
+	inst.Set(NewDataElement(tag.PatientID, VRLO, nil))
 
 	_, err := DirectoryRecords(inst)
 	if err == nil {
