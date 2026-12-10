@@ -41,10 +41,33 @@ func (fd *FileDataset) DisplayFrame(frameIndex int, opts ...pixels.DisplayOption
 	}
 
 	pi, _ := fd.GetString(tag.PhotometricInterpretation)
-	if strings.EqualFold(strings.TrimSpace(pi), "PALETTE COLOR") {
+	if strings.EqualFold(strings.TrimSpace(pi), "PALETTE COLOR") || fd.hasSupplementalPalette() {
 		samples, err := fd.PixelSamples(pixels.WithRaw(true), pixels.WithFrameIndex(frameIndex))
 		if err != nil {
 			return nil, err
+		}
+		if fd.hasSupplementalPalette() {
+			// The Supplemental Palette Color LUT Module maps the output of the
+			// greyscale pipeline, not the stored values: the rescale, the VOI
+			// and the presentation shape run first, so the functional groups
+			// still decide the color.
+			mod, err := fd.applyModalityLUT(g, samples)
+			if err != nil {
+				return nil, err
+			}
+			dopts := applyDisplayOptions(opts)
+			view, err := fd.applyVOILUT(g, mod, dopts.WindowIndex, dopts.PreferLUT)
+			if err != nil {
+				return nil, err
+			}
+			view, err = fd.applyPresentationLUTShape(g, view)
+			if err != nil {
+				return nil, err
+			}
+			if pi, _ = fd.GetString(tag.PhotometricInterpretation); strings.TrimSpace(pi) == "MONOCHROME1" {
+				view = pixels.InvertValues(view)
+			}
+			samples = view
 		}
 		pal, err := ApplyColorLUTForFrame(samples, fd, frameIndex, "")
 		if err != nil {
@@ -113,6 +136,29 @@ func (fd *FileDataset) needsDisplayLUT(g *functionalGroups) bool {
 	}
 	shape, ok := g.str(tag.FrameVOILUTSequence, tag.PresentationLUTShape)
 	return ok && strings.TrimSpace(shape) != "" && strings.ToUpper(strings.TrimSpace(shape)) != "IDENTITY"
+}
+
+// hasSupplementalPalette reports the Supplemental Palette Color LUT Module
+// (PS3.3 C.7.6.19): Pixel Presentation COLOR or MIXED with the classic palette
+// LUTs, on an image whose Photometric Interpretation is still monochrome. The
+// module is what makes the frame color, so DisplayFrame has to take the
+// palette path even though the photometric interpretation does not say so.
+func (fd *FileDataset) hasSupplementalPalette() bool {
+	if fd == nil || fd.Dataset == nil {
+		return false
+	}
+	if _, ok := fd.Get(tag.RedPaletteColorLookupTableDescriptor); !ok {
+		return false
+	}
+	pres, ok := fd.GetString(tag.PixelPresentation)
+	if !ok {
+		return false
+	}
+	switch strings.ToUpper(strings.TrimSpace(pres)) {
+	case "COLOR", "MIXED":
+		return true
+	}
+	return false
 }
 
 func applyDisplayOptions(opts []pixels.DisplayOption) pixels.DisplayOptions {

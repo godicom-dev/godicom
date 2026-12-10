@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `ReadOptions.DeferSizeText`: the defer threshold spelled the way pydicom
+  also accepts, `"2 kB"`. When set it takes precedence over `DeferSize`,
+  which keeps its uint32 form. `ParseSize` exposes the same parser, matching
+  pydicom's `misc.size_in_bytes`: a bare integer is bytes; with a unit,
+  fractions are allowed, and kb/mb/gb are powers of 1000 while kib/mib/gib are
+  powers of 1024
+- `RegisterTransferSyntax` (re-exported from `uid`): a private transfer syntax
+  can be made known to the reader and writer at run time -- its name, whether
+  it is encapsulated, and whether a dataset under it is implicit VR and little
+  endian. `UID`'s encoding methods and `Lookup` answer from the registration.
+  A UID already in PS3.6 is refused, and no pixel codec is registered, so a
+  compressed private syntax still cannot be decoded
+- The Supplemental Palette Color LUT Module (PS3.3 C.7.6.19) is applied: an
+  image whose Pixel Presentation is COLOR or MIXED carries the classic palette
+  LUTs and now renders through them, in `DisplayFrame` and `ApplyColorLUT`.
+  pydicom refuses this case and asks for a greyscale pipeline first; godicom
+  applies the LUT to the stored values, whose First Map is what moves the value
+  range onto the entries. The tag `(0028,1450)` the TODO named does not exist:
+  the module is the top-level `(0028,1101-1103)` descriptors and
+  `(0028,1201-1203)` data
+- `godicom json <file>`: the CLI prints one dataset as DICOM JSON, the form
+  `dicomjson.MarshalDataset` produces. The CLI now covers `show` / `read`,
+  `readcopy` and `json`
+
+### Internal
+- A breadth test reads every `.dcm` in pydicom's `test_files` and walks the
+  elements of what parses, so a regression that breaks a whole family of files
+  fails one named test rather than waiting for a fixture-specific one
+
 ## [0.41.1] - 2026-12-10
 
 ### Internal

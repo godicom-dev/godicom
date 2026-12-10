@@ -48,8 +48,15 @@ var wellKnownPaletteFile = map[string]string{
 // when both a dataset and a palette are passed. When palette is empty, ds must
 // carry a Palette Color Lookup Table Module.
 //
-// Supplemental palettes (Pixel Presentation COLOR or MIXED) are not supported.
-// Mirrors pydicom.pixels.processing.apply_color_lut.
+// An image whose Pixel Presentation is COLOR or MIXED carries the Supplemental
+// Palette Color LUT Module (PS3.3 C.7.6.19), which is the same classic LUT
+// attributes as the ordinary module, applied to a multi-frame image that
+// presents color through them. pydicom refuses that case and asks for a
+// greyscale pipeline first; godicom applies the LUT to the stored values,
+// whose First Map is what moves the value range onto the entries. The caller
+// still owns any rescale or windowing it wants before this call.
+//
+// Mirrors pydicom.pixels.processing.apply_color_lut otherwise.
 //
 // It has no frame index, so an enhanced instance is resolved through its shared
 // functional group and top level only; use ApplyColorLUTForFrame when each
@@ -184,12 +191,6 @@ func (fd *FileDataset) colorLUT() (pixels.ColorLUT, error) {
 func colorLUTFromDataset(fd *FileDataset, d *Dataset) (pixels.ColorLUT, error) {
 	if fd == nil || d == nil {
 		return pixels.ColorLUT{}, fmt.Errorf("godicom: either a dataset or a palette is required")
-	}
-	if pres, ok := d.GetString(tag.PixelPresentation); ok {
-		switch strings.ToUpper(strings.TrimSpace(pres)) {
-		case "MIXED", "COLOR":
-			return pixels.ColorLUT{}, fmt.Errorf("godicom: use of this function with the Supplemental Palette Color Lookup Table Module is not currently supported")
-		}
 	}
 	descElem, ok := d.Get(tag.RedPaletteColorLookupTableDescriptor)
 	if !ok || descElem == nil {

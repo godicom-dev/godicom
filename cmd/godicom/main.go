@@ -28,6 +28,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runShow(args[1:], stdout, stderr)
 	case "readcopy":
 		return runReadCopy(args[1:], stdout, stderr)
+	case "json":
+		return runJSON(args[1:], stdout, stderr)
 	default:
 		fmt.Fprintf(stderr, "unknown command %q\n", cmd)
 		printUsage(stdout)
@@ -44,6 +46,7 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "  show [flags] <file>  - Display DICOM file (file meta + dataset)")
 	fmt.Fprintln(w, "  read [flags] <file>  - Alias for show")
 	fmt.Fprintln(w, "  readcopy <src> <dst> - Read then write DICOM file")
+	fmt.Fprintln(w, "  json <file>          - Print the dataset as DICOM JSON")
 	fmt.Fprintln(w, "Flags for show and read:")
 	fmt.Fprintln(w, "  -no-meta             - Skip file meta information")
 	fmt.Fprintln(w, "  -top                 - Restrict -t to the top level, skipping sequences")

@@ -70,6 +70,17 @@ func (u UID) entry() (dictEntry, bool) {
 // point: this table used to be an exported map, which let any caller anywhere in
 // the process redefine what a transfer syntax means for every other caller.
 func Lookup(u UID) (Info, bool) {
+	if registered, ok := registeredTransferSyntax(u); ok {
+		return Info{
+			UID:              u,
+			Name:             registered.Name,
+			Type:             "Transfer Syntax",
+			IsTransferSyntax: true,
+			IsCompressed:     registered.IsCompressed,
+			IsImplicitVR:     registered.IsImplicitVR,
+			IsLittleEndian:   registered.IsLittleEndian,
+		}, true
+	}
 	entry, ok := u.entry()
 	if !ok {
 		return Info{}, false
@@ -107,6 +118,9 @@ func LookupKeyword(keyword string) (UID, bool) {
 }
 
 func (u UID) Name() string {
+	if info, ok := registeredTransferSyntax(u); ok {
+		return info.Name
+	}
 	if e, ok := u.entry(); ok {
 		return e.Name
 	}
@@ -114,6 +128,9 @@ func (u UID) Name() string {
 }
 
 func (u UID) Type() string {
+	if _, ok := registeredTransferSyntax(u); ok {
+		return "Transfer Syntax"
+	}
 	if e, ok := u.entry(); ok {
 		return e.Type
 	}
@@ -146,6 +163,9 @@ func (u UID) IsPrivate() bool {
 }
 
 func (u UID) IsTransferSyntax() bool {
+	if _, ok := registeredTransferSyntax(u); ok {
+		return true
+	}
 	if e, ok := u.entry(); ok {
 		return e.Type == "Transfer Syntax"
 	}
@@ -153,6 +173,9 @@ func (u UID) IsTransferSyntax() bool {
 }
 
 func (u UID) isCompressedTransferSyntax() bool {
+	if info, ok := registeredTransferSyntax(u); ok {
+		return info.IsCompressed
+	}
 	if !u.IsTransferSyntax() {
 		return false
 	}
@@ -173,6 +196,9 @@ func (u UID) IsDeflated() bool {
 }
 
 func (u UID) IsImplicitVR() bool {
+	if info, ok := registeredTransferSyntax(u); ok {
+		return info.IsImplicitVR
+	}
 	if !u.IsTransferSyntax() {
 		return false
 	}
@@ -180,6 +206,9 @@ func (u UID) IsImplicitVR() bool {
 }
 
 func (u UID) IsLittleEndian() bool {
+	if info, ok := registeredTransferSyntax(u); ok {
+		return info.IsLittleEndian
+	}
 	if !u.IsTransferSyntax() {
 		return false
 	}

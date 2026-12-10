@@ -12,6 +12,9 @@ func ReadBytes(data []byte, opts *ReadOptions) (*FileDataset, error) {
 
 // ReadBytesContext is like ReadBytes but uses ctx for cancellation and logging.
 func ReadBytesContext(ctx context.Context, data []byte, opts *ReadOptions) (*FileDataset, error) {
+	if err := validateDeferSize(opts); err != nil {
+		return nil, err
+	}
 	return readBytes(ctx, data, "", 0, opts)
 }
 
@@ -407,5 +410,8 @@ func ReadFile(filename string, opts *ReadOptions) (*FileDataset, error) {
 
 // ReadFileContext is like ReadFile but uses ctx for cancellation and logging.
 func ReadFileContext(ctx context.Context, filename string, opts *ReadOptions) (*FileDataset, error) {
+	if err := validateDeferSize(opts); err != nil {
+		return nil, err
+	}
 	return readFile(ctx, filename, opts)
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -126,6 +127,50 @@ func TestRunDispatch(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "Elements:") {
 		t.Fatalf("stdout:\n%s", out.String())
+	}
+
+	out.Reset()
+	errOut.Reset()
+	if code := run([]string{"json", path}, &out, &errOut); code != 0 {
+		t.Fatalf("run json = %d, stderr:\n%s", code, errOut.String())
+	}
+	if !strings.Contains(out.String(), `"00100010"`) {
+		t.Fatalf("stdout:\n%s", out.String())
+	}
+}
+
+func TestRunJSON(t *testing.T) {
+	var out, errOut bytes.Buffer
+	if code := runJSON([]string{cliTestFile("MR_small.dcm")}, &out, &errOut); code != 0 {
+		t.Fatalf("runJSON = %d, stderr:\n%s", code, errOut.String())
+	}
+
+	var doc map[string]any
+	if err := json.Unmarshal(out.Bytes(), &doc); err != nil {
+		t.Fatalf("output is not JSON: %v\n%s", err, out.String())
+	}
+	if _, ok := doc["00100010"]; !ok {
+		t.Fatalf("JSON has no PatientName key:\n%s", out.String())
+	}
+}
+
+func TestRunJSONErrors(t *testing.T) {
+	var out, errOut bytes.Buffer
+	if code := runJSON(nil, &out, &errOut); code != 1 {
+		t.Fatalf("runJSON with no file = %d, want 1", code)
+	}
+	if !strings.Contains(errOut.String(), "Usage:") {
+		t.Fatalf("stderr:\n%s", errOut.String())
+	}
+
+	out.Reset()
+	errOut.Reset()
+	missing := filepath.Join(t.TempDir(), "missing.dcm")
+	if code := runJSON([]string{missing}, &out, &errOut); code != 1 {
+		t.Fatalf("runJSON with a missing file = %d, want 1", code)
+	}
+	if !strings.Contains(errOut.String(), "Error:") {
+		t.Fatalf("stderr:\n%s", errOut.String())
 	}
 }
 
