@@ -37,13 +37,44 @@ func TestApplyColorLUTUnknownPalette(t *testing.T) {
 	}
 }
 
-func TestApplyColorLUTSupplementalRaises(t *testing.T) {
+// TestApplyColorLUTSupplementalPalette covers the Supplemental Palette Color
+// LUT Module (PS3.3 C.7.6.19): Pixel Presentation COLOR with the classic
+// palette LUTs. pydicom refuses this case; godicom applies the LUT to the
+// stored values, whose First Map (1024 here) is what moves the value range
+// onto the 100 entries.
+func TestApplyColorLUTSupplementalPalette(t *testing.T) {
 	t.Parallel()
 	ds := mustPalette(t, "eCT_Supplemental.dcm")
 	arr := mustSamples(t, ds)
-	_, err := godicom.ApplyColorLUT(arr, ds, "")
-	if err == nil || !strings.Contains(err.Error(), "Supplemental Palette Color Lookup Table Module is not currently supported") {
-		t.Fatalf("err = %v", err)
+	got, err := godicom.ApplyColorLUT(arr, ds, "")
+	if err != nil {
+		t.Fatalf("ApplyColorLUT: %v", err)
+	}
+	if got.Channels != 3 {
+		t.Fatalf("Channels = %d, want 3", got.Channels)
+	}
+	if len(got.Samples) != 3*len(arr) {
+		t.Fatalf("samples = %d, want %d", len(got.Samples), 3*len(arr))
+	}
+	if got.Bits != 16 {
+		t.Fatalf("Bits = %d, want 16", got.Bits)
+	}
+}
+
+// TestDisplayFrameSupplementalPalette checks that DisplayFrame takes the
+// palette path for an image whose Photometric Interpretation is monochrome but
+// whose Pixel Presentation is COLOR: the frame has to come out as RGB.
+func TestDisplayFrameSupplementalPalette(t *testing.T) {
+	t.Parallel()
+	ds := mustPalette(t, "eCT_Supplemental.dcm")
+	frame, err := ds.DisplayFrame(0)
+	if err != nil {
+		t.Fatalf("DisplayFrame: %v", err)
+	}
+	rows, _ := ds.GetInt(tag.Rows)
+	cols, _ := ds.GetInt(tag.Columns)
+	if len(frame) != rows*cols*3 {
+		t.Fatalf("frame = %d bytes, want %d (RGB)", len(frame), rows*cols*3)
 	}
 }
 

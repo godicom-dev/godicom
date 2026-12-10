@@ -150,10 +150,12 @@ func TestColorLUTErrors(t *testing.T) {
 		}
 	})
 	t.Run("supplemental palette", func(t *testing.T) {
+		// Pixel Presentation MIXED is the Supplemental Palette Color LUT
+		// Module (PS3.3 C.7.6.19): the same classic tables, now applied.
 		fd := withTables()
 		fd.Set(NewDataElement(tag.PixelPresentation, VRCS, "MIXED"))
-		if _, err := fd.colorLUT(); err == nil {
-			t.Fatal("expected unsupported module error")
+		if _, err := fd.colorLUT(); err != nil {
+			t.Fatalf("supplemental palette module: %v", err)
 		}
 	})
 	t.Run("nominal depth not a multiple of eight", func(t *testing.T) {

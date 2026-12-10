@@ -41,6 +41,9 @@ func ReadContext(ctx context.Context, r io.Reader, opts *ReadOptions) (*FileData
 	if r == nil {
 		return nil, fmt.Errorf("godicom: nil reader")
 	}
+	if err := validateDeferSize(opts); err != nil {
+		return nil, err
+	}
 	if f, ok := r.(*os.File); ok {
 		info, err := f.Stat()
 		if err != nil {

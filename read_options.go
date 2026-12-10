@@ -30,7 +30,11 @@ const (
 // conforming file in full: it stops at nothing, defers nothing by size, and
 // validates values only when ValueValidation says to.
 type ReadOptions struct {
+	// DeferSize is the value length above which an element's value stays on
+	// the source until it is read. DeferSizeText spells the same threshold the
+	// way pydicom also accepts, "2 kB", and takes precedence when set.
 	DeferSize        uint32
+	DeferSizeText    string
 	StopBeforePixels bool
 	Force            bool
 	SpecificTags     []Tag
@@ -234,5 +238,23 @@ func readDeferSize(opts *ReadOptions) uint32 {
 	if opts == nil {
 		return 0
 	}
+	if opts.DeferSizeText != "" {
+		n, err := ParseSize(opts.DeferSizeText)
+		if err != nil {
+			// validateDeferSize refused this before the parse started.
+			return 0
+		}
+		return n
+	}
 	return opts.DeferSize
+}
+
+// validateDeferSize rejects a DeferSizeText that cannot be parsed before the
+// read starts, since the parse itself has no way to report the error.
+func validateDeferSize(opts *ReadOptions) error {
+	if opts == nil || opts.DeferSizeText == "" {
+		return nil
+	}
+	_, err := ParseSize(opts.DeferSizeText)
+	return err
 }

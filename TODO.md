@@ -28,20 +28,17 @@ Networking (DIMSE / DICOMweb) is **out of scope** — see
 
 ## Deferred (need a concrete use case)
 
-| Item | Today | Trigger |
-|------|-------|---------|
-| String-form `DeferSize` (`"2 kB"`) | `ReadOptions.DeferSize uint32` only | API parity for string sizes |
+Nothing is deferred. The string-form `DeferSize`, `RegisterTransferSyntax` and
+the Supplemental Palette Color LUT Module are implemented; see CHANGELOG.
 
-| `RegisterTransferSyntax` | Not implemented | Private transfer syntaxes at runtime |
-| Supplemental palettes | `Supplemental Palette Color Lookup Table Sequence (0028,1450)` is not applied, so a frame relying on one renders with the primary palette | A PET/CT series that actually carries one |
-
-Do not start these without a real consumer. Prefer fixing gaps that block
+Do not add a feature without a real consumer. Prefer fixing gaps that block
 gonetdicom or an application over expanding the matrix for its own sake.
 
 ## Known gaps (lower priority)
 
-- Broader fixture / edge-case coverage vs. the full pydicom test suite
-- CLI parity beyond `show` / `read` / `readcopy`
+- Deeper per-feature parity with the pydicom test suite: the breadth test
+  parses every fixture, but a feature's edge cases are only as covered as its
+  own test
 
 ## Out of scope
 
