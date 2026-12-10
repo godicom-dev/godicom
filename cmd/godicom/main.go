@@ -9,22 +9,29 @@ import (
 )
 
 func main() {
-	if len(os.Args) < 2 {
-		printUsage(os.Stdout)
-		os.Exit(1)
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+}
+
+// run dispatches one command and returns the process exit code. Everything
+// below main returns rather than exits, so the error paths can be tested in
+// process instead of through a subprocess.
+func run(args []string, stdout, stderr io.Writer) int {
+	if len(args) < 1 {
+		printUsage(stdout)
+		return 1
 	}
 
-	cmd := os.Args[1]
+	cmd := args[0]
 
 	switch cmd {
 	case "read", "show":
-		runShow(os.Args[2:])
+		return runShow(args[1:], stdout, stderr)
 	case "readcopy":
-		runReadCopy(os.Args[2:])
+		return runReadCopy(args[1:], stdout, stderr)
 	default:
-		fmt.Fprintf(os.Stderr, "unknown command %q\n", cmd)
-		printUsage(os.Stdout)
-		os.Exit(1)
+		fmt.Fprintf(stderr, "unknown command %q\n", cmd)
+		printUsage(stdout)
+		return 1
 	}
 }
 
@@ -45,35 +52,36 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "  -tag <tag>           - Alias for -t")
 }
 
-func runReadCopy(args []string) {
+func runReadCopy(args []string, stdout, stderr io.Writer) int {
 	if len(args) < 2 {
-		fmt.Fprintln(os.Stderr, "Usage: godicom readcopy <src> <dst>")
-		os.Exit(1)
+		fmt.Fprintln(stderr, "Usage: godicom readcopy <src> <dst>")
+		return 1
 	}
 	src := args[0]
 	dst := args[1]
 
 	ds, err := godicom.ReadFile(src, nil)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Read error: %v\n", err)
-		os.Exit(1)
+		fmt.Fprintf(stderr, "Read error: %v\n", err)
+		return 1
 	}
-	fmt.Printf("Read %d elements from %s\n", ds.Len(), src)
+	fmt.Fprintf(stdout, "Read %d elements from %s\n", ds.Len(), src)
 
 	if err := ds.SaveAs(dst, nil); err != nil {
-		fmt.Fprintf(os.Stderr, "Write error: %v\n", err)
-		os.Exit(1)
+		fmt.Fprintf(stderr, "Write error: %v\n", err)
+		return 1
 	}
-	fmt.Printf("Written to %s\n", dst)
+	fmt.Fprintf(stdout, "Written to %s\n", dst)
 
 	ds2, err := godicom.ReadFile(dst, nil)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Re-read error: %v\n", err)
-		os.Exit(1)
+		fmt.Fprintf(stderr, "Re-read error: %v\n", err)
+		return 1
 	}
-	fmt.Printf("Re-read %d elements from %s\n", ds2.Len(), dst)
+	fmt.Fprintf(stdout, "Re-read %d elements from %s\n", ds2.Len(), dst)
 	if ds.Len() != ds2.Len() {
-		fmt.Fprintf(os.Stderr, "Warning: element count changed %d -> %d\n", ds.Len(), ds2.Len())
-		os.Exit(1)
+		fmt.Fprintf(stderr, "Warning: element count changed %d -> %d\n", ds.Len(), ds2.Len())
+		return 1
 	}
+	return 0
 }

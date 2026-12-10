@@ -99,14 +99,8 @@ func (fs *FileSet) EncodeDICOMDIR(opts *WriteDICOMDIROptions) ([]byte, error) {
 	if err := CorrectAmbiguousVR(ds, true, nil); err != nil {
 		return nil, err
 	}
-	firstElem, err := ensureOffsetElement(ds, tag.OffsetOfTheFirstDirectoryRecordOfTheRootDirectoryEntity)
-	if err != nil {
-		return nil, err
-	}
-	lastElem, err := ensureOffsetElement(ds, tag.OffsetOfTheLastDirectoryRecordOfTheRootDirectoryEntity)
-	if err != nil {
-		return nil, err
-	}
+	firstElem := ensureOffsetElement(ds, tag.OffsetOfTheFirstDirectoryRecordOfTheRootDirectoryEntity)
+	lastElem := ensureOffsetElement(ds, tag.OffsetOfTheLastDirectoryRecordOfTheRootDirectoryEntity)
 	firstElem.Value = uint32(0)
 	firstElem.RawValue = nil
 	lastElem.Value = uint32(0)
@@ -306,13 +300,13 @@ func (fs *FileSet) dicomdirFileMeta(forceImplicit bool) (*FileMetaDataset, error
 
 // ensureOffsetElement returns the offset element tg, adding it when the
 // dataset does not have one.
-func ensureOffsetElement(ds *Dataset, tg Tag) (*Element, error) {
+func ensureOffsetElement(ds *Dataset, tg Tag) *Element {
 	if elem, ok := ds.Get(tg); ok && elem != nil {
-		return elem, nil
+		return elem
 	}
 	elem := NewDataElement(tg, VRUL, uint32(0))
 	ds.Set(elem)
-	return elem, nil
+	return elem
 }
 
 // encodeDirectoryRecord encodes one directory record and reports where its two

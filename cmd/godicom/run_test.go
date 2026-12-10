@@ -1,7 +1,7 @@
 package main
 
 import (
-	"os"
+	"bytes"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -9,89 +9,139 @@ import (
 	"github.com/godicom-dev/godicom"
 )
 
-// captureStdout runs fn with os.Stdout redirected to a temporary file and
-// returns what it wrote. The commands print to os.Stdout directly, and the point
-// of these tests is the entry points themselves -- the formatting is covered by
-// writeShow's own tests -- so the redirect is what makes the wiring testable
-// without a subprocess.
-//
-// A file rather than a pipe: nothing reads a pipe until fn returns, so on a
-// platform whose pipe buffer is smaller than the output -- 4 KiB on Windows --
-// the writer blocks and the test hangs instead of failing.
-func captureStdout(t *testing.T, fn func()) string {
-	t.Helper()
-
-	f, err := os.CreateTemp(t.TempDir(), "stdout")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	old := os.Stdout
-	os.Stdout = f
-	// Restored twice: right after fn so nothing below writes into a closed file,
-	// and again on the way out in case fn panics and skips the first one.
-	defer func() { os.Stdout = old }()
-	fn()
-	os.Stdout = old
-
-	if err := f.Close(); err != nil {
-		t.Fatal(err)
-	}
-	out, err := os.ReadFile(f.Name())
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(out)
-}
-
 func TestRunShowWiring(t *testing.T) {
 	path := cliTestFile("MR_small.dcm")
-	out := captureStdout(t, func() { runShow([]string{path}) })
-	if !strings.Contains(out, "File: ") || !strings.Contains(out, "Elements: ") {
-		t.Fatalf("runShow output:\n%s", out)
+
+	var out, errOut bytes.Buffer
+	if code := runShow([]string{path}, &out, &errOut); code != 0 {
+		t.Fatalf("runShow = %d, stderr:\n%s", code, errOut.String())
 	}
-	if !strings.Contains(out, "--- File Meta ---") {
-		t.Fatalf("runShow should print file meta by default:\n%s", out)
+	if !strings.Contains(out.String(), "File: ") || !strings.Contains(out.String(), "Elements: ") {
+		t.Fatalf("runShow output:\n%s", out.String())
+	}
+	if !strings.Contains(out.String(), "--- File Meta ---") {
+		t.Fatalf("runShow should print file meta by default:\n%s", out.String())
 	}
 
-	filtered := captureStdout(t, func() {
-		runShow([]string{"-no-meta", "-t", "PatientName", path})
-	})
-	if strings.Contains(filtered, "--- File Meta ---") {
-		t.Fatalf("-no-meta still printed file meta:\n%s", filtered)
+	// -no-meta drops the meta group, and -t narrows to one element.
+	out.Reset()
+	errOut.Reset()
+	if code := runShow([]string{"-no-meta", "-t", "PatientName", path}, &out, &errOut); code != 0 {
+		t.Fatalf("runShow = %d, stderr:\n%s", code, errOut.String())
 	}
-	if !strings.Contains(filtered, "Matching elements: 1") {
-		t.Fatalf("filter did not narrow the output:\n%s", filtered)
+	if strings.Contains(out.String(), "--- File Meta ---") {
+		t.Fatalf("-no-meta still printed file meta:\n%s", out.String())
+	}
+	if !strings.Contains(out.String(), "Matching elements: 1") {
+		t.Fatalf("filter did not narrow the output:\n%s", out.String())
 	}
 
 	// -tag is an alias for -t, and both accumulate.
-	both := captureStdout(t, func() {
-		runShow([]string{"-no-meta", "-t", "PatientName", "-tag", "Rows", path})
-	})
-	if !strings.Contains(both, "Matching elements: 2") {
-		t.Fatalf("-t and -tag should accumulate:\n%s", both)
+	out.Reset()
+	errOut.Reset()
+	if code := runShow([]string{"-no-meta", "-t", "PatientName", "-tag", "Rows", path}, &out, &errOut); code != 0 {
+		t.Fatalf("runShow = %d, stderr:\n%s", code, errOut.String())
+	}
+	if !strings.Contains(out.String(), "Matching elements: 2") {
+		t.Fatalf("-t and -tag should accumulate:\n%s", out.String())
 	}
 }
 
-func TestRunShowRejectsUnknownKeyword(t *testing.T) {
-	// An unparsable -t value ends the run through os.Exit, so it cannot be called
-	// in-process; what can be checked here is that parseShowTags is what rejects
-	// it, which runShow relies on before reading the file.
-	if _, err := parseShowTags([]string{"NotAKeyword"}); err == nil {
-		t.Fatal("expected parse error")
+func TestRunShowErrors(t *testing.T) {
+	var out, errOut bytes.Buffer
+
+	// No file: the usage line goes to stderr and the exit code is 1.
+	if code := runShow(nil, &out, &errOut); code != 1 {
+		t.Fatalf("runShow with no file = %d, want 1", code)
+	}
+	if !strings.Contains(errOut.String(), "Usage:") {
+		t.Fatalf("stderr:\n%s", errOut.String())
+	}
+
+	// A bad flag is an error from the flag package, so it returns 2.
+	out.Reset()
+	errOut.Reset()
+	if code := runShow([]string{"-nope"}, &out, &errOut); code != 2 {
+		t.Fatalf("runShow with a bad flag = %d, want 2", code)
+	}
+	if !strings.Contains(errOut.String(), "flag provided but not defined") {
+		t.Fatalf("stderr:\n%s", errOut.String())
+	}
+
+	// An unparsable -t value is rejected before the file is read.
+	out.Reset()
+	errOut.Reset()
+	if code := runShow([]string{"-t", "NotAKeyword", cliTestFile("MR_small.dcm")}, &out, &errOut); code != 1 {
+		t.Fatalf("runShow with a bad tag = %d, want 1", code)
+	}
+	if !strings.Contains(errOut.String(), "Error:") {
+		t.Fatalf("stderr:\n%s", errOut.String())
+	}
+
+	// A missing file is reported, not exited on.
+	out.Reset()
+	errOut.Reset()
+	missing := filepath.Join(t.TempDir(), "missing.dcm")
+	if code := runShow([]string{missing}, &out, &errOut); code != 1 {
+		t.Fatalf("runShow with a missing file = %d, want 1", code)
+	}
+	if !strings.Contains(errOut.String(), "Error:") {
+		t.Fatalf("stderr:\n%s", errOut.String())
+	}
+}
+
+func TestRunDispatch(t *testing.T) {
+	path := cliTestFile("MR_small.dcm")
+	var out, errOut bytes.Buffer
+
+	if code := run(nil, &out, &errOut); code != 1 {
+		t.Fatalf("run with no command = %d, want 1", code)
+	}
+	if !strings.Contains(out.String(), "Usage:") {
+		t.Fatalf("stdout:\n%s", out.String())
+	}
+
+	out.Reset()
+	errOut.Reset()
+	if code := run([]string{"bogus"}, &out, &errOut); code != 1 {
+		t.Fatalf("run with an unknown command = %d, want 1", code)
+	}
+	if !strings.Contains(errOut.String(), `unknown command "bogus"`) {
+		t.Fatalf("stderr:\n%s", errOut.String())
+	}
+
+	out.Reset()
+	errOut.Reset()
+	if code := run([]string{"show", path}, &out, &errOut); code != 0 {
+		t.Fatalf("run show = %d, stderr:\n%s", code, errOut.String())
+	}
+	if !strings.Contains(out.String(), "Elements:") {
+		t.Fatalf("stdout:\n%s", out.String())
+	}
+
+	out.Reset()
+	errOut.Reset()
+	if code := run([]string{"read", path}, &out, &errOut); code != 0 {
+		t.Fatalf("run read = %d, stderr:\n%s", code, errOut.String())
+	}
+	if !strings.Contains(out.String(), "Elements:") {
+		t.Fatalf("stdout:\n%s", out.String())
 	}
 }
 
 func TestRunReadCopyRoundtrip(t *testing.T) {
 	dst := filepath.Join(t.TempDir(), "copy.dcm")
 	src := cliTestFile("MR_small.dcm")
+	var out, errOut bytes.Buffer
 
-	out := captureStdout(t, func() { runReadCopy([]string{src, dst}) })
-	if !strings.Contains(out, "Read ") || !strings.Contains(out, "Written to ") {
-		t.Fatalf("runReadCopy output:\n%s", out)
+	if code := runReadCopy([]string{src, dst}, &out, &errOut); code != 0 {
+		t.Fatalf("runReadCopy = %d, stderr:\n%s", code, errOut.String())
 	}
-	if !strings.Contains(out, "Re-read ") {
-		t.Fatalf("runReadCopy should re-read what it wrote:\n%s", out)
+	if !strings.Contains(out.String(), "Read ") || !strings.Contains(out.String(), "Written to ") {
+		t.Fatalf("runReadCopy output:\n%s", out.String())
+	}
+	if !strings.Contains(out.String(), "Re-read ") {
+		t.Fatalf("runReadCopy should re-read what it wrote:\n%s", out.String())
 	}
 
 	original, err := godicom.ReadFile(src, nil)
@@ -109,5 +159,38 @@ func TestRunReadCopyRoundtrip(t *testing.T) {
 	wantName, _ := original.GetString(godicom.MustTag("PatientName"))
 	if !ok || name != wantName {
 		t.Fatalf("name %q, want %q", name, wantName)
+	}
+}
+
+func TestRunReadCopyErrors(t *testing.T) {
+	var out, errOut bytes.Buffer
+
+	if code := runReadCopy(nil, &out, &errOut); code != 1 {
+		t.Fatalf("runReadCopy with no arguments = %d, want 1", code)
+	}
+	if !strings.Contains(errOut.String(), "Usage:") {
+		t.Fatalf("stderr:\n%s", errOut.String())
+	}
+
+	out.Reset()
+	errOut.Reset()
+	missing := filepath.Join(t.TempDir(), "missing.dcm")
+	if code := runReadCopy([]string{missing, filepath.Join(t.TempDir(), "out.dcm")}, &out, &errOut); code != 1 {
+		t.Fatalf("runReadCopy with a missing source = %d, want 1", code)
+	}
+	if !strings.Contains(errOut.String(), "Read error:") {
+		t.Fatalf("stderr:\n%s", errOut.String())
+	}
+
+	// A destination whose parent directory does not exist reaches the write
+	// error: writeFile does not create directories.
+	out.Reset()
+	errOut.Reset()
+	dst := filepath.Join(t.TempDir(), "missing", "out.dcm")
+	if code := runReadCopy([]string{cliTestFile("MR_small.dcm"), dst}, &out, &errOut); code != 1 {
+		t.Fatalf("runReadCopy into a missing directory = %d, want 1", code)
+	}
+	if !strings.Contains(errOut.String(), "Write error:") {
+		t.Fatalf("stderr:\n%s", errOut.String())
 	}
 }

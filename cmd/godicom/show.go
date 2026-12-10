@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
 
 	"github.com/godicom-dev/godicom"
 )
@@ -20,7 +19,10 @@ type showOptions struct {
 // runShow so a test can enumerate them and check printUsage against the real set
 // rather than against a hand-maintained copy of it.
 func newShowFlagSet(opts *showOptions, debug *bool) *flag.FlagSet {
-	fs := flag.NewFlagSet("show", flag.ExitOnError)
+	// ContinueOnError so a bad flag is a return code the test can see, rather
+	// than an exit from inside the flag package. runShow sends the message to
+	// its own stderr.
+	fs := flag.NewFlagSet("show", flag.ContinueOnError)
 	fs.BoolVar(&opts.noMeta, "no-meta", false, "skip file meta information")
 	fs.BoolVar(&opts.topLevel, "top", false, "restrict -t to top-level elements instead of searching inside sequences")
 	fs.BoolVar(debug, "debug", false, "emit godicom reader debug logs to stderr")
@@ -35,40 +37,43 @@ func newShowFlagSet(opts *showOptions, debug *bool) *flag.FlagSet {
 	return fs
 }
 
-func runShow(args []string) {
+func runShow(args []string, stdout, stderr io.Writer) int {
 	opts := showOptions{}
 	var debug bool
 	fs := newShowFlagSet(&opts, &debug)
-	// ExitOnError: Parse exits on a bad flag, so the only return is nil.
-	_ = fs.Parse(args)
+	fs.SetOutput(stderr)
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
 	rest := fs.Args()
 	if len(rest) < 1 {
-		fmt.Fprintln(os.Stderr, "Usage: godicom show [-debug] [-no-meta] [-top] [-t tag]... <file>")
-		os.Exit(1)
+		fmt.Fprintln(stderr, "Usage: godicom show [-debug] [-no-meta] [-top] [-t tag]... <file>")
+		return 1
 	}
 
 	readOpts := (*godicom.ReadOptions)(nil)
 	if debug {
-		h := slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug})
+		h := slog.NewTextHandler(stderr, &slog.HandlerOptions{Level: slog.LevelDebug})
 		readOpts = &godicom.ReadOptions{Logger: slog.New(h)}
 	}
 
 	ds, err := godicom.ReadFile(rest[0], readOpts)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
-		os.Exit(1)
+		fmt.Fprintf(stderr, "Error: %v\n", err)
+		return 1
 	}
 
 	filterTags, err := parseShowTags(opts.tagKeywords)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
-		os.Exit(1)
+		fmt.Fprintf(stderr, "Error: %v\n", err)
+		return 1
 	}
 
-	if err := writeShow(os.Stdout, ds, opts, filterTags); err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
-		os.Exit(1)
+	if err := writeShow(stdout, ds, opts, filterTags); err != nil {
+		fmt.Fprintf(stderr, "Error: %v\n", err)
+		return 1
 	}
+	return 0
 }
 
 func parseShowTags(keywords []string) (map[godicom.Tag]struct{}, error) {
