@@ -163,6 +163,49 @@ jobs:
           files: coverage.out
           fail_ci_if_error: false
 
+  bench:
+    # Both sides are benchmarked on the same runner in the same job, so a
+    # slower machine cannot look like a regression in the code. The comparison
+    # is a soft signal: benchstat's own test decides what is significant, and
+    # the numbers are surfaced in the job summary rather than failing the
+    # build, because a shared runner is noisy enough to cry wolf.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The base branch has to be in the clone for the worktree below.
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache: true
+
+      - name: Benchmark the base branch
+        run: |
+          set -euo pipefail
+          git fetch origin "${{ github.base_ref }}"
+          git worktree add ../base "origin/${{ github.base_ref }}"
+          (cd ../base && go test -run=^$ -bench=. -benchmem -count=6 -benchtime=100ms . | grep '^Benchmark') > bench-old.txt
+
+      - name: Benchmark the pull request
+        run: |
+          set -euo pipefail
+          go test -run=^$ -bench=. -benchmem -count=6 -benchtime=100ms . | grep '^Benchmark' > bench-new.txt
+
+      - name: Compare with benchstat
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          go run golang.org/x/perf/cmd/benchstat@latest bench-old.txt bench-new.txt | tee benchstat.txt
+          {
+            echo '### Benchmark comparison (base -> pull request)'
+            echo '```'
+            cat benchstat.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   lint:
     runs-on: ubuntu-latest
     steps:
