@@ -64,6 +64,10 @@ func readBytesOwned(ctx context.Context, data []byte, filename string, modTime i
 
 	// Read all elements in one pass, then separate file meta
 	allElements := make([]*Element, 0)
+	// datasetHeaders counts headers decoded after the file meta, so a forced
+	// read that never got past the first one can say so instead of returning
+	// an empty dataset.
+	var datasetHeaders int
 	cc.Charsets = []string{DefaultCharacterSet}
 	readCtx := &readContext{
 		data:                 data,
@@ -138,7 +142,17 @@ func readBytesOwned(ctx context.Context, data []byte, filename string, modTime i
 			if err := readCtx.report(truncatedHeader(currentTag, pos, need, int64(len(data)))); err != nil {
 				return nil, err
 			}
+			// A forced read with no File Meta has nothing but the dataset to
+			// go on. If its first element header cannot be decoded, the bytes
+			// are not a dataset at all; an empty FileDataset would claim they
+			// were an empty one.
+			if opts.Force && !inFileMeta && datasetHeaders == 0 {
+				return nil, &InvalidDICOMError{Message: fmt.Sprintf("no data element could be parsed at offset %d", pos)}
+			}
 			break
+		}
+		if !inFileMeta {
+			datasetHeaders++
 		}
 		vr, length, hdrSize := h.VR, h.Length, h.Size
 
@@ -247,6 +261,13 @@ func readBytesOwned(ctx context.Context, data []byte, filename string, modTime i
 			if err := readCtx.report(truncatedValue(currentTag, vr, pos+int64(hdrSize), int64(length), int64(len(data)))); err != nil {
 				return nil, err
 			}
+			// Same rule as the undecodable header above: a forced read with no
+			// File Meta that cannot get one dataset element out of the bytes
+			// has nothing to hand back, and an empty FileDataset would say it
+			// did.
+			if opts.Force && !inFileMeta && datasetHeaders == 1 && !hasDatasetElement(allElements) {
+				return nil, &InvalidDICOMError{Message: fmt.Sprintf("no data element could be parsed at offset %d", pos)}
+			}
 			break
 		}
 
@@ -323,6 +344,17 @@ func readBytesOwned(ctx context.Context, data []byte, filename string, modTime i
 	}
 
 	return fd, nil
+}
+
+// hasDatasetElement reports whether elements holds anything outside the File
+// Meta group, which is what a forced read has to produce to be a read at all.
+func hasDatasetElement(elements []*Element) bool {
+	for _, elem := range elements {
+		if elem != nil && elem.Tag.Group() != 0x0002 {
+			return true
+		}
+	}
+	return false
 }
 
 // both walk the elements looking for sequences and none of their results depend
