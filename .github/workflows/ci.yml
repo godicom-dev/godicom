@@ -39,7 +39,10 @@ jobs:
         run: bash scripts/fetch-testdata.sh
 
       - name: Test
-        run: go test -count=1 -p 4 ./...
+        # -shuffle randomizes test order within each package, so a test that
+        # only passes because another one ran first fails on some seed rather
+        # than on the day someone reorders the file.
+        run: go test -shuffle=on -count=1 -p 4 ./...
 
   race:
     # The plain suite runs on four platforms, but none of them with -race: a
@@ -61,7 +64,7 @@ jobs:
         run: bash scripts/fetch-testdata.sh
 
       - name: Test with the race detector
-        run: go test -race -count=1 -p 4 ./...
+        run: go test -race -shuffle=on -count=1 -p 4 ./...
 
   cross-build:
     name: cross-build (32-bit and codec-less platforms)
@@ -115,6 +118,21 @@ jobs:
       # this is a real test run rather than another compile.
       - name: Test on linux/386
         run: GOARCH=386 CGO_ENABLED=0 go test -count=1 ./...
+
+  vuln:
+    # Dependabot covers the versions; this answers the other question -- whether
+    # a call path the code actually takes reaches a known vulnerability.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache: true
+
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
   coverage:
     runs-on: ubuntu-latest
@@ -174,6 +192,33 @@ jobs:
             echo "$unformatted"
             exit 1
           fi
+
+  fuzz-smoke:
+    # A few seconds on every change, so a new edge is found the day it lands
+    # rather than on the next nightly run. The 120s pass is the schedule job.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache: true
+
+      - name: Fuzz the parsers briefly
+        run: |
+          go test -run=^$ -fuzz=FuzzDecodeDataset -fuzztime=10s .
+          go test -run=^$ -fuzz=FuzzRead -fuzztime=10s .
+
+      - name: Keep the failing corpus
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-corpus-smoke
+          path: testdata/fuzz
+          if-no-files-found: ignore
 
   fuzz:
     # Only on the nightly schedule. A fixed suite proves the inputs it knows
