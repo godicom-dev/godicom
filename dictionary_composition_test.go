@@ -304,7 +304,7 @@ func TestReadOptionsDictionaryResolvesAPrivateVR(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem, ok := plain.Dataset.Get(tag)
+	elem, ok := plain.Get(tag)
 	if !ok {
 		t.Fatal("the private element was dropped by a plain read")
 	}
@@ -316,7 +316,7 @@ func TestReadOptionsDictionaryResolvesAPrivateVR(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem, ok = withVendor.Dataset.Get(tag)
+	elem, ok = withVendor.Get(tag)
 	if !ok {
 		t.Fatal("the private element was dropped by a read with the vendor dictionary")
 	}
@@ -328,7 +328,7 @@ func TestReadOptionsDictionaryResolvesAPrivateVR(t *testing.T) {
 	}
 
 	// Composing rather than replacing: the standard elements still resolve.
-	if id, ok := withVendor.Dataset.GetString(MustTag("PatientID")); !ok || id != "ABCD1234" {
+	if id, ok := withVendor.GetString(MustTag("PatientID")); !ok || id != "ABCD1234" {
 		t.Errorf("PatientID = %q, %v; the standard half of the composition broke", id, ok)
 	}
 }
@@ -358,7 +358,7 @@ func TestReadOptionsDictionarySurvivesADeferredLoad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, ok := eager.Dataset.Get(tag)
+	want, ok := eager.Get(tag)
 	if !ok {
 		t.Fatal("the private element was not parsed eagerly")
 	}
@@ -383,7 +383,7 @@ func TestReadOptionsDictionarySurvivesADeferredLoad(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			elem, ok := fd.Dataset.elements[tag]
+			elem, ok := fd.elements[tag]
 			if !ok {
 				t.Fatal("the private element was not parsed")
 			}
@@ -494,7 +494,7 @@ func TestReadOptionsDictionaryReachesTheDeflatedDataset(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, ok := fd.Dataset.Get(tag); !ok {
+			if _, ok := fd.Get(tag); !ok {
 				t.Fatal("ConversionType is not in this file any more; pick another tag")
 			}
 			if len(rec.got) != 1 {

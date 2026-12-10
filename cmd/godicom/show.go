@@ -39,7 +39,8 @@ func runShow(args []string) {
 	opts := showOptions{}
 	var debug bool
 	fs := newShowFlagSet(&opts, &debug)
-	fs.Parse(args)
+	// ExitOnError: Parse exits on a bad flag, so the only return is nil.
+	_ = fs.Parse(args)
 	rest := fs.Args()
 	if len(rest) < 1 {
 		fmt.Fprintln(os.Stderr, "Usage: godicom show [-debug] [-no-meta] [-top] [-t tag]... <file>")

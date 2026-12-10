@@ -166,12 +166,7 @@ func ParseFragments(buf []byte, littleEndian bool) (nrFragments int, offsets []i
 	}
 
 	pos := 0
-	for {
-		if len(buf)-pos < 4 {
-			// The end of the data has been reached
-			break
-		}
-
+	for len(buf)-pos >= 4 {
 		tag := readTag(buf, pos, order)
 		switch tag {
 		case itemTag:

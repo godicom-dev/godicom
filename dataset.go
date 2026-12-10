@@ -154,6 +154,8 @@ type FileDataset struct {
 	Timestamp string // file modification time as Unix seconds; recorded on read, not yet compared before a deferred load
 }
 
+// NewDataset returns an empty dataset ready for Set, with little-endian
+// explicit VR as the encoding it records having been read under.
 func NewDataset() *Dataset {
 	return &Dataset{
 		elements:      make(map[Tag]*Element),
@@ -162,6 +164,8 @@ func NewDataset() *Dataset {
 	}
 }
 
+// NewFileMetaDataset returns an empty File Meta Information dataset (group
+// 0x0002), the part a Part 10 file carries ahead of the main dataset.
 func NewFileMetaDataset() *FileMetaDataset {
 	return &FileMetaDataset{Dataset: NewDataset()}
 }

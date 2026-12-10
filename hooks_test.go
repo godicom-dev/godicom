@@ -81,7 +81,7 @@ func TestFixSeparatorValueParity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	weight, ok = fd.Dataset.Get(tag.PatientWeight)
+	weight, ok = fd.Get(tag.PatientWeight)
 	if !ok {
 		t.Fatal("PatientWeight missing")
 	}
@@ -106,7 +106,7 @@ func TestRetryValueParity(t *testing.T) {
 	// pydicom: the US conversion raises BytesLengthException, the retry
 	// converts the five bytes as OB, and data["VR"] becomes OB so the value
 	// and the name it is read under agree.
-	rows, ok := fd.Dataset.Get(tag.BitsAllocated)
+	rows, ok := fd.Get(tag.BitsAllocated)
 	if !ok {
 		t.Fatal("BitsAllocated missing")
 	}
@@ -125,7 +125,7 @@ func TestRetryValueParity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows, ok = fd.Dataset.Get(tag.BitsAllocated)
+	rows, ok = fd.Get(tag.BitsAllocated)
 	if !ok {
 		t.Fatal("BitsAllocated missing")
 	}
@@ -149,7 +149,7 @@ func TestResolveVRHookParity(t *testing.T) {
 		t.Fatal(err)
 	}
 	private := MustTag("(0009,1001)")
-	elem, ok := fd.Dataset.Get(private)
+	elem, ok := fd.Get(private)
 	if !ok {
 		t.Fatal("private element missing")
 	}
@@ -181,7 +181,7 @@ func TestResolveVRHookParity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem, ok = fd.Dataset.Get(private)
+	elem, ok = fd.Get(private)
 	if !ok {
 		t.Fatal("private element missing")
 	}
@@ -201,7 +201,7 @@ func TestResolveVRHookParity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem, ok = fd.Dataset.Get(private)
+	elem, ok = fd.Get(private)
 	if !ok {
 		t.Fatal("private element missing")
 	}
@@ -238,7 +238,7 @@ func TestResolveVRHookSeesThePrivateDictionary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem, ok := fd.Dataset.Get(unknown)
+	elem, ok := fd.Get(unknown)
 	if !ok {
 		t.Fatal("private element missing")
 	}
@@ -280,7 +280,7 @@ func TestConvertValueNotOnDeferredReload(t *testing.T) {
 		t.Fatalf("hook fired %d times during the read, want 1 -- the name, not the deferred description", converted)
 	}
 
-	desc, ok := fd.Dataset.Get(MustTag("StudyDescription"))
+	desc, ok := fd.Get(MustTag("StudyDescription"))
 	if !ok {
 		t.Fatal("StudyDescription missing")
 	}
@@ -363,7 +363,7 @@ func TestConvertValueSeesTheRawElement(t *testing.T) {
 				t.Error("IsRaw = false, want true -- the value came off the wire")
 			}
 			// The hook's view agrees with what the element ended up holding.
-			elem, ok := fd.Dataset.Get(MustTag("Rows"))
+			elem, ok := fd.Get(MustTag("Rows"))
 			if !ok {
 				t.Fatal("Rows missing")
 			}

@@ -35,6 +35,9 @@ type Element struct {
 	PrivateCreator    string
 }
 
+// NewElement returns an element with the given tag, VR and value. It does not
+// validate the value against the VR; that happens on encode, or earlier when
+// the caller asks for it.
 func NewElement(tag Tag, vr VR, value any) *Element {
 	return &Element{
 		Tag:   tag,

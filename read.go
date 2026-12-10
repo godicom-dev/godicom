@@ -35,6 +35,9 @@ const (
 	ElementStop
 )
 
+// ReadOptions configures [Read] and [ReadFile]. The zero value reads a
+// conforming file in full: it stops at nothing, defers nothing by size, and
+// validates values only when ValueValidation says to.
 type ReadOptions struct {
 	DeferSize        uint32
 	StopBeforePixels bool
@@ -246,7 +249,8 @@ func hasExplicitVRAt(data []byte, pos int64) bool {
 
 func inflateRaw(data []byte) ([]byte, error) {
 	r := flate.NewReader(bytes.NewReader(data))
-	defer r.Close()
+	// The reader is backed by memory: Close has nothing to flush and cannot fail.
+	defer func() { _ = r.Close() }()
 	return io.ReadAll(r)
 }
 

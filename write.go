@@ -129,8 +129,8 @@ func writeFile(ctx context.Context, filename string, source writeSource, opts *W
 		// Best effort: the temporary file is a name the caller never asked for,
 		// but a failure to remove it must not replace the error being returned.
 		if !committed {
-			f.Close()
-			os.Remove(name)
+			_ = f.Close()
+			_ = os.Remove(name)
 		}
 	}()
 
@@ -179,7 +179,9 @@ func writeInPlace(ctx context.Context, filename string, source writeSource, opts
 		return err
 	}
 	if err := writeTo(ctx, f, source, opts); err != nil {
-		f.Close()
+		// The write error is the one to report; a Close failure after it would
+		// only replace it with a less specific error.
+		_ = f.Close()
 		return err
 	}
 	return f.Close()
@@ -213,8 +215,8 @@ func createSibling(filename string, perm os.FileMode) (*os.File, error) {
 				return f, nil
 			}
 			if err := f.Chmod(perm); err != nil {
-				f.Close()
-				os.Remove(name)
+				_ = f.Close()
+				_ = os.Remove(name)
 				return nil, err
 			}
 			return f, nil

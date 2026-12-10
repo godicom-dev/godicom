@@ -180,7 +180,7 @@ func TestDeferredPrivateElement_ReloadsWithCreatorVR(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, ok := eager.Dataset.elements[tag]
+	want, ok := eager.elements[tag]
 	if !ok {
 		t.Fatal("the private element was not parsed by an eager read")
 	}
@@ -205,7 +205,7 @@ func TestDeferredPrivateElement_ReloadsWithCreatorVR(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			elem, ok := fd.Dataset.elements[tag]
+			elem, ok := fd.elements[tag]
 			if !ok {
 				t.Fatal("the private element was not parsed")
 			}

@@ -1,1 +1,6 @@
+# Go sources are checked out with LF on every platform. Without this a Windows
+# clone gets CRLF, and gofmt (run from CI on Linux, or locally) then rewrites
+# every line, so `gofmt -l` reports files that are in fact formatted.
+*.go text eol=lf
+
 sr/codes.txt text eol=lf

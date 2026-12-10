@@ -51,7 +51,7 @@ func TestValueValidationDefaultAgreesWithPydicomRead(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: the default mode must not fail the read: %v", name, err)
 		}
-		if len(fd.Dataset.Iter()) == 0 {
+		if len(fd.Iter()) == 0 {
 			t.Fatalf("%s: the element did not survive", name)
 		}
 	}
@@ -86,7 +86,7 @@ func TestValueValidationWarnParity(t *testing.T) {
 			t.Errorf("%s: Err = %v, want the reason the value was refused", name, got[0].Err)
 		}
 		// The value is kept, as pydicom's warn keeps it.
-		if _, ok := fd.Dataset.Get(got[0].Tag); !ok {
+		if _, ok := fd.Get(got[0].Tag); !ok {
 			t.Errorf("%s: the element did not survive the warn", name)
 		}
 	}
@@ -250,7 +250,7 @@ func TestValueValidationNotOnDeferredReload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the deferred element was not converted during the read, so raise cannot see it: %v", err)
 	}
-	desc, ok := fd.Dataset.Get(MustTag("StudyDescription"))
+	desc, ok := fd.Get(MustTag("StudyDescription"))
 	if !ok {
 		t.Fatal("StudyDescription missing")
 	}

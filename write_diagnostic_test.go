@@ -278,7 +278,7 @@ func TestWriteDoesNotReportValuesWrittenFromRawBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	elem, ok := fd.Dataset.Get(tg)
+	elem, ok := fd.Get(tg)
 	if !ok {
 		t.Fatal("the DS was not parsed")
 	}

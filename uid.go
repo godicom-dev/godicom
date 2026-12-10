@@ -5,6 +5,8 @@ import "github.com/godicom-dev/godicom/uid"
 // UID represents a DICOM Unique Identifier.
 type UID = uid.UID
 
+// Transfer syntax and SOP Class UIDs re-exported from the uid package, named
+// the way the common codecs and storage classes are in PS3.6.
 const (
 	ImplicitVRLittleEndian         UID = uid.ImplicitVRLittleEndian
 	ExplicitVRLittleEndian         UID = uid.ExplicitVRLittleEndian

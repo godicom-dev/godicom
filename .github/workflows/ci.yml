@@ -5,6 +5,10 @@ on:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+  schedule:
+    # A nightly fuzz pass: a crash on a hostile or malformed input is the one
+    # failure a fixed test suite cannot find on its own.
+    - cron: '17 3 * * *'
 
 jobs:
   test:
@@ -36,6 +40,28 @@ jobs:
 
       - name: Test
         run: go test -count=1 -p 4 ./...
+
+  race:
+    # The plain suite runs on four platforms, but none of them with -race: a
+    # data race in a lazily loaded dictionary or the shared logger pointer is
+    # invisible without it. One job on one platform is enough to catch one.
+    # -race needs cgo, which the Linux runner has.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache: true
+
+      - name: Fetch multi-frame test data
+        run: bash scripts/fetch-testdata.sh
+
+      - name: Test with the race detector
+        run: go test -race -count=1 -p 4 ./...
 
   cross-build:
     name: cross-build (32-bit and codec-less platforms)
@@ -132,8 +158,13 @@ jobs:
       - name: go vet
         run: go vet ./...
 
-      - name: staticcheck
-        run: go run honnef.co/go/tools/cmd/staticcheck@latest -checks=all github.com/godicom-dev/godicom/...
+      # errcheck and staticcheck in one pass, configured by .golangci.yml. The
+      # staticcheck CLI alone does not check errcheck, which is how unchecked
+      # Close and Remove calls had accumulated on the read and write paths.
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.12.2
 
       - name: Check gofmt
         run: |
@@ -143,3 +174,32 @@ jobs:
             echo "$unformatted"
             exit 1
           fi
+
+  fuzz:
+    # Only on the nightly schedule. A fixed suite proves the inputs it knows
+    # about; fuzzing is where the next hostile input is found. Go writes the
+    # failing input under testdata/fuzz, and the upload keeps it for a repro.
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache: true
+
+      - name: Fuzz the parsers
+        run: |
+          go test -run=^$ -fuzz=FuzzDecodeDataset -fuzztime=120s .
+          go test -run=^$ -fuzz=FuzzRead -fuzztime=120s .
+
+      - name: Keep the failing corpus
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-corpus
+          path: testdata/fuzz
+          if-no-files-found: ignore

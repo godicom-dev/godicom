@@ -126,10 +126,10 @@ func TestTagOrdering(t *testing.T) {
 	// test_gt_same_class, test_ge_same_class (native Go comparisons)
 	small := MustTag(0x00100010)
 	large := MustTag(0x00100020)
-	if !(small < large) {
+	if small >= large {
 		t.Fatal("small < large should hold")
 	}
-	if !(large > small) {
+	if large <= small {
 		t.Fatal("large > small should hold")
 	}
 	// Reflexive, reached by two routes rather than one: comparing a value with
@@ -138,7 +138,7 @@ func TestTagOrdering(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Parse(00100010) error = %v", err)
 	}
-	if !(small <= parsed) || !(small >= parsed) || small != parsed {
+	if small > parsed || small < parsed || small != parsed {
 		t.Fatal("the same tag parsed twice should compare equal both ways")
 	}
 }
