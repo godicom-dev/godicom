@@ -251,9 +251,12 @@ jobs:
           cache: true
 
       - name: Fuzz the parsers briefly
+        # 20s rather than 10s: at 10s a slow worker was still mid-input when the
+        # deadline arrived and the run failed with "context deadline exceeded"
+        # rather than finding anything. The extra margin is cheaper than a rerun.
         run: |
-          go test -run=^$ -fuzz=FuzzDecodeDataset -fuzztime=10s .
-          go test -run=^$ -fuzz=FuzzRead -fuzztime=10s .
+          go test -run=^$ -fuzz=FuzzDecodeDataset -fuzztime=20s .
+          go test -run=^$ -fuzz=FuzzRead -fuzztime=20s .
 
       - name: Keep the failing corpus
         if: failure()
