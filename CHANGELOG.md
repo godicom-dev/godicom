@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.1] - 2026-12-10
+
+### Internal
+- The suite now runs shuffled (`-shuffle=on`) and under the race detector in
+  CI. A test that only passes because another one ran first, and a race in the
+  lazily loaded dictionaries or the shared logger pointer, failed no test as
+  written
+- `golangci-lint` (errcheck, govet, ineffassign, staticcheck, unused) joins
+  `go vet` and `gofmt`, so an unchecked `Close` or `Remove` is caught when it
+  is introduced rather than on the next read of that file
+- `govulncheck` runs on every change, and both parsers are fuzzed for 10s per
+  pull request and 120s nightly. Ten seeds are committed under `testdata/fuzz`,
+  so each run starts from shapes that already reach different decoder paths
+- Benchmark results are compared against the base branch on the same runner and
+  reported in the job summary, without failing the build: a shared runner is
+  noisy enough to cry wolf
+- Test coverage: root 86.0% -> 87.3%, `cmd/godicom` 73.7% -> 91.1%,
+  `fileset_dicomdir.go` 74.8% -> 89.9%, `ambiguous_vr.go` 79.1% -> 98.2%,
+  `pixel_encode.go` 79.4% -> 100%. The CLI exits only in `main` now, which is
+  what made its error paths testable
+- `write.go` (1948 lines) and `read.go` (1296) are split by responsibility into
+  six and five files. The code is unchanged; the suite and the coverage figure
+  are the same before and after
+- Public constructors and the VR/UID/tag constant blocks are documented, `*.go`
+  checks out with LF on every platform, and four stale `go.sum` lines and the
+  unused `cmd/testread` are gone
+
+## [0.41.0] - 2026-12-09
+
 ### Added
 - `DecodeDatasetStrict`, `DecodeDatasetContextStrict`,
   `DecodeDatasetEncodingStrict` and `DecodeDatasetEncodingContextStrict`: the
@@ -1330,7 +1359,12 @@ of being skipped quietly.
 - Initial release: DICOM file read/write, tag dictionary, basic VR conversion
 - pydicom test file compatibility for core read paths
 
-[Unreleased]: https://github.com/godicom-dev/godicom/compare/v0.37.0...HEAD
+[Unreleased]: https://github.com/godicom-dev/godicom/compare/v0.41.1...HEAD
+[0.41.1]: https://github.com/godicom-dev/godicom/compare/v0.41.0...v0.41.1
+[0.41.0]: https://github.com/godicom-dev/godicom/compare/v0.40.0...v0.41.0
+[0.40.0]: https://github.com/godicom-dev/godicom/compare/v0.39.0...v0.40.0
+[0.39.0]: https://github.com/godicom-dev/godicom/compare/v0.38.0...v0.39.0
+[0.38.0]: https://github.com/godicom-dev/godicom/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/godicom-dev/godicom/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/godicom-dev/godicom/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/godicom-dev/godicom/compare/v0.34.0...v0.35.0
