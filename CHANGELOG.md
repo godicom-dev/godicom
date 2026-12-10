@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-10
+
 ### Added
 - `FileDataset.EncodeTo(io.Writer, UID)`: writes the dataset body -- the form a
   C-STORE carries, with no preamble and no File Meta -- under a different
@@ -1410,7 +1412,8 @@ of being skipped quietly.
 - Initial release: DICOM file read/write, tag dictionary, basic VR conversion
 - pydicom test file compatibility for core read paths
 
-[Unreleased]: https://github.com/godicom-dev/godicom/compare/v0.42.1...HEAD
+[Unreleased]: https://github.com/godicom-dev/godicom/compare/v0.43.0...HEAD
+[0.43.0]: https://github.com/godicom-dev/godicom/compare/v0.42.1...v0.43.0
 [0.42.1]: https://github.com/godicom-dev/godicom/compare/v0.42.0...v0.42.1
 [0.42.0]: https://github.com/godicom-dev/godicom/compare/v0.41.1...v0.42.0
 [0.41.1]: https://github.com/godicom-dev/godicom/compare/v0.41.0...v0.41.1
