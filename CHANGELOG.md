@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A forced read of a buffer whose first element header cannot be decoded --
+  pydicom's `no_meta.dcm`, 38 kB that begin with a stray byte -- returned an
+  empty `FileDataset` with no error. It now returns an `InvalidDICOMError`
+  naming the offset, so an empty dataset means an empty file rather than a
+  failed parse. A valid dataset without File Meta still reads
+
 ## [0.42.0] - 2026-12-10
 
 ### Added

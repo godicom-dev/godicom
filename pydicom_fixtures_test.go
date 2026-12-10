@@ -33,10 +33,9 @@ func TestReadEveryPyDicomFixture(t *testing.T) {
 			continue
 		}
 		if ds.Len() == 0 {
-			// no_meta.dcm starts with a stray byte and yields nothing even
-			// though the file is 38 kB; pydicom's low-level reader refuses it
-			// for a missing transfer syntax. An empty dataset is not a panic,
-			// but the count of non-empty ones below is what guards breadth.
+			// A successful parse that yields nothing is tolerated: a zero-
+			// element fixture is not evidence of a regression on its own, and
+			// the count of non-empty ones below is what guards breadth.
 			empty++
 			t.Logf("%s parsed to an empty dataset", entry.Name())
 			continue

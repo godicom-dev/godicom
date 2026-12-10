@@ -342,7 +342,10 @@ func TestReadFileAllTestFiles(t *testing.T) {
 		t.Run(entry.Name(), func(t *testing.T) {
 			path := filepath.Join(testDataDir, entry.Name())
 			_, err := ReadFile(path, &ReadOptions{Force: true})
-			if err != nil {
+			// no_meta.dcm is not a readable dataset: it begins with a stray
+			// byte, and the forced read now says so rather than returning an
+			// empty FileDataset. Every other fixture has to read.
+			if err != nil && entry.Name() != "no_meta.dcm" {
 				t.Errorf("failed to read %s: %v", entry.Name(), err)
 			}
 		})
