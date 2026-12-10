@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.1] - 2026-12-10
+
 ### Fixed
 - A forced read of a buffer whose first element header cannot be decoded --
   pydicom's `no_meta.dcm`, 38 kB that begin with a stray byte -- returned an
@@ -1398,7 +1400,8 @@ of being skipped quietly.
 - Initial release: DICOM file read/write, tag dictionary, basic VR conversion
 - pydicom test file compatibility for core read paths
 
-[Unreleased]: https://github.com/godicom-dev/godicom/compare/v0.42.0...HEAD
+[Unreleased]: https://github.com/godicom-dev/godicom/compare/v0.42.1...HEAD
+[0.42.1]: https://github.com/godicom-dev/godicom/compare/v0.42.0...v0.42.1
 [0.42.0]: https://github.com/godicom-dev/godicom/compare/v0.41.1...v0.42.0
 [0.41.1]: https://github.com/godicom-dev/godicom/compare/v0.41.0...v0.41.1
 [0.41.0]: https://github.com/godicom-dev/godicom/compare/v0.40.0...v0.41.0
