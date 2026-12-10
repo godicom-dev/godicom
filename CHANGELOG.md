@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `FileDataset.EncodeTo(io.Writer, UID)`: writes the dataset body -- the form a
+  C-STORE carries, with no preamble and no File Meta -- under a different
+  transfer syntax, transcoding pixel data on a clone so the receiver is left
+  alone. Native to compressed runs the pixel encoder, compressed to native
+  decodes the frames, and compressed to compressed decodes and re-encodes.
+  Changing the byte order of multi-byte pixel data is refused rather than
+  written with samples in the wrong order; 8-bit samples and datasets without
+  Pixel Data move between byte orders normally
+
 ## [0.42.1] - 2026-12-10
 
 ### Fixed
