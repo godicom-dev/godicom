@@ -34,7 +34,7 @@ areas are thinner on edge fixtures.
 | GenerateUID / register TS | **complete** | `generate_uid`, `register_transfer_syntax` | `uid.GenerateUID` (+ options), `uid.RegisterTransferSyntax` (re-exported by the root package) | A private transfer syntax is registered into the table at run time; see CHANGELOG |
 | VR / valuerep | partial | valuerep (~117) | DA/TM/DT/DS/IS/PN | Not full valuerep surface |
 | Values conversion | partial | values (~28) | `values.go` | Main paths; thinner edges |
-| DataElement | partial | dataelem (~123) | `element.go` + `RawDataElement` | Diagnostics via `OnDiagnostic`, not a mode enum |
+| DataElement | partial | dataelem (~123) | `element.go` + `RawDataElement` | Diagnostics via `OnDiagnostic`, not a mode enum. An explicit UN stays UN unless `ReadOptions.Hooks` supplies a `ResolveVR`; pydicom replaces a public tag's UN with the dictionary VR by default (`config.replace_un_with_known_vr`) |
 | Dataset / FileDataset | partial | dataset (~205) | Get*/Set*/Walk/Clone/… | Typed setters; no dynamic attrs (by design). `DecodeDatasetStrict` and its three siblings fail on a truncated value or header (pydicom raises `EOFError` / `IncompleteRead`); the four tolerant entry points keep stopping and returning what was parsed |
 | Sequence / MultiValue | solid | sequence, multival | present | Core ops |
 | Charset / Unicode | partial | charset (~34) | `charset.go` | Every defined term in pydicom's `python_encoding` (33), incl. GB18030 / GBK / ISO_IR 192 + the CP1234 Chinese terms, plus BIG5; unknown or private terms and invalid byte sequences are reported via `OnDiagnostic` (pydicom: warn + RAISE). Known gaps: IR 159 decodes as JIS X 0208 because x/text has no ISO-2022-JP-2; IR 58 keeps HZGB2312 until the decoder strips the ESC$)A prefix (pydicom fails there too); IR 166 uses Windows-874 rather than TIS-620; `ISO_IR 6` is `encoding.Nop` rather than Latin-1, so high bytes stay undecoded instead of becoming U+0080..U+00FF. A file that declares `ISO_IR 6` and ships national bytes is silent unless `ReadOptions.ReportNonASCIIUnderDefaultCharset` is set, which reports it once per dataset as `DiagnosticMisdeclaredCharacterSet` (pydicom cannot detect it at all, since Latin-1 never fails and its writer turns the name into `?`); `Dataset.ReinterpretCharacterSet` decodes such a value under the declared set, and the writer refuses a plain `(0008,0005)` change that would re-encode the raw bytes into U+FFFD. Not full `chr*` fixture suite; Chinese has four fixtures of its own (`chrGB18030*.dcm`, written by pydicom and regenerable with `scripts/gen-charset-fixtures.py`) covering a four-byte character, all three PN component groups, a multi-valued PN, and undecodable bytes |
@@ -83,5 +83,26 @@ areas are thinner on edge fixtures.
 - Probe: godicom non-test `.go` for APIs / packages, `Test*` funcs (1283, re-counted 2026-12-13; the 2026-10-20 pass said 619 and the table above said 1171 — both were stale), and `uid/generated.go` constants (494). The old "~698 passed" figure was a `go test` run at v0.23.0 and is not repeated here.
 - Tag-name hits (`OverlayData`, `WaveformData`, `CodeValue`) are **not**
   treated as implementations.
+
+## Validation
+
+Two machines keep this file honest, both checked in:
+
+- `TestParityLedgerNamesEveryPydicomModule` (see Method) fails when a pydicom
+  module is neither in the domain map nor classified with a reason.
+- `TestDifferentialPydicomDecode` dumps every `.dcm` under
+  `pydicom/src/pydicom/data` with pydicom and with godicom into the same
+  canonical form — tag, VR, value, sequences nested, binary values hashed,
+  FL/FD as IEEE-754 bits — and fails on any element where the two disagree. It
+  needs a Python with pydicom (`PYDICOM_PYTHON`, or the venv gonetdicom's
+  interop tests create) and skips without one.
+
+The differential test's allowlist is the record of the differences that are
+policy, not bugs: pydicom replaces an explicit UN on a public tag with the
+dictionary VR by default and applies its built-in private dictionaries, while
+godicom keeps the file's UN unless a `ResolveVR` hook supplies another and
+reads private dictionaries per call; and two fixtures are truncated on
+purpose, where godicom's tolerant read stops at the truncation and pydicom
+returns whatever it could.
 
 See also [TODO.md](TODO.md) and [README.md](README.md).
