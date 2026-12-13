@@ -79,6 +79,7 @@ areas are thinner on edge fixtures.
 ## Method
 
 - Inventory: `pydicom/src/pydicom` modules. The parenthetical pydicom counts in the domain map are the 2026-07-18 pass and were not re-counted. `pydicom/tests` `def test_` was re-counted on 2026-10-20 (2334).
+- Module coverage is machine-checked by `TestParityLedgerNamesEveryPydicomModule`: every module under `pydicom/src/pydicom` must be named in the domain map or classified in that test's `ignoredPydicomModules` with a reason. A new module in an upgraded submodule fails the test instead of leaving a domain unclassified. Test-file coverage is not mapped one-to-one — this file is a domain map, not a test table.
 - Probe: godicom non-test `.go` for APIs / packages, `Test*` funcs (1283, re-counted 2026-12-13; the 2026-10-20 pass said 619 and the table above said 1171 — both were stale), and `uid/generated.go` constants (494). The old "~698 passed" figure was a `go test` run at v0.23.0 and is not repeated here.
 - Tag-name hits (`OverlayData`, `WaveformData`, `CodeValue`) are **not**
   treated as implementations.
