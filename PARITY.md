@@ -1,14 +1,18 @@
 # godicom ↔ pydicom parity audit
 
 Snapshot of **main** against the `pydicom/` submodule. The latest tag is
-**v0.40.0**, and it matches main.
+**v0.43.0**, and it matches main.
 
 This is a **coverage map**, not a claim of full parity.
 
 | Scale | Count |
 |-------|------:|
 | pydicom `def test_` | 2334 |
-| godicom `Test*` funcs | 1171 |
+| godicom `Test*` funcs | 1283 |
+
+A "covered" row is a claim about behaviour, not about this table being read as
+truth: the row should name the test that would fail if the behaviour regressed.
+When the two disagree, the test wins and this file is wrong.
 
 ## Verdict
 
@@ -27,7 +31,7 @@ areas are thinner on edge fixtures.
 | Tag / standard dictionary | solid | tag, datadict | `tag/` + generated dict | Keyword constants + lookup |
 | Private dictionary | solid | `_private_dict` | `Dictionary`, `NewPrivateDictionary`, `PrivateBlock` | Per-read dictionary; blocks reserve a creator |
 | UID dictionary | solid | uid, `_uid_dict` | `uid/` | 494 generated constants |
-| GenerateUID / register TS | **partial** | `generate_uid`, `register_transfer_syntax` | `uid.GenerateUID` (+ options) | `RegisterTransferSyntax` still deferred |
+| GenerateUID / register TS | **complete** | `generate_uid`, `register_transfer_syntax` | `uid.GenerateUID` (+ options), `uid.RegisterTransferSyntax` (re-exported by the root package) | A private transfer syntax is registered into the table at run time; see CHANGELOG |
 | VR / valuerep | partial | valuerep (~117) | DA/TM/DT/DS/IS/PN | Not full valuerep surface |
 | Values conversion | partial | values (~28) | `values.go` | Main paths; thinner edges |
 | DataElement | partial | dataelem (~123) | `element.go` + `RawDataElement` | Diagnostics via `OnDiagnostic`, not a mode enum |
@@ -40,7 +44,7 @@ areas are thinner on edge fixtures.
 | Encapsulation | **complete** | encaps (~164) | `encaps/` | BOT/EOT/frames, `GetFrameFrom` for one frame out of an `io.ReaderAt` (pydicom's `pixel_data_reader` parameter), and the write side: `EncapsulateBuffer` / `EncapsulateExtendedBuffer` / `EncapsulatedBuffer` (an `io.ReadSeeker` over the encapsulated value, so frames in buffers need not be in memory together), plus `ItemizeFrame` / `ParseFragments`. godicom's writer takes value bytes, so the buffer is read out rather than handed to the writer as a stream; the bytes are pydicom's |
 | Pixel decode | partial | pixels+handlers (~900) | native/RLE/JPEG/JLS/J2K/HTJ2K | Common TS; fixture depth << |
 | Pixel encode | partial | encoders | native/RLE/Deflated/JPEG/JLS/J2K/HTJ2K | |
-| Pixel processing | partial | processing.py | Modality/VOI/YBR/planar, `PixelArray`, `DisplayFrame`, `ApplyColorLUT` | Explicit; not auto in PixelBytes. Enhanced multi-frame functional groups (`(5200,9229)`, `(5200,9230)`) are read with per-frame → shared → top-level precedence by `DisplayFrame`, the `...ForFrame` variants and `PixelMeasures(frameIndex)`; the dataset-wide entry points see shared/top-level only. Supplemental palettes unsupported |
+| Pixel processing | partial | processing.py | Modality/VOI/YBR/planar, `PixelArray`, `DisplayFrame`, `ApplyColorLUT` | Explicit; not auto in PixelBytes. Enhanced multi-frame functional groups (`(5200,9229)`, `(5200,9230)`) are read with per-frame → shared → top-level precedence by `DisplayFrame`, the `...ForFrame` variants and `PixelMeasures(frameIndex)`; the dataset-wide entry points see shared/top-level only. The Supplemental Palette Color LUT Module (PS3.3 C.7.6.19) is applied; see CHANGELOG |
 | DICOM JSON | solid | jsonrep (~30) | `dicomjson/` | Main Model + BulkDataURI |
 | File-set / DICOMDIR | **complete** | fileset (~124) | `OpenFileSet` (orphans re-filed by default), record tree, `Find`, `DirectoryRecords`, `WriteDICOMDIR`/`EncodeDICOMDIR` (layout byte-identical to pydicom), `NewFileSet`/`Add`/`AddCustom`/`Remove`/`Save`/`CopyTo` | staging semantics differ by design: `Remove` keeps the file, `Save` will not change roots |
 | SR / codes | **complete** | sr/ (codedict 348, coding 65 + 88k lines of generated data) | `sr/`: `Code` (+`Equal`), `Scheme`/`CID`/`NewCollection`, `Collection.Dir`/`Lookup`/`Concepts`/`ContainsCode`/`String`, `Codes()` | pydicom reaches a code as an attribute (`codes.SCT.Lung`), which Go has no room for: it is `sr.Scheme("SCT").Lookup("Lung")`. A `Code` is not a map key, because Go's `==` cannot apply the SRT/SCT equivalence that makes two codes one concept -- `Code.Equal` is the comparison. Everything else, data included, is pydicom's: all 45766 (collection, keyword, code) triples agree with 3.1.0.dev0, and `Collection.String()` is its `str()` for 1360 of 1361 collections (CID8134 raises in pydicom) |
@@ -75,7 +79,7 @@ areas are thinner on edge fixtures.
 ## Method
 
 - Inventory: `pydicom/src/pydicom` modules. The parenthetical pydicom counts in the domain map are the 2026-07-18 pass and were not re-counted. `pydicom/tests` `def test_` was re-counted on 2026-10-20 (2334).
-- Probe: godicom non-test `.go` for APIs / packages, `Test*` funcs (619), and `uid/generated.go` constants (494) on 2026-10-20. The old "~698 passed" figure was a `go test` run at v0.23.0 and is not repeated here.
+- Probe: godicom non-test `.go` for APIs / packages, `Test*` funcs (1283, re-counted 2026-12-13; the 2026-10-20 pass said 619 and the table above said 1171 — both were stale), and `uid/generated.go` constants (494). The old "~698 passed" figure was a `go test` run at v0.23.0 and is not repeated here.
 - Tag-name hits (`OverlayData`, `WaveformData`, `CodeValue`) are **not**
   treated as implementations.
 
