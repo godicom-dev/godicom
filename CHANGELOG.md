@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- An empty sequence with a defined length was written as length 0 followed by
+  a sequence delimiter. The delimiter after a defined length is a stray
+  element, and pydicom rejects it as tag `(FFFE,E0DD)` with an unknown VR. The
+  delimiter is now written only when the sequence's length is undefined, and
+  `TestDefinedLengthEmptySequenceHasNoDelimiter` /
+  `TestUndefinedLengthEmptySequenceHasDelimiter` pin both halves
+- A text VR whose value the reader kept as raw bytes — an `IS` or `DS` the
+  data dictionary could not parse — was refused by the encoder in implicit-VR
+  and big-endian syntaxes ("cannot encode []uint8 value as IS"), so a file
+  godicom could read was un-writable in them. The bytes are now written back
+  as they were read
+
 ## [0.43.0] - 2026-12-10
 
 ### Added

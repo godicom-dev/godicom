@@ -96,15 +96,16 @@ Three machines keep this file honest, all checked in:
   FL/FD as IEEE-754 bits — and fails on any element where the two disagree. It
   needs a Python with pydicom (`PYDICOM_PYTHON`, or the venv gonetdicom's
   interop tests create) and skips without one.
-- `TestDifferentialPydicomWrite` reads each fixture, re-encodes it as Explicit
-  VR Little Endian, and has the other library decode the result: pydicom must
-  see in godicom's output what it saw in the original, and godicom must see in
-  pydicom's output what it saw in the original. It skips compressed transfer
-  syntaxes (transcoding an encapsulated pixel value to a native one is not the
-  writers' job here) and drops two things that are round-trip losses rather
-  than differences: `(gggg,0000)` group lengths, which neither writer emits,
-  and one fixture's odd-length UN value, which godicom pads to an even length
-  as PS3.5 6.2 requires while pydicom re-emits the odd length it read.
+- `TestDifferentialPydicomWrite` reads each fixture, re-encodes it in each
+  native transfer syntax — implicit little endian, explicit little endian,
+  explicit big endian and deflated — and hands both writers' bytes to the same
+  reader: pydicom's dump of godicom's bytes must equal its dump of its own,
+  and godicom's dump of pydicom's bytes must equal its dump of its own. It
+  skips compressed transfer syntaxes (transcoding an encapsulated pixel value
+  to a native one is not the writers' job here), drops `(gggg,0000)` group
+  lengths, which carry no data, and records one fixture's odd-length UN value
+  as a writer-policy difference: godicom pads it as PS3.5 6.2 requires while
+  pydicom re-emits the odd length it read.
 
 The differential test's allowlist is the record of the differences that are
 policy, not bugs: pydicom replaces an explicit UN on a public tag with the

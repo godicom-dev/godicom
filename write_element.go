@@ -232,8 +232,13 @@ func writeElementState(fp *dicomIO, elem *Element, cc codecContext, reencodeValu
 		}
 	}
 
-	// For undefined-length SQs, write items + delimiters
-	if isSQ && sqBuf == nil {
+	// For undefined-length SQs, write items + delimiters. The length above
+	// says undefined for exactly this case; a defined-length sequence has its
+	// content in sqBuf, and a defined-length *empty* one has neither content
+	// nor a delimiter — the delimiter after a length of 0 is a stray element
+	// the reader then has to parse (pydicom reports it as tag (FFFE,E0DD) with
+	// an unknown VR).
+	if isSQ && undefinedSQ && sqBuf == nil {
 		st.sqDepth++
 		if !isCircular && st.sqDepth <= 100 {
 			if seq, ok := elem.Value.(*Sequence); ok && seq != nil && !seq.IsEmpty() {
@@ -307,9 +312,30 @@ func padToEven(vr VR, encoded []byte) []byte {
 // for -- rather than letting a value godicom's own validators reject reach the
 // file. A value that is merely misspelled for its VR goes to st's diagnostic
 // hook instead, which decides whether to write it or fail.
+// isTextVR reports whether a VR's value is text on the wire. A []byte Value
+// for one of these is pre-encoded text — what the reader keeps when it cannot
+// parse the value — not binary samples.
+func isTextVR(vr VR) bool {
+	switch vr {
+	case VRAE, VRAS, VRCS, VRDA, VRDS, VRDT, VRIS, VRLO, VRLT, VRPN,
+		VRSH, VRST, VRTM, VRUC, VRUI, VRUR, VRUT:
+		return true
+	}
+	return false
+}
+
 func encodeValue(elem *Element, cc codecContext, st *writeState) ([]byte, error) {
 	if elem.Value == nil {
 		return nil, nil
+	}
+
+	// An element whose value could not be parsed when it was read keeps its
+	// encoded bytes as []byte. For a text VR those bytes are the value: the
+	// charset work and any even-length padding happened on the way out, and
+	// refusing to write them back would make a file godicom can read
+	// un-writable.
+	if b, ok := elem.Value.([]byte); ok && isTextVR(elem.VR) {
+		return b, nil
 	}
 
 	le := cc.IsLittleEndian
